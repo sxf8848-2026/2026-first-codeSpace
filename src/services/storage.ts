@@ -15,6 +15,7 @@ import { normalizeStudyGrowthRecords } from "./studyGrowthRecords";
 import { normalizeSkincareProducts } from "./skincareProducts";
 import { normalizeRewardClaims, normalizeRewardRules } from "./rewards";
 import { normalizeLearnedContents } from "./learnedContents";
+import { normalizeAiLearnedContents } from "./aiLearnedContents";
 import { normalizeWardrobeItems } from "./wardrobeItems";
 import { normalizeDeliveryPlatforms } from "./deliveryPlatforms";
 import { migrateLegacyWeeklyDeliveries, normalizeDeliverySequence, normalizeDeliveryStatus } from "./deliveries";
@@ -37,6 +38,8 @@ import {
   RewardTier,
   LearnedContentRecord,
   LearnedContentType,
+  AiLearningDirection,
+  AiLearningRecord,
   WardrobeItemRecord,
   Habit,
   InspirationRecord,
@@ -96,6 +99,7 @@ const initialData: TodoData = {
   rewardRules: [],
   rewardClaims: [],
   learnedContents: [],
+  aiLearnedContents: [],
   wardrobeItems: [],
   default_applied: [],
 };
@@ -504,6 +508,30 @@ export function createLearnedContent(
   };
 }
 
+export function createAiLearnedContent(
+  type: LearnedContentType,
+  direction: AiLearningDirection,
+  title: string,
+  completed_on: string,
+  source: string,
+  url: string,
+  takeaway: string,
+): AiLearningRecord {
+  const stamp = nowStamp();
+  return {
+    id: crypto.randomUUID(),
+    type,
+    direction,
+    title: title.trim(),
+    completed_on,
+    source: source.trim(),
+    url: url.trim(),
+    takeaway: takeaway.trim(),
+    created_at: stamp,
+    updated_at: stamp,
+  };
+}
+
 export function createWardrobeItem(
   name: string,
   category: string,
@@ -634,6 +662,12 @@ export function normalizeData(raw: unknown): TodoData {
     nowStamp,
     () => dateKey(new Date()),
   );
+  const aiLearnedContents: TodoData["aiLearnedContents"] = normalizeAiLearnedContents(
+    value.aiLearnedContents,
+    () => crypto.randomUUID(),
+    nowStamp,
+    () => dateKey(new Date()),
+  );
   const wardrobeItems: TodoData["wardrobeItems"] = normalizeWardrobeItems(
     value.wardrobeItems,
     () => crypto.randomUUID(),
@@ -736,6 +770,7 @@ export function normalizeData(raw: unknown): TodoData {
     rewardRules,
     rewardClaims,
     learnedContents,
+    aiLearnedContents,
     wardrobeItems,
     default_applied: Array.isArray(value.default_applied)
       ? value.default_applied.filter((day): day is string => typeof day === "string")
@@ -767,6 +802,7 @@ function hasTasks(data: TodoData): boolean {
     data.rewardRules.length > 0 ||
     data.rewardClaims.length > 0 ||
     data.learnedContents.length > 0 ||
+    data.aiLearnedContents.length > 0 ||
     data.wardrobeItems.length > 0
   );
 }

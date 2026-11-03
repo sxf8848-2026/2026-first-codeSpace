@@ -9,6 +9,7 @@ const allowedSkincareCategories = new Set(["cleanser", "toner", "serum", "lotion
 const allowedRewardRuleModes = new Set(["fixed", "tiered"]);
 const allowedRewardRulePeriods = new Set(["daily", "weekly"]);
 const allowedLearnedContentTypes = new Set(["article", "course", "book", "video", "other"]);
+const allowedAiLearningDirections = new Set(["llm", "prompt_engineering", "rag", "agent", "ai_tools", "ml_foundations", "other"]);
 const dateKeyPattern = /^\d{4}-\d{2}-\d{2}$/;
 const monthKeyPattern = /^\d{4}-\d{2}$/;
 const localDateTimePattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
@@ -38,6 +39,7 @@ export function isValidTodosPayload(payload) {
   if (!Array.isArray(payload.rewardRules)) return false;
   if (!Array.isArray(payload.rewardClaims)) return false;
   if (!Array.isArray(payload.learnedContents)) return false;
+  if (!Array.isArray(payload.aiLearnedContents)) return false;
   if (!Array.isArray(payload.wardrobeItems)) return false;
   if (!Array.isArray(payload.default_applied)) return false;
 
@@ -58,6 +60,7 @@ export function isValidTodosPayload(payload) {
   if (!payload.rewardRules.every(isValidRewardRule)) return false;
   if (!payload.rewardClaims.every(isValidRewardClaim)) return false;
   if (!payload.learnedContents.every(isValidLearnedContent)) return false;
+  if (!payload.aiLearnedContents.every(isValidAiLearnedContent)) return false;
   if (!payload.wardrobeItems.every(isValidWardrobeItem)) return false;
 
   const deliverySequences = new Set();
@@ -370,6 +373,10 @@ function isValidLearnedContent(record) {
   if (!isDateTimeStamp(record.created_at)) return false;
   if (!isDateTimeStamp(record.updated_at)) return false;
   return true;
+}
+
+function isValidAiLearnedContent(record) {
+  return isValidLearnedContent(record) && allowedAiLearningDirections.has(record.direction);
 }
 
 function isValidWardrobeItem(record) {

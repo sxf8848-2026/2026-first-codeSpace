@@ -227,6 +227,13 @@ const validLearnedContent = {
   updated_at: "2026-10-30T08:00:00.000Z",
 };
 
+const validAiLearnedContent = {
+  ...validLearnedContent,
+  id: "ai-learned-content-1",
+  title: "大模型学习文章",
+  direction: "llm",
+};
+
 const validWardrobeItem = {
   id: "wardrobe-1",
   name: "白色上衣",
@@ -277,6 +284,7 @@ function makeTodosPayload(overrides = {}) {
     rewardRules: [validRewardRule],
     rewardClaims: [validRewardClaim],
     learnedContents: [validLearnedContent],
+    aiLearnedContents: [validAiLearnedContent],
     wardrobeItems: [validWardrobeItem],
     default_applied: ["2026-09-12"],
     ...overrides,
@@ -305,6 +313,18 @@ test("rejects missing or invalid personal learned content records", () => {
   assert.equal(isValidTodosPayload(makeTodosPayload({ learnedContents: [{ ...validLearnedContent, completed_on: "2026-02-30" }] })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ learnedContents: [{ ...validLearnedContent, created_at: "invalid" }] })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ learnedContents: [{ ...validLearnedContent, updated_at: false }] })), false);
+});
+
+test("validates independent AI learning records", () => {
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiLearnedContents: [validAiLearnedContent] })), true);
+  const missing = makeTodosPayload();
+  delete missing.aiLearnedContents;
+  assert.equal(isValidTodosPayload(missing), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiLearnedContents: [{ ...validAiLearnedContent, direction: "computer_vision" }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiLearnedContents: [{ ...validAiLearnedContent, title: " " }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiLearnedContents: [{ ...validAiLearnedContent, takeaway: " " }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiLearnedContents: [{ ...validAiLearnedContent, completed_on: "2026-02-30" }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiLearnedContents: [{ ...validAiLearnedContent, updated_at: false }] })), false);
 });
 
 test("validates wardrobe item records", () => {

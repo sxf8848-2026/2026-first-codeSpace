@@ -2265,6 +2265,29 @@ h1 {
   font-size: 20px;
 }
 
+.ai-learning-direction-stats {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(84px, 1fr));
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  background: var(--panel-subtle);
+}
+
+.ai-learning-direction-stats > div {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  text-align: center;
+  border: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.ai-learning-direction-stats strong {
+  color: var(--brand-strong);
+  font-size: 20px;
+}
+
 .learned-trend {
   display: grid;
   gap: 16px;
@@ -2335,6 +2358,34 @@ h1 {
   justify-self: start;
 }
 
+.ai-learning-composer,
+.ai-learning-edit {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 150px 180px 180px;
+  gap: 12px;
+}
+
+.ai-learning-source,
+.ai-learning-url {
+  grid-column: span 2;
+}
+
+.ai-learning-composer textarea,
+.ai-learning-composer .primary-button,
+.ai-learning-edit textarea {
+  grid-column: 1 / -1;
+}
+
+.ai-learning-composer textarea,
+.ai-learning-edit textarea {
+  min-height: 110px;
+  resize: vertical;
+}
+
+.ai-learning-composer .primary-button {
+  justify-self: start;
+}
+
 .learned-toolbar {
   flex-wrap: wrap;
 }
@@ -2352,7 +2403,8 @@ h1 {
 }
 
 .learned-list .personal-empty,
-.learned-item:has(.learned-edit) {
+.learned-item:has(.learned-edit),
+.learned-item:has(.ai-learning-edit) {
   grid-column: 1 / -1;
 }
 
@@ -4636,6 +4688,10 @@ textarea:focus {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .ai-learning-direction-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .learned-trend-chart {
     overflow-x: auto;
     grid-template-columns: repeat(12, minmax(54px, 1fr));
@@ -4643,6 +4699,8 @@ textarea:focus {
 
   .learned-composer,
   .learned-edit,
+  .ai-learning-composer,
+  .ai-learning-edit,
   .learned-list,
   .wardrobe-composer,
   .wardrobe-edit,
@@ -4656,7 +4714,16 @@ textarea:focus {
   .learned-edit input:nth-of-type(3),
   .learned-edit textarea,
   .learned-list .personal-empty,
-  .learned-item:has(.learned-edit) {
+  .learned-item:has(.learned-edit),
+  .learned-item:has(.ai-learning-edit) {
+    grid-column: auto;
+  }
+
+  .ai-learning-source,
+  .ai-learning-url,
+  .ai-learning-composer textarea,
+  .ai-learning-composer .primary-button,
+  .ai-learning-edit textarea {
     grid-column: auto;
   }
 

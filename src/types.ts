@@ -263,6 +263,19 @@ export type WardrobeItemRecord = {
   archived_at: string | null;
 };
 
+export type AiLearningDirection =
+  | "llm"
+  | "prompt_engineering"
+  | "rag"
+  | "agent"
+  | "ai_tools"
+  | "ml_foundations"
+  | "other";
+
+export type AiLearningRecord = LearnedContentRecord & {
+  direction: AiLearningDirection;
+};
+
 export type TodoData = {
   version: number;
   todos: Record<string, TodoTask[]>;
@@ -287,6 +300,7 @@ export type TodoData = {
   rewardRules: RewardRuleRecord[];
   rewardClaims: RewardClaimRecord[];
   learnedContents: LearnedContentRecord[];
+  aiLearnedContents: AiLearningRecord[];
   wardrobeItems: WardrobeItemRecord[];
   default_applied: string[];
 };

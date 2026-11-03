@@ -14,6 +14,7 @@ import {
   StudyGrowthPanel,
   SkincarePanel,
   RewardPanel,
+  AiLearningPanel,
   LearnedContentsPanel,
   WardrobePanel,
   LoadingScreen,
@@ -48,6 +49,7 @@ import {
   createSkincareProduct,
   createRewardRule,
   createLearnedContent,
+  createAiLearnedContent,
   createWardrobeItem,
   createInspiration,
   createMetaLearningAbility,
@@ -111,6 +113,12 @@ import {
   LearnedContentMonthFilter,
   LearnedContentTypeFilter,
 } from "./services/learnedContents";
+import {
+  AiLearningDirectionFilter,
+  getAiLearnedContentMonths,
+  getAiLearnedContentStats,
+  getVisibleAiLearnedContents,
+} from "./services/aiLearnedContents";
 import { getActiveWardrobeItems, getArchivedWardrobeItems, getWardrobeCategories, getWardrobeMonths, WardrobeCategoryFilter, WardrobeMonthFilter } from "./services/wardrobeItems";
 import {
   canReorderDailyTasks,
@@ -162,6 +170,8 @@ import {
   RewardTier,
   LearnedContentRecord,
   LearnedContentType,
+  AiLearningDirection,
+  AiLearningRecord,
   WardrobeItemRecord,
 } from "./types";
 
@@ -283,6 +293,7 @@ type SkincareDraft = { name: string; brand: string; category: SkincareCategory; 
 type RewardTierDraft = { name: string; amount: string };
 type RewardRuleDraft = { name: string; mode: RewardRuleMode; period: RewardRulePeriod; amount: string; tiers: RewardTierDraft[]; description: string };
 type LearnedContentDraft = { type: LearnedContentType; title: string; completed_on: string; source: string; url: string; takeaway: string };
+type AiLearningDraft = LearnedContentDraft & { direction: AiLearningDirection };
 type WardrobeDraft = { name: string; category: string; purchased_on: string; price: string; source: string; note: string };
 
 const blankSkincareDraft: SkincareDraft = { name: "", brand: "", category: "cleanser", description: "" };
@@ -293,6 +304,10 @@ function createBlankRewardRuleDraft(): RewardRuleDraft {
 
 function createBlankLearnedContentDraft(): LearnedContentDraft {
   return { type: "article", title: "", completed_on: dateKey(new Date()), source: "", url: "", takeaway: "" };
+}
+
+function createBlankAiLearningDraft(): AiLearningDraft {
+  return { ...createBlankLearnedContentDraft(), direction: "llm" };
 }
 
 function createBlankWardrobeDraft(): WardrobeDraft {
@@ -411,6 +426,13 @@ export function App() {
   const [learnedContentMonthFilter, setLearnedContentMonthFilter] = useState<LearnedContentMonthFilter>("all");
   const [editingLearnedContentId, setEditingLearnedContentId] = useState<string | null>(null);
   const [learnedContentEditDraft, setLearnedContentEditDraft] = useState<LearnedContentDraft>(createBlankLearnedContentDraft);
+  const [aiLearningDraft, setAiLearningDraft] = useState<AiLearningDraft>(createBlankAiLearningDraft);
+  const [aiLearningQuery, setAiLearningQuery] = useState("");
+  const [aiLearningTypeFilter, setAiLearningTypeFilter] = useState<LearnedContentTypeFilter>("all");
+  const [aiLearningDirectionFilter, setAiLearningDirectionFilter] = useState<AiLearningDirectionFilter>("all");
+  const [aiLearningMonthFilter, setAiLearningMonthFilter] = useState<LearnedContentMonthFilter>("all");
+  const [editingAiLearningId, setEditingAiLearningId] = useState<string | null>(null);
+  const [aiLearningEditDraft, setAiLearningEditDraft] = useState<AiLearningDraft>(createBlankAiLearningDraft);
   const [wardrobeDraft, setWardrobeDraft] = useState<WardrobeDraft>(createBlankWardrobeDraft);
   const [wardrobeTab, setWardrobeTab] = useState<"current" | "archived">("current");
   const [wardrobeQuery, setWardrobeQuery] = useState("");
@@ -554,6 +576,15 @@ export function App() {
   const learnedContentStats = useMemo(
     () => getLearnedContentStats(activeData.learnedContents, todayMonth),
     [activeData.learnedContents, todayMonth],
+  );
+  const visibleAiLearnedContents = useMemo(
+    () => getVisibleAiLearnedContents(activeData.aiLearnedContents, aiLearningQuery, aiLearningTypeFilter, aiLearningDirectionFilter, aiLearningMonthFilter),
+    [activeData.aiLearnedContents, aiLearningDirectionFilter, aiLearningMonthFilter, aiLearningQuery, aiLearningTypeFilter],
+  );
+  const aiLearnedContentMonths = useMemo(() => getAiLearnedContentMonths(activeData.aiLearnedContents), [activeData.aiLearnedContents]);
+  const aiLearnedContentStats = useMemo(
+    () => getAiLearnedContentStats(activeData.aiLearnedContents, todayMonth),
+    [activeData.aiLearnedContents, todayMonth],
   );
   const visibleWardrobeItems = useMemo(
     () => getActiveWardrobeItems(activeData.wardrobeItems, wardrobeQuery, wardrobeCategoryFilter, wardrobeMonthFilter),
@@ -896,6 +927,10 @@ export function App() {
 
   function replaceLearnedContents(learnedContents: LearnedContentRecord[]) {
     updateData((value) => ({ ...value, learnedContents }));
+  }
+
+  function replaceAiLearnedContents(aiLearnedContents: AiLearningRecord[]) {
+    updateData((value) => ({ ...value, aiLearnedContents }));
   }
 
   function replaceWardrobeItems(wardrobeItems: WardrobeItemRecord[]) {
@@ -1453,6 +1488,66 @@ export function App() {
     if (editingLearnedContentId === recordId) {
       setEditingLearnedContentId(null);
       setLearnedContentEditDraft(createBlankLearnedContentDraft());
+    }
+  }
+
+  function addAiLearning(event: FormEvent) {
+    event.preventDefault();
+    const title = aiLearningDraft.title.trim();
+    const takeaway = aiLearningDraft.takeaway.trim();
+    if (!title || !takeaway || !aiLearningDraft.completed_on) return;
+    replaceAiLearnedContents([
+      createAiLearnedContent(
+        aiLearningDraft.type,
+        aiLearningDraft.direction,
+        title,
+        aiLearningDraft.completed_on,
+        aiLearningDraft.source,
+        aiLearningDraft.url,
+        takeaway,
+      ),
+      ...activeData.aiLearnedContents,
+    ]);
+    setAiLearningDraft(createBlankAiLearningDraft());
+  }
+
+  function startAiLearningEdit(record: AiLearningRecord) {
+    setEditingAiLearningId(record.id);
+    setAiLearningEditDraft({
+      type: record.type,
+      direction: record.direction,
+      title: record.title,
+      completed_on: record.completed_on,
+      source: record.source,
+      url: record.url,
+      takeaway: record.takeaway,
+    });
+  }
+
+  function saveAiLearningEdit(recordId: string) {
+    const title = aiLearningEditDraft.title.trim();
+    const takeaway = aiLearningEditDraft.takeaway.trim();
+    if (!title || !takeaway || !aiLearningEditDraft.completed_on) return;
+    replaceAiLearnedContents(activeData.aiLearnedContents.map((record) => record.id === recordId ? {
+      ...record,
+      ...aiLearningEditDraft,
+      title,
+      source: aiLearningEditDraft.source.trim(),
+      url: aiLearningEditDraft.url.trim(),
+      takeaway,
+      updated_at: nowStamp(),
+    } : record));
+    setEditingAiLearningId(null);
+    setAiLearningEditDraft(createBlankAiLearningDraft());
+  }
+
+  function deleteAiLearning(recordId: string) {
+    const record = activeData.aiLearnedContents.find((item) => item.id === recordId);
+    if (!record || !window.confirm(`确定删除“${record.title}”吗？`)) return;
+    replaceAiLearnedContents(activeData.aiLearnedContents.filter((item) => item.id !== recordId));
+    if (editingAiLearningId === recordId) {
+      setEditingAiLearningId(null);
+      setAiLearningEditDraft(createBlankAiLearningDraft());
     }
   }
 
@@ -2760,6 +2855,32 @@ export function App() {
             onClaimMonthFilterChange={setRewardClaimMonthFilter}
             onDeleteClaim={deleteRewardClaim}
           />
+        ) : activeView === "aiLearning" ? (
+          <AiLearningPanel
+            records={visibleAiLearnedContents}
+            totalCount={activeData.aiLearnedContents.length}
+            stats={aiLearnedContentStats}
+            months={aiLearnedContentMonths}
+            draft={aiLearningDraft}
+            query={aiLearningQuery}
+            typeFilter={aiLearningTypeFilter}
+            directionFilter={aiLearningDirectionFilter}
+            monthFilter={aiLearningMonthFilter}
+            editingRecordId={editingAiLearningId}
+            editingDraft={aiLearningEditDraft}
+            saveStatus={projectSaveStatus}
+            onDraftChange={setAiLearningDraft}
+            onAdd={addAiLearning}
+            onQueryChange={setAiLearningQuery}
+            onTypeFilterChange={setAiLearningTypeFilter}
+            onDirectionFilterChange={setAiLearningDirectionFilter}
+            onMonthFilterChange={setAiLearningMonthFilter}
+            onStartEdit={startAiLearningEdit}
+            onEditDraftChange={setAiLearningEditDraft}
+            onSaveEdit={saveAiLearningEdit}
+            onCancelEdit={() => { setEditingAiLearningId(null); setAiLearningEditDraft(createBlankAiLearningDraft()); }}
+            onDelete={deleteAiLearning}
+          />
         ) : activeView === "learnedContents" ? (
           <LearnedContentsPanel
             records={visibleLearnedContents}
@@ -2918,6 +3039,7 @@ const emptyData: TodoData = {
   rewardRules: [],
   rewardClaims: [],
   learnedContents: [],
+  aiLearnedContents: [],
   wardrobeItems: [],
   default_applied: [],
 };

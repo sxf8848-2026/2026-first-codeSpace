@@ -13,6 +13,41 @@
 
 ---
 
+## [44.0.0] - 2026-11-03
+
+### AI学习独立页面
+
+- 在“个人管理”中新增独立的“AI学习”入口，位于个人奖励之后、个人已学习之前。
+- AI学习使用独立 `aiLearnedContents` 数据仓库，支持内容类型、AI方向、完成日期、来源、链接和学习收获的新增、编辑、删除、筛选与搜索；不会影响“个人已学习”现有记录。
+- 新增独立的累计、本月、内容类型、AI方向及最近 12 个月趋势统计；下方筛选不会改变顶部统计。
+- 数据版本升级至 `44`，旧数据自动补充空的 AI 学习记录数组；后端同步校验固定 AI 方向及必填字段。
+
+### 涉及文件
+
+- `src/App.tsx`
+- `src/components/AppSections.tsx`
+- `src/services/aiLearnedContents.ts`
+- `src/services/storage.ts`
+- `src/services/sidebarNavigation.ts`
+- `src/types.ts`
+- `server/index.mjs`
+- `server/schema.mjs`
+- `tests-web/aiLearnedContents.test.mjs`
+
+### 验证结果
+
+- `npm run test`：249/249 通过。
+- `npm run build`：通过。
+- `node --check server/index.mjs`：通过。
+- `node --check server/schema.mjs`：通过。
+- `git diff --check`：通过。
+
+### 注意事项
+
+- 后端 Schema 已更新；需重启 `npm run dev` 后，AI学习数据才能稳定保存到项目文件。
+
+---
+
 ## [43.0.4] - 2026-11-01
 
 ### 个人衣柜卡片样式修复
