@@ -3045,7 +3045,10 @@ h1 {
 
 .reward-breakdown-group {
   border: 1px solid var(--border);
+  border-left: 3px solid var(--brand);
+  border-radius: 6px;
   background: var(--panel-subtle);
+  overflow: hidden;
 }
 
 .reward-breakdown-group-heading,
@@ -3058,7 +3061,26 @@ h1 {
 }
 
 .reward-breakdown-group-heading {
+  width: 100%;
+  border: 0;
   border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.reward-breakdown-group:not(.expanded) .reward-breakdown-group-heading {
+  border-bottom: 0;
+}
+
+.reward-breakdown-group-heading:hover {
+  background: var(--panel-soft);
+}
+
+.reward-breakdown-group-heading:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
 }
 
 .reward-breakdown-group-heading > div,
@@ -3071,6 +3093,25 @@ h1 {
 .reward-breakdown-detail > strong {
   color: var(--brand-strong);
   white-space: nowrap;
+}
+
+.reward-breakdown-group-total {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--brand-strong);
+}
+
+.reward-breakdown-group-total svg {
+  transition: transform 160ms ease;
+}
+
+.reward-breakdown-group.expanded .reward-breakdown-group-total svg {
+  transform: rotate(180deg);
+}
+
+.reward-breakdown-detail {
+  padding-block: 10px;
 }
 
 .reward-breakdown-detail + .reward-breakdown-detail {

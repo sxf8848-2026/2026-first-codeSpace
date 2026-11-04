@@ -1612,6 +1612,7 @@ export function RewardPanel({
   const [tierSelections, setTierSelections] = useState<Record<string, number>>({});
   const [backfillRuleId, setBackfillRuleId] = useState<string | null>(null);
   const [showRewardBreakdown, setShowRewardBreakdown] = useState(false);
+  const [expandedRewardBreakdownRuleId, setExpandedRewardBreakdownRuleId] = useState<string | null>(null);
   const [draggingRuleId, setDraggingRuleId] = useState<string | null>(null);
   const [dragOverRuleId, setDragOverRuleId] = useState<string | null>(null);
   const [backfillDate, setBackfillDate] = useState(() => dateKey(addDays(fromDateKey(todayDay), -1)));
@@ -1654,7 +1655,7 @@ export function RewardPanel({
       <header className="topbar personal-topbar"><div><div className="eyebrow"><Gift size={16} />个人管理</div><h1>个人奖励</h1><p className="reward-start-note">个人奖励系统从2026-10-28开始计算</p></div></header>
       <section className="reward-summary">
         <div><span>本月奖励</span><strong>{formatRewardAmount(monthRewardCents)}</strong></div>
-        <button type="button" className="reward-summary-button" onClick={() => setShowRewardBreakdown(true)} aria-label="查看历史累计金额构成">
+        <button type="button" className="reward-summary-button" onClick={() => { setExpandedRewardBreakdownRuleId(null); setShowRewardBreakdown(true); }} aria-label="查看历史累计金额构成">
           <span>历史累计</span><strong>{formatRewardAmount(totalRewardCents)}</strong>
         </button>
         <div className={`storage-status ${saveStatus.state}`} role="status">{saveStatus.message}</div>
@@ -1800,22 +1801,31 @@ export function RewardPanel({
         </div>
       </section>
       {showRewardBreakdown ? (
-        <div className="dialog-backdrop" role="presentation" onClick={() => setShowRewardBreakdown(false)}>
+        <div className="dialog-backdrop" role="presentation" onClick={() => { setExpandedRewardBreakdownRuleId(null); setShowRewardBreakdown(false); }}>
           <section className="dialog reward-breakdown-dialog" role="dialog" aria-modal="true" aria-labelledby="reward-breakdown-title" onClick={(event) => event.stopPropagation()}>
-            <header><strong id="reward-breakdown-title">历史累计金额构成</strong><button type="button" className="icon-button compact" onClick={() => setShowRewardBreakdown(false)} aria-label="关闭历史累计明细"><X size={18} /></button></header>
+            <header><strong id="reward-breakdown-title">历史累计金额构成</strong><button type="button" className="icon-button compact" onClick={() => { setExpandedRewardBreakdownRuleId(null); setShowRewardBreakdown(false); }} aria-label="关闭历史累计明细"><X size={18} /></button></header>
             <div className="reward-breakdown-summary">
               <div><span>历史累计</span><strong>{formatRewardAmount(totalRewardCents)}</strong></div>
               <div><span>完成次数</span><strong>{allClaims.length} 次</strong></div>
               <div><span>奖励规则</span><strong>{rewardBreakdown.length} 个</strong></div>
             </div>
             <div className="reward-breakdown-list">
-              {rewardBreakdown.length ? rewardBreakdown.map((group) => (
-                <article className="reward-breakdown-group" key={group.rule_id}>
-                  <div className="reward-breakdown-group-heading">
-                    <div><strong>{group.rule_name}</strong><span>完成 {group.completion_count} 次</span></div>
-                    <strong>{formatRewardAmount(group.total_cents)}</strong>
-                  </div>
-                  <div className="reward-breakdown-details">
+              {rewardBreakdown.length ? rewardBreakdown.map((group) => {
+                const isExpanded = expandedRewardBreakdownRuleId === group.rule_id;
+                const detailsId = `reward-breakdown-details-${group.rule_id}`;
+                return (
+                <article className={`reward-breakdown-group${isExpanded ? " expanded" : ""}`} key={group.rule_id}>
+                  <button
+                    type="button"
+                    className="reward-breakdown-group-heading"
+                    onClick={() => setExpandedRewardBreakdownRuleId(isExpanded ? null : group.rule_id)}
+                    aria-expanded={isExpanded}
+                    aria-controls={detailsId}
+                  >
+                    <div><strong>{group.rule_name}</strong><span>完成 {group.completion_count} 次 · 最近奖励：{group.latest_reward_date}</span></div>
+                    <div className="reward-breakdown-group-total"><strong>{formatRewardAmount(group.total_cents)}</strong><ChevronDown size={18} aria-hidden="true" /></div>
+                  </button>
+                  {isExpanded ? <div className="reward-breakdown-details" id={detailsId}>
                     {group.claims.map((claim) => {
                       const isBackfill = isRewardClaimBackfill(claim);
                       const rewardPeriodLabel = claim.period === "weekly" ? formatWeekRange(fromDateKey(claim.reward_date)) : claim.reward_date;
@@ -1829,11 +1839,12 @@ export function RewardPanel({
                         </div>
                       );
                     })}
-                  </div>
+                  </div> : null}
                 </article>
-              )) : <div className="personal-empty">还没有奖励领取记录</div>}
+              );
+              }) : <div className="personal-empty">还没有奖励领取记录</div>}
             </div>
-            <footer><button type="button" onClick={() => setShowRewardBreakdown(false)}>关闭</button></footer>
+            <footer><button type="button" onClick={() => { setExpandedRewardBreakdownRuleId(null); setShowRewardBreakdown(false); }}>关闭</button></footer>
           </section>
         </div>
       ) : null}

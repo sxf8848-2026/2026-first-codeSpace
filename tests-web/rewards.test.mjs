@@ -236,6 +236,20 @@ test("groups the historical total by rule without mutating claims", () => {
   assert.deepEqual(history, original);
 });
 
+test("renders the historical reward breakdown as a single-expand accordion", () => {
+  const component = readFileSync(new URL("../src/components/AppSections.tsx", import.meta.url), "utf8");
+  const styles = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+
+  assert.match(component, /const \[expandedRewardBreakdownRuleId, setExpandedRewardBreakdownRuleId\] = useState<string \| null>\(null\)/);
+  assert.match(component, /setExpandedRewardBreakdownRuleId\(isExpanded \? null : group\.rule_id\)/);
+  assert.match(component, /aria-expanded=\{isExpanded\}/);
+  assert.match(component, /完成 \{group\.completion_count\} 次 · 最近奖励：\{group\.latest_reward_date\}/);
+  assert.match(component, /\{isExpanded \? <div className="reward-breakdown-details"/);
+  assert.match(component, /setExpandedRewardBreakdownRuleId\(null\); setShowRewardBreakdown\(true\);/);
+  assert.match(styles, /\.reward-breakdown-group-heading:focus-visible\s*\{[^}]*outline:/s);
+  assert.match(styles, /\.reward-breakdown-group\.expanded \.reward-breakdown-group-total svg\s*\{[^}]*rotate\(180deg\)/s);
+});
+
 test("allows backfill only for the previous seven complete local days", () => {
   assert.equal(isRewardBackfillDateAllowed("2026-10-28", "2026-10-29"), true);
   assert.equal(isRewardBackfillDateAllowed("2026-10-22", "2026-10-29"), true);
