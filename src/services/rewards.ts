@@ -33,6 +33,16 @@ export type SortableRewardClaim = {
   claimed_at: string;
 };
 
+export type SortableRewardExpense = {
+  id: string;
+  purpose: string;
+  amount_cents: number;
+  consumed_on: string;
+  note: string;
+  created_at: string;
+  updated_at: string;
+};
+
 export type RewardBreakdownGroup<T extends SortableRewardClaim = SortableRewardClaim> = {
   rule_id: string;
   rule_name: string;
@@ -236,6 +246,39 @@ export function getVisibleRewardClaims<T extends SortableRewardClaim>(claims: T[
     .filter((claim) => !normalizedQuery || `${claim.rule_name} ${claim.tier_name ?? ""}`.toLowerCase().includes(normalizedQuery))
     .slice()
     .sort((first, second) => second.reward_date.localeCompare(first.reward_date) || second.claimed_at.localeCompare(first.claimed_at));
+}
+
+export function normalizeRewardExpenses(
+  raw: unknown,
+  createId: () => string = () => crypto.randomUUID(),
+  createStamp: () => string = () => new Date().toISOString(),
+): SortableRewardExpense[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((record): record is Partial<SortableRewardExpense> => Boolean(record) && typeof record === "object")
+    .map((record) => {
+      const createdAt = isDateTimeStamp(record.created_at) ? record.created_at : createStamp();
+      return {
+        id: typeof record.id === "string" ? record.id : createId(),
+        purpose: typeof record.purpose === "string" ? record.purpose.trim() : "",
+        amount_cents: isPositiveCents(record.amount_cents) ? record.amount_cents : 0,
+        consumed_on: isDateKey(record.consumed_on) ? record.consumed_on : "",
+        note: typeof record.note === "string" ? record.note.trim() : "",
+        created_at: createdAt,
+        updated_at: isDateTimeStamp(record.updated_at) ? record.updated_at : createdAt,
+      };
+    })
+    .filter((record) => record.purpose && record.amount_cents > 0 && record.consumed_on);
+}
+
+export function getVisibleRewardExpenses<T extends SortableRewardExpense>(expenses: T[]): T[] {
+  return expenses
+    .slice()
+    .sort((first, second) => second.consumed_on.localeCompare(first.consumed_on) || second.created_at.localeCompare(first.created_at));
+}
+
+export function getRewardExpenseTotalCents(expenses: SortableRewardExpense[]): number {
+  return expenses.reduce((total, expense) => total + expense.amount_cents, 0);
 }
 
 export function getRewardClaimMonths(claims: SortableRewardClaim[]): string[] {

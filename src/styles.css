@@ -2159,6 +2159,33 @@ h1 {
   line-height: 1.5;
 }
 
+.reward-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.reward-expense-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  color: var(--brand-strong);
+  border: 1px solid var(--brand);
+  background: var(--panel);
+  font: inherit;
+  cursor: pointer;
+}
+
+.reward-expense-trigger:hover,
+.reward-expense-trigger:focus-visible {
+  background: var(--brand-soft);
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
 .personal-summary,
 .reward-summary {
   display: flex;
@@ -2168,6 +2195,7 @@ h1 {
   padding: 16px;
   border: 1px solid var(--line);
   background: var(--panel-soft);
+  flex-wrap: wrap;
 }
 
 .personal-summary > div:first-child,
@@ -2176,6 +2204,7 @@ h1 {
   display: flex;
   align-items: baseline;
   gap: 10px;
+  flex: 1 1 170px;
 }
 
 .reward-summary-button {
@@ -2198,6 +2227,120 @@ h1 {
 .reward-summary strong {
   color: var(--ink);
   font-size: 20px;
+}
+
+.reward-balance {
+  flex-wrap: wrap;
+}
+
+.reward-balance.overdrawn strong,
+.reward-balance.overdrawn small {
+  color: var(--danger);
+}
+
+.reward-expense-dialog {
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100vh - 36px);
+  overflow-y: auto;
+}
+
+.reward-expense-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.reward-expense-summary > div {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  background: var(--panel-subtle);
+}
+
+.reward-expense-summary span,
+.reward-expense-item time {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.reward-expense-summary strong {
+  font-size: 18px;
+}
+
+.reward-expense-summary .overdrawn strong,
+.reward-expense-summary .overdrawn small {
+  color: var(--danger);
+}
+
+.reward-expense-form {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr 0.8fr;
+  gap: 12px;
+}
+
+.reward-expense-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.reward-expense-note,
+.reward-expense-form footer {
+  grid-column: 1 / -1;
+}
+
+.reward-expense-form textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+
+.reward-expense-form footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.reward-expense-ledger {
+  display: grid;
+  gap: 8px;
+}
+
+.reward-expense-ledger h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.reward-expense-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  background: var(--panel-subtle);
+}
+
+.reward-expense-item > div:first-child {
+  display: grid;
+  gap: 4px;
+}
+
+.reward-expense-item p {
+  margin: 0;
+  color: var(--muted);
+  white-space: pre-wrap;
+}
+
+.reward-expense-item > strong {
+  color: var(--brand-strong);
+  white-space: nowrap;
+}
+
+.reward-expense-actions {
+  display: flex;
+  gap: 6px;
 }
 
 .personal-panel {
@@ -4780,6 +4923,34 @@ textarea:focus {
 
   .reward-summary-button {
     width: 100%;
+  }
+
+  .reward-header-actions {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .reward-expense-trigger {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .reward-expense-summary,
+  .reward-expense-form {
+    grid-template-columns: 1fr;
+  }
+
+  .reward-expense-note,
+  .reward-expense-form footer {
+    grid-column: auto;
+  }
+
+  .reward-expense-item {
+    grid-template-columns: 1fr auto;
+  }
+
+  .reward-expense-actions {
+    grid-column: 1 / -1;
   }
 
   .reward-breakdown-summary {

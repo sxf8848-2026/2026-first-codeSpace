@@ -13,6 +13,39 @@
 
 ---
 
+## [45.0.0] - 2026-11-04
+
+### 个人奖励：奖励消费
+
+- 新增“奖励消费”入口，可记录消费用途、金额、消费日期和备注，并支持编辑、删除和确认保护。
+- 页面顶部新增已消费与可用余额；可用余额基于“历史累计奖励 - 已消费”实时计算，余额为负时明确提示超支。
+- 消费流水按消费日期、创建时间倒序展示，不影响已领取奖励流水和历史累计金额。
+- 新增 `rewardExpenses` 数据模型、前端归一化、项目文件保存、localStorage 兜底和后端 Schema 校验；旧数据会自动补为空数组。
+
+### 涉及文件
+
+- `src/App.tsx`
+- `src/components/AppSections.tsx`
+- `src/services/rewards.ts`
+- `src/services/storage.ts`
+- `src/types.ts`
+- `src/styles.css`
+- `server/index.mjs`
+- `server/schema.mjs`
+- `tests-web/`
+
+### 验证结果
+
+- `npm run test`：通过（253 项）。
+- `npm run build`：通过。
+- `node --check server/index.mjs`、`node --check server/schema.mjs`、`git diff --check`：通过。
+
+### 注意事项
+
+- 后端 Schema 已更新，使用前需重启 `npm run dev`。
+
+---
+
 ## [44.0.1] - 2026-11-04
 
 ### 历史累计金额构成弹窗优化

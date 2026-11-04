@@ -91,6 +91,7 @@ import {
   SkincareProductRecord,
   RewardRuleRecord,
   RewardClaimRecord,
+  RewardExpenseRecord,
   RewardRulePeriod,
   LearnedContentRecord,
   LearnedContentType,
@@ -1494,6 +1495,11 @@ export function SkincarePanel({
 
 type RewardTierDraft = { name: string; amount: string };
 type RewardRuleDraft = { name: string; mode: "fixed" | "tiered"; period: RewardRulePeriod; amount: string; tiers: RewardTierDraft[]; description: string };
+type RewardExpenseDraft = { purpose: string; amount: string; consumed_on: string; note: string };
+
+function createBlankRewardExpenseDraft(day: string): RewardExpenseDraft {
+  return { purpose: "", amount: "", consumed_on: day, note: "" };
+}
 
 function RewardRuleFields({
   draft,
@@ -1555,6 +1561,8 @@ export function RewardPanel({
   todayDay,
   monthRewardCents,
   totalRewardCents,
+  expenses,
+  totalExpenseCents,
   ruleDraft,
   ruleQuery,
   ruleStatusFilter,
@@ -1577,6 +1585,8 @@ export function RewardPanel({
   onClaimQueryChange,
   onClaimMonthFilterChange,
   onDeleteClaim,
+  onSaveExpense,
+  onDeleteExpense,
 }: {
   rules: RewardRuleRecord[];
   claims: RewardClaimRecord[];
@@ -1586,6 +1596,8 @@ export function RewardPanel({
   todayDay: string;
   monthRewardCents: number;
   totalRewardCents: number;
+  expenses: RewardExpenseRecord[];
+  totalExpenseCents: number;
   ruleDraft: RewardRuleDraft;
   ruleQuery: string;
   ruleStatusFilter: RewardRuleStatusFilter;
@@ -1608,10 +1620,15 @@ export function RewardPanel({
   onClaimQueryChange: (query: string) => void;
   onClaimMonthFilterChange: (month: string) => void;
   onDeleteClaim: (claimId: string) => void;
+  onSaveExpense: (expenseId: string | null, draft: RewardExpenseDraft) => boolean;
+  onDeleteExpense: (expenseId: string) => void;
 }) {
   const [tierSelections, setTierSelections] = useState<Record<string, number>>({});
   const [backfillRuleId, setBackfillRuleId] = useState<string | null>(null);
   const [showRewardBreakdown, setShowRewardBreakdown] = useState(false);
+  const [showRewardExpenses, setShowRewardExpenses] = useState(false);
+  const [editingRewardExpenseId, setEditingRewardExpenseId] = useState<string | null>(null);
+  const [rewardExpenseDraft, setRewardExpenseDraft] = useState<RewardExpenseDraft>(() => createBlankRewardExpenseDraft(todayDay));
   const [expandedRewardBreakdownRuleId, setExpandedRewardBreakdownRuleId] = useState<string | null>(null);
   const [draggingRuleId, setDraggingRuleId] = useState<string | null>(null);
   const [dragOverRuleId, setDragOverRuleId] = useState<string | null>(null);
@@ -1640,6 +1657,7 @@ export function RewardPanel({
   const backfillMin = dateKey(addDays(fromDateKey(todayDay), -7));
   const backfillMax = dateKey(addDays(fromDateKey(todayDay), -1));
   const dragEnabled = canReorderRewardRules(ruleQuery, ruleStatusFilter, editingRuleId);
+  const availableRewardCents = totalRewardCents - totalExpenseCents;
 
   useEffect(() => {
     if (!backfillRuleId) return;
@@ -1650,15 +1668,48 @@ export function RewardPanel({
     setBackfillTierIndex(nextTierIndex >= 0 ? nextTierIndex : Math.max(0, rule.tiers.length - 1));
   }, [allClaims, backfillDate, backfillRuleId, rules]);
 
+  function resetRewardExpenseEditor() {
+    setEditingRewardExpenseId(null);
+    setRewardExpenseDraft(createBlankRewardExpenseDraft(todayDay));
+  }
+
+  function closeRewardExpenses() {
+    resetRewardExpenseEditor();
+    setShowRewardExpenses(false);
+  }
+
+  function startEditRewardExpense(expense: RewardExpenseRecord) {
+    setEditingRewardExpenseId(expense.id);
+    setRewardExpenseDraft({
+      purpose: expense.purpose,
+      amount: (expense.amount_cents / 100).toFixed(2),
+      consumed_on: expense.consumed_on,
+      note: expense.note,
+    });
+  }
+
+  function submitRewardExpense(event: FormEvent) {
+    event.preventDefault();
+    if (!onSaveExpense(editingRewardExpenseId, rewardExpenseDraft)) return;
+    resetRewardExpenseEditor();
+  }
+
   return (
     <>
-      <header className="topbar personal-topbar"><div><div className="eyebrow"><Gift size={16} />个人管理</div><h1>个人奖励</h1><p className="reward-start-note">个人奖励系统从2026-10-28开始计算</p></div></header>
+      <header className="topbar personal-topbar">
+        <div><div className="eyebrow"><Gift size={16} />个人管理</div><h1>个人奖励</h1><p className="reward-start-note">个人奖励系统从2026-10-28开始计算</p></div>
+        <div className="reward-header-actions">
+          <button type="button" className="reward-expense-trigger" onClick={() => { resetRewardExpenseEditor(); setShowRewardExpenses(true); }}><CircleDollarSign size={16} />奖励消费</button>
+          <div className={`storage-status ${saveStatus.state}`} role="status">{saveStatus.message}</div>
+        </div>
+      </header>
       <section className="reward-summary">
         <div><span>本月奖励</span><strong>{formatRewardAmount(monthRewardCents)}</strong></div>
         <button type="button" className="reward-summary-button" onClick={() => { setExpandedRewardBreakdownRuleId(null); setShowRewardBreakdown(true); }} aria-label="查看历史累计金额构成">
           <span>历史累计</span><strong>{formatRewardAmount(totalRewardCents)}</strong>
         </button>
-        <div className={`storage-status ${saveStatus.state}`} role="status">{saveStatus.message}</div>
+        <div><span>已消费</span><strong>{formatRewardAmount(totalExpenseCents)}</strong></div>
+        <div className={`reward-balance${availableRewardCents < 0 ? " overdrawn" : ""}`}><span>可用余额</span><strong>{formatRewardAmount(availableRewardCents)}</strong>{availableRewardCents < 0 ? <small>已超支</small> : null}</div>
       </section>
       <section className="personal-panel reward-rules" aria-label="奖励规则">
         <h2>奖励规则</h2>
@@ -1800,6 +1851,35 @@ export function RewardPanel({
           }) : <div className="personal-empty">还没有匹配的领取记录</div>}
         </div>
       </section>
+      {showRewardExpenses ? (
+        <div className="dialog-backdrop" role="presentation" onClick={closeRewardExpenses}>
+          <section className="dialog reward-expense-dialog" role="dialog" aria-modal="true" aria-labelledby="reward-expense-title" onClick={(event) => event.stopPropagation()}>
+            <header><strong id="reward-expense-title">奖励消费</strong><button type="button" className="icon-button compact" onClick={closeRewardExpenses} aria-label="关闭奖励消费"><X size={18} /></button></header>
+            <div className="reward-expense-summary">
+              <div><span>历史累计</span><strong>{formatRewardAmount(totalRewardCents)}</strong></div>
+              <div><span>已消费</span><strong>{formatRewardAmount(totalExpenseCents)}</strong></div>
+              <div className={availableRewardCents < 0 ? "overdrawn" : ""}><span>可用余额</span><strong>{formatRewardAmount(availableRewardCents)}</strong>{availableRewardCents < 0 ? <small>已超支</small> : null}</div>
+            </div>
+            <form className="reward-expense-form" onSubmit={submitRewardExpense}>
+              <label>用途<input value={rewardExpenseDraft.purpose} onChange={(event) => setRewardExpenseDraft((current) => ({ ...current, purpose: event.target.value }))} placeholder="例如：购买书籍" required autoFocus={!editingRewardExpenseId} /></label>
+              <label>金额（元）<input type="number" min="0.01" step="0.01" value={rewardExpenseDraft.amount} onChange={(event) => setRewardExpenseDraft((current) => ({ ...current, amount: event.target.value }))} placeholder="必填" required /></label>
+              <label>消费日期<input type="date" value={rewardExpenseDraft.consumed_on} onChange={(event) => setRewardExpenseDraft((current) => ({ ...current, consumed_on: event.target.value }))} required /></label>
+              <label className="reward-expense-note">备注（可选）<textarea value={rewardExpenseDraft.note} onChange={(event) => setRewardExpenseDraft((current) => ({ ...current, note: event.target.value }))} placeholder="记录这笔奖励花在了哪里" /></label>
+              <footer>{editingRewardExpenseId ? <button type="button" onClick={resetRewardExpenseEditor}>取消编辑</button> : null}<button className="primary-button" type="submit">{editingRewardExpenseId ? "保存消费" : "记录消费"}</button></footer>
+            </form>
+            <section className="reward-expense-ledger" aria-label="奖励消费流水">
+              <h3>消费流水</h3>
+              {expenses.length ? expenses.map((expense) => (
+                <article className="reward-expense-item" key={expense.id}>
+                  <div><strong>{expense.purpose}</strong><time>消费日期：{expense.consumed_on}</time>{expense.note ? <p>{expense.note}</p> : null}</div>
+                  <strong>{formatRewardAmount(expense.amount_cents)}</strong>
+                  <div className="reward-expense-actions"><button type="button" className="icon-button compact" onClick={() => startEditRewardExpense(expense)} aria-label={`编辑消费：${expense.purpose}`}><Pencil size={16} /></button><button type="button" className="icon-button compact danger" onClick={() => onDeleteExpense(expense.id)} aria-label={`删除消费：${expense.purpose}`}><Trash2 size={16} /></button></div>
+                </article>
+              )) : <div className="personal-empty">还没有奖励消费记录</div>}
+            </section>
+          </section>
+        </div>
+      ) : null}
       {showRewardBreakdown ? (
         <div className="dialog-backdrop" role="presentation" onClick={() => { setExpandedRewardBreakdownRuleId(null); setShowRewardBreakdown(false); }}>
           <section className="dialog reward-breakdown-dialog" role="dialog" aria-modal="true" aria-labelledby="reward-breakdown-title" onClick={(event) => event.stopPropagation()}>

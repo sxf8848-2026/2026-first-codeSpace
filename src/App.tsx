@@ -94,9 +94,11 @@ import {
   canClaimReward,
   getEffectiveRewardPeriod,
   getRewardClaimMonths,
+  getRewardExpenseTotalCents,
   getRewardPeriodKey,
   getRewardTotals,
   getVisibleRewardClaims,
+  getVisibleRewardExpenses,
   getVisibleRewardRules,
   isRewardBackfillDateAllowed,
   isWeeklyRewardBackfillAllowed,
@@ -292,6 +294,7 @@ const blankStudyGrowthEditDraft: StudyGrowthEditDraft = { ...blankStudyGrowthDra
 type SkincareDraft = { name: string; brand: string; category: SkincareCategory; description: string };
 type RewardTierDraft = { name: string; amount: string };
 type RewardRuleDraft = { name: string; mode: RewardRuleMode; period: RewardRulePeriod; amount: string; tiers: RewardTierDraft[]; description: string };
+type RewardExpenseDraft = { purpose: string; amount: string; consumed_on: string; note: string };
 type LearnedContentDraft = { type: LearnedContentType; title: string; completed_on: string; source: string; url: string; takeaway: string };
 type AiLearningDraft = LearnedContentDraft & { direction: AiLearningDirection };
 type WardrobeDraft = { name: string; category: string; purchased_on: string; price: string; source: string; note: string };
@@ -300,6 +303,10 @@ const blankSkincareDraft: SkincareDraft = { name: "", brand: "", category: "clea
 
 function createBlankRewardRuleDraft(): RewardRuleDraft {
   return { name: "", mode: "fixed", period: "daily", amount: "", tiers: [{ name: "", amount: "" }, { name: "", amount: "" }], description: "" };
+}
+
+function createBlankRewardExpenseDraft(day = dateKey(new Date())): RewardExpenseDraft {
+  return { purpose: "", amount: "", consumed_on: day, note: "" };
 }
 
 function createBlankLearnedContentDraft(): LearnedContentDraft {
@@ -556,6 +563,14 @@ export function App() {
   const visibleRewardClaims = useMemo(
     () => getVisibleRewardClaims(activeData.rewardClaims, rewardClaimQuery, rewardClaimMonthFilter),
     [activeData.rewardClaims, rewardClaimMonthFilter, rewardClaimQuery],
+  );
+  const visibleRewardExpenses = useMemo(
+    () => getVisibleRewardExpenses(activeData.rewardExpenses),
+    [activeData.rewardExpenses],
+  );
+  const rewardExpenseTotalCents = useMemo(
+    () => getRewardExpenseTotalCents(activeData.rewardExpenses),
+    [activeData.rewardExpenses],
   );
   const rewardClaimMonths = useMemo(() => getRewardClaimMonths(activeData.rewardClaims), [activeData.rewardClaims]);
   const rewardTotals = useMemo(() => getRewardTotals(activeData.rewardClaims, todayMonth), [activeData.rewardClaims, todayMonth]);
@@ -1698,6 +1713,45 @@ export function App() {
     updateData((value) => ({ ...value, rewardClaims: value.rewardClaims.filter((item) => item.id !== claimId) }));
   }
 
+  function saveRewardExpense(expenseId: string | null, draft: RewardExpenseDraft): boolean {
+    const purpose = draft.purpose.trim();
+    const amountCents = parseRewardAmount(draft.amount);
+    const date = fromDateKey(draft.consumed_on);
+    if (!purpose || amountCents === null || dateKey(date) !== draft.consumed_on) {
+      window.alert("请填写用途、有效的消费日期，以及大于 0 且最多两位小数的消费金额。");
+      return false;
+    }
+    const stamp = nowStamp();
+    updateData((value) => ({
+      ...value,
+      rewardExpenses: expenseId
+        ? value.rewardExpenses.map((expense) => expense.id === expenseId ? {
+          ...expense,
+          purpose,
+          amount_cents: amountCents,
+          consumed_on: draft.consumed_on,
+          note: draft.note.trim(),
+          updated_at: stamp,
+        } : expense)
+        : [...value.rewardExpenses, {
+          id: crypto.randomUUID(),
+          purpose,
+          amount_cents: amountCents,
+          consumed_on: draft.consumed_on,
+          note: draft.note.trim(),
+          created_at: stamp,
+          updated_at: stamp,
+        }],
+    }));
+    return true;
+  }
+
+  function deleteRewardExpense(expenseId: string) {
+    const expense = activeData.rewardExpenses.find((item) => item.id === expenseId);
+    if (!expense || !window.confirm(`确定删除“${expense.purpose}”这条消费记录吗？已消费和可用余额会同步回退。`)) return;
+    updateData((value) => ({ ...value, rewardExpenses: value.rewardExpenses.filter((item) => item.id !== expenseId) }));
+  }
+
   function startBookEdit(book: BookRecord) {
     setEditingBookId(book.id);
     setBookEditDraft({ title: book.title, author: book.author, note: book.note, status: book.status });
@@ -2832,6 +2886,8 @@ export function App() {
             todayDay={todayDay}
             monthRewardCents={rewardTotals.monthCents}
             totalRewardCents={rewardTotals.totalCents}
+            expenses={visibleRewardExpenses}
+            totalExpenseCents={rewardExpenseTotalCents}
             ruleDraft={rewardRuleDraft}
             ruleQuery={rewardRuleQuery}
             ruleStatusFilter={rewardRuleStatusFilter}
@@ -2854,6 +2910,8 @@ export function App() {
             onClaimQueryChange={setRewardClaimQuery}
             onClaimMonthFilterChange={setRewardClaimMonthFilter}
             onDeleteClaim={deleteRewardClaim}
+            onSaveExpense={saveRewardExpense}
+            onDeleteExpense={deleteRewardExpense}
           />
         ) : activeView === "aiLearning" ? (
           <AiLearningPanel
@@ -3038,6 +3096,7 @@ const emptyData: TodoData = {
   skincareProducts: [],
   rewardRules: [],
   rewardClaims: [],
+  rewardExpenses: [],
   learnedContents: [],
   aiLearnedContents: [],
   wardrobeItems: [],

@@ -13,7 +13,7 @@ import { normalizeBooks } from "../src/services/books.ts";
 import { normalizeKindnessRecords } from "../src/services/kindnessRecords.ts";
 import { normalizeStudyGrowthRecords } from "../src/services/studyGrowthRecords.ts";
 import { normalizeSkincareProducts } from "../src/services/skincareProducts.ts";
-import { normalizeRewardClaims, normalizeRewardRules } from "../src/services/rewards.ts";
+import { normalizeRewardClaims, normalizeRewardExpenses, normalizeRewardRules } from "../src/services/rewards.ts";
 import { normalizeLearnedContents } from "../src/services/learnedContents.ts";
 import { normalizeAiLearnedContents } from "../src/services/aiLearnedContents.ts";
 import { normalizeWardrobeItems } from "../src/services/wardrobeItems.ts";
@@ -93,6 +93,7 @@ test("normalizes old todo data without personal management records", () => {
   assert.deepEqual(normalizeSkincareProducts(undefined), []);
   assert.deepEqual(normalizeRewardRules(undefined), []);
   assert.deepEqual(normalizeRewardClaims(undefined), []);
+  assert.deepEqual(normalizeRewardExpenses(undefined), []);
   assert.deepEqual(normalizeLearnedContents(undefined), []);
   assert.deepEqual(normalizeAiLearnedContents(undefined), []);
   assert.deepEqual(normalizeWardrobeItems(undefined), []);

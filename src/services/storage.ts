@@ -13,7 +13,7 @@ import { normalizeBooks } from "./books";
 import { normalizeKindnessRecords } from "./kindnessRecords";
 import { normalizeStudyGrowthRecords } from "./studyGrowthRecords";
 import { normalizeSkincareProducts } from "./skincareProducts";
-import { normalizeRewardClaims, normalizeRewardRules } from "./rewards";
+import { normalizeRewardClaims, normalizeRewardExpenses, normalizeRewardRules } from "./rewards";
 import { normalizeLearnedContents } from "./learnedContents";
 import { normalizeAiLearnedContents } from "./aiLearnedContents";
 import { normalizeWardrobeItems } from "./wardrobeItems";
@@ -98,6 +98,7 @@ const initialData: TodoData = {
   skincareProducts: [],
   rewardRules: [],
   rewardClaims: [],
+  rewardExpenses: [],
   learnedContents: [],
   aiLearnedContents: [],
   wardrobeItems: [],
@@ -656,6 +657,11 @@ export function normalizeData(raw: unknown): TodoData {
     value.rewardClaims,
     () => crypto.randomUUID(),
   );
+  const rewardExpenses: TodoData["rewardExpenses"] = normalizeRewardExpenses(
+    value.rewardExpenses,
+    () => crypto.randomUUID(),
+    nowStamp,
+  );
   const learnedContents: TodoData["learnedContents"] = normalizeLearnedContents(
     value.learnedContents,
     () => crypto.randomUUID(),
@@ -769,6 +775,7 @@ export function normalizeData(raw: unknown): TodoData {
     skincareProducts,
     rewardRules,
     rewardClaims,
+    rewardExpenses,
     learnedContents,
     aiLearnedContents,
     wardrobeItems,
@@ -801,6 +808,7 @@ function hasTasks(data: TodoData): boolean {
     data.skincareProducts.length > 0 ||
     data.rewardRules.length > 0 ||
     data.rewardClaims.length > 0 ||
+    data.rewardExpenses.length > 0 ||
     data.learnedContents.length > 0 ||
     data.aiLearnedContents.length > 0 ||
     data.wardrobeItems.length > 0

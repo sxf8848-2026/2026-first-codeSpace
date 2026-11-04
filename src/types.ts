@@ -236,6 +236,16 @@ export type RewardClaimRecord = {
   claimed_at: string;
 };
 
+export type RewardExpenseRecord = {
+  id: string;
+  purpose: string;
+  amount_cents: number;
+  consumed_on: string;
+  note: string;
+  created_at: string;
+  updated_at: string;
+};
+
 export type LearnedContentType = "article" | "course" | "book" | "video" | "other";
 
 export type LearnedContentRecord = {
@@ -299,6 +309,7 @@ export type TodoData = {
   skincareProducts: SkincareProductRecord[];
   rewardRules: RewardRuleRecord[];
   rewardClaims: RewardClaimRecord[];
+  rewardExpenses: RewardExpenseRecord[];
   learnedContents: LearnedContentRecord[];
   aiLearnedContents: AiLearningRecord[];
   wardrobeItems: WardrobeItemRecord[];

@@ -38,6 +38,7 @@ export function isValidTodosPayload(payload) {
   if (!Array.isArray(payload.skincareProducts)) return false;
   if (!Array.isArray(payload.rewardRules)) return false;
   if (!Array.isArray(payload.rewardClaims)) return false;
+  if (!Array.isArray(payload.rewardExpenses)) return false;
   if (!Array.isArray(payload.learnedContents)) return false;
   if (!Array.isArray(payload.aiLearnedContents)) return false;
   if (!Array.isArray(payload.wardrobeItems)) return false;
@@ -59,6 +60,7 @@ export function isValidTodosPayload(payload) {
   if (!payload.skincareProducts.every(isValidSkincareProduct)) return false;
   if (!payload.rewardRules.every(isValidRewardRule)) return false;
   if (!payload.rewardClaims.every(isValidRewardClaim)) return false;
+  if (!payload.rewardExpenses.every(isValidRewardExpense)) return false;
   if (!payload.learnedContents.every(isValidLearnedContent)) return false;
   if (!payload.aiLearnedContents.every(isValidAiLearnedContent)) return false;
   if (!payload.wardrobeItems.every(isValidWardrobeItem)) return false;
@@ -354,6 +356,18 @@ function isValidRewardClaim(record) {
   if (record.period === "weekly" && record.tier_name === null) return false;
   if (typeof record.reward_date !== "string" || !dateKeyPattern.test(record.reward_date)) return false;
   if (typeof record.claimed_at !== "string" || !localDateTimePattern.test(record.claimed_at)) return false;
+  return true;
+}
+
+function isValidRewardExpense(record) {
+  if (!isPlainObject(record)) return false;
+  if (!isNonEmptyString(record.id)) return false;
+  if (!isNonEmptyString(record.purpose)) return false;
+  if (!isPositiveCents(record.amount_cents)) return false;
+  if (!isCalendarDateKey(record.consumed_on)) return false;
+  if (typeof record.note !== "string") return false;
+  if (!isDateTimeStamp(record.created_at)) return false;
+  if (!isDateTimeStamp(record.updated_at)) return false;
   return true;
 }
 

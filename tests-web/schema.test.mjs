@@ -215,6 +215,16 @@ const validRewardClaim = {
   claimed_at: "2026-10-27T07:30",
 };
 
+const validRewardExpense = {
+  id: "reward-expense-1",
+  purpose: "购买一本书",
+  amount_cents: 500,
+  consumed_on: "2026-10-30",
+  note: "奖励自己",
+  created_at: "2026-10-30T08:00:00.000Z",
+  updated_at: "2026-10-30T08:00:00.000Z",
+};
+
 const validLearnedContent = {
   id: "learned-content-1",
   type: "article",
@@ -283,6 +293,7 @@ function makeTodosPayload(overrides = {}) {
     skincareProducts: [validSkincareProduct],
     rewardRules: [validRewardRule],
     rewardClaims: [validRewardClaim],
+    rewardExpenses: [validRewardExpense],
     learnedContents: [validLearnedContent],
     aiLearnedContents: [validAiLearnedContent],
     wardrobeItems: [validWardrobeItem],
@@ -293,6 +304,19 @@ function makeTodosPayload(overrides = {}) {
 
 test("validates todos payload with awesome records", () => {
   assert.equal(isValidTodosPayload(makeTodosPayload()), true);
+});
+
+test("validates reward expense records", () => {
+  assert.equal(isValidTodosPayload(makeTodosPayload({ rewardExpenses: [validRewardExpense] })), true);
+  const missing = makeTodosPayload();
+  delete missing.rewardExpenses;
+  assert.equal(isValidTodosPayload(missing), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ rewardExpenses: [{ ...validRewardExpense, purpose: " " }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ rewardExpenses: [{ ...validRewardExpense, amount_cents: 0 }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ rewardExpenses: [{ ...validRewardExpense, amount_cents: 1.5 }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ rewardExpenses: [{ ...validRewardExpense, consumed_on: "2026-02-30" }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ rewardExpenses: [{ ...validRewardExpense, created_at: "invalid" }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ rewardExpenses: [{ ...validRewardExpense, note: false }] })), false);
 });
 
 test("accepts old daily reading cursor fields for backward compatibility", () => {

@@ -8,15 +8,18 @@ import {
   buildRewardClaim,
   getRewardBreakdown,
   getRewardClaimMonths,
+  getRewardExpenseTotalCents,
   getRewardPeriodKey,
   getPreviousWeeklyRewardKey,
   getRewardTotals,
   getVisibleRewardClaims,
+  getVisibleRewardExpenses,
   getVisibleRewardRules,
   isRewardBackfillDateAllowed,
   isRewardClaimBackfill,
   isWeeklyRewardBackfillAllowed,
   normalizeRewardClaims,
+  normalizeRewardExpenses,
   normalizeRewardRuleOrder,
   normalizeRewardRules,
   prependRewardRule,
@@ -284,6 +287,33 @@ test("filters and sorts reward claims and collects months", () => {
   assert.deepEqual(getVisibleRewardClaims(claims, "早起", "2026-10").map((claim) => claim.id), ["claim-1", "claim-3"]);
   assert.deepEqual(getVisibleRewardClaims([{ ...claims[0], tier_name: "读书30分钟" }], "30分钟").map((claim) => claim.id), ["claim-1"]);
   assert.deepEqual(getRewardClaimMonths(claims), ["2026-10", "2026-09"]);
+});
+
+test("normalizes, sorts and totals reward expenses without mutating records", () => {
+  const expenses = normalizeRewardExpenses([
+    { id: "expense-a", purpose: "买书", amount_cents: 500, consumed_on: "2026-11-02", note: "", created_at: "2026-11-02T08:00:00.000Z", updated_at: "2026-11-02T08:00:00.000Z" },
+    { id: "expense-b", purpose: "买课程", amount_cents: 300, consumed_on: "2026-11-02", note: "", created_at: "2026-11-02T09:00:00.000Z", updated_at: "2026-11-02T09:00:00.000Z" },
+    { id: "expense-c", purpose: "买工具", amount_cents: 50, consumed_on: "2026-10-31", note: "", created_at: "2026-10-31T08:00:00.000Z", updated_at: "2026-10-31T08:00:00.000Z" },
+    { id: "invalid", purpose: "", amount_cents: 0, consumed_on: "2026-11-01", note: "", created_at: "2026-11-01T08:00:00.000Z", updated_at: "2026-11-01T08:00:00.000Z" },
+  ]);
+  const original = structuredClone(expenses);
+
+  assert.deepEqual(getVisibleRewardExpenses(expenses).map((expense) => expense.id), ["expense-b", "expense-a", "expense-c"]);
+  assert.equal(getRewardExpenseTotalCents(expenses), 850);
+  assert.deepEqual(expenses, original);
+  assert.deepEqual(normalizeRewardExpenses(undefined), []);
+});
+
+test("renders reward expense tracking and balance states", () => {
+  const component = readFileSync(new URL("../src/components/AppSections.tsx", import.meta.url), "utf8");
+  const styles = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  assert.match(component, /奖励消费/);
+  assert.match(component, /已消费/);
+  assert.match(component, /可用余额/);
+  assert.match(component, /className="dialog reward-expense-dialog"/);
+  assert.match(component, /onSaveExpense/);
+  assert.match(styles, /\.reward-expense-dialog\s*\{/);
+  assert.match(styles, /\.reward-balance\.overdrawn/);
 });
 
 test("shows the personal reward calculation start note below the page title", () => {
