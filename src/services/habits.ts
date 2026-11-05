@@ -1,4 +1,4 @@
-import type { Habit } from "../types";
+import type { Habit, TodoTask, WakeUpOption } from "../types";
 
 export type HabitChecks = Record<string, Record<string, boolean>>;
 
@@ -6,6 +6,8 @@ export type HabitView = Habit & {
   checked: boolean;
   totalCompletions: number;
 };
+
+export const WAKE_UP_HABIT_SYNC_DAY = "2026-11-05";
 
 export function calculateHabitTotalCompletions(checks: HabitChecks, habitId: string, day: string): number {
   return Object.entries(checks).filter(([checkDay, dayChecks]) => checkDay <= day && dayChecks[habitId] === true).length;
@@ -19,14 +21,54 @@ export function normalizeHabit(
   habit: Partial<Habit>,
   createId: () => string = () => crypto.randomUUID(),
   now: () => string = () => new Date().toISOString(),
+  migrateWakeUpHabit = false,
 ): Habit {
-  return {
+  const normalized: Habit = {
     id: typeof habit.id === "string" ? habit.id : createId(),
     name: typeof habit.name === "string" ? habit.name.trim() : "",
     note: typeof habit.note === "string" ? habit.note : "",
     created_at: typeof habit.created_at === "string" ? habit.created_at : now(),
     archived_at: typeof habit.archived_at === "string" ? habit.archived_at : null,
   };
+  if (habit.habit_type === "wake_before_0730" || migrateWakeUpHabit) normalized.habit_type = "wake_before_0730";
+  return normalized;
+}
+
+export function isWakeUpHabitAutoManaged(habit: Habit, day: string): boolean {
+  return habit.habit_type === "wake_before_0730" && !habit.archived_at && day >= WAKE_UP_HABIT_SYNC_DAY;
+}
+
+export function isWakeUpOptionOnTime(option: WakeUpOption | null | undefined): boolean {
+  return option === "before_0710" || option === "before_0720" || option === "before_0730";
+}
+
+export function syncWakeUpHabitCheck(
+  habits: Habit[],
+  checks: HabitChecks,
+  day: string,
+  today: string,
+  option: WakeUpOption | null | undefined,
+): HabitChecks {
+  if (day < WAKE_UP_HABIT_SYNC_DAY || day > today) return checks;
+  const habit = habits.find((item) => isWakeUpHabitAutoManaged(item, day));
+  if (!habit) return checks;
+  return setHabitCheckForDay(checks, day, habit.id, today, isWakeUpOptionOnTime(option));
+}
+
+export function reconcileWakeUpHabitChecks(
+  habits: Habit[],
+  checks: HabitChecks,
+  todos: Record<string, TodoTask[]>,
+  today: string,
+): HabitChecks {
+  let next = checks;
+  for (const [day, tasks] of Object.entries(todos)) {
+    if (day < WAKE_UP_HABIT_SYNC_DAY || day > today) continue;
+    const wakeUpTask = tasks.find((task) => task.task_type === "wake_up");
+    if (!wakeUpTask) continue;
+    next = syncWakeUpHabitCheck(habits, next, day, today, wakeUpTask.wake_up_option);
+  }
+  return next;
 }
 
 export function getHabitViews(habits: Habit[], checks: HabitChecks, day: string): HabitView[] {

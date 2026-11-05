@@ -13,6 +13,41 @@
 
 ---
 
+## [49.0.0] - 2026-11-05
+
+### 起床任务与七点半起床习惯自动联动
+
+- 每日待办的三个“7点30分之前”起床档位会自动完成同日“七点半起床”习惯；选择“7点半之后起床”或清空选项会取消同日打卡。
+- 目标习惯新增稳定类型标识，改名后仍保持联动；归档后停止联动。联动日期内复选框只读，并提示“由每日待办自动同步”。
+- 数据版本升级至 `49`，从 `2026-11-05` 起校准今天及历史日期，未来日期和更早的历史记录保持不变。
+- 起床任务与习惯打卡在同一次数据更新中完成，可一起撤销和重做；后端同步校验习惯类型枚举。
+
+### 涉及文件
+
+- `src/App.tsx`
+- `src/components/AppSections.tsx`
+- `src/services/habits.ts`
+- `src/services/storage.ts`
+- `src/types.ts`
+- `src/constants.ts`
+- `src/styles.css`
+- `server/index.mjs`
+- `server/schema.mjs`
+- `tests-web/`
+
+### 验证结果
+
+- `npm run test`：通过（269 项）。
+- `npm run build`：通过。
+- `node --check server/index.mjs`、`node --check server/schema.mjs`、`git diff --check`：通过。
+
+### 注意事项
+
+- 后端 Schema 已更新；完成部署后需重启 `npm run dev`。
+- 本次仅联动现有“七点半起床”习惯，不扩展为通用规则配置。
+
+---
+
 ## [48.0.0] - 2026-11-05
 
 ### 起床时间新增晚起档位

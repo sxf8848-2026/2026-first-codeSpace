@@ -44,7 +44,7 @@ import {
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { STATUSES, TAGS } from "../constants";
 import { addDays, dateKey, dayLabel, formatDisplayDate, formatMonthTitle, formatWeekRange, fromDateKey, fromMonthKey } from "../date";
-import type { HabitView } from "../services/habits";
+import { isWakeUpHabitAutoManaged, type HabitView } from "../services/habits";
 import { META_LEARNING_MASTERY_OPTIONS, MetaLearningMasteryFilter, metaLearningMasteryLabel } from "../services/metaLearning";
 import { VideoInspirationChannelFilter } from "../services/videoInspirations";
 import { WorkExperienceMonthFilter } from "../services/workExperiences";
@@ -2878,60 +2878,69 @@ export function HabitPanel({
 
         <div className="habit-list">
           {habits.length ? (
-            habits.map((habit) => (
-              <article className={`habit-item ${habit.checked ? "done" : ""}`} key={habit.id}>
-                <button className="check-button" onClick={() => onToggle(habit.id)} title="切换打卡状态" disabled={!canEditSelectedDate}>
-                  {habit.checked && <Check size={16} />}
-                </button>
-                <div className="habit-content">
-                  {editingHabitId === habit.id ? (
-                    <>
-                      <input
-                        value={editingDraft.name}
-                        onChange={(event) => onEditDraftChange({ ...editingDraft, name: event.target.value })}
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter" && !event.shiftKey) onSaveEdit(habit.id);
-                          if (event.key === "Escape") onCancelEdit();
-                        }}
-                        autoFocus
-                      />
-                      <input
-                        value={editingDraft.note}
-                        onChange={(event) => onEditDraftChange({ ...editingDraft, note: event.target.value })}
-                        placeholder="备注，可不填"
-                      />
-                    </>
-                  ) : (
-                    <>
-                      <strong title={habit.name}>{habit.name}</strong>
-                      {habit.note && <p>{habit.note}</p>}
-                      <span>{formatHabitTotalText(habit, totalLabel)}</span>
-                    </>
-                  )}
-                </div>
-                <div className="habit-actions">
-                  {editingHabitId === habit.id ? (
-                    <>
-                      <button onClick={() => onSaveEdit(habit.id)} disabled={!canEditSelectedDate}>
-                        保存
-                      </button>
-                      <button onClick={onCancelEdit} title="取消编辑">
-                        <X size={16} />
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button onClick={() => onStartEdit(habit)} title="编辑习惯" disabled={!canEditSelectedDate}>
-                        <Pencil size={16} />
-                      </button>
-                      <button className="danger" onClick={() => onArchive(habit.id)} title="归档习惯" disabled={!canEditSelectedDate}>
-                        <Archive size={16} />
-                      </button>
-                    </>
-                  )}
-                </div>
-              </article>
-            ))
+            habits.map((habit) => {
+              const autoManaged = isWakeUpHabitAutoManaged(habit, selectedDay);
+              return (
+                <article className={`habit-item ${habit.checked ? "done" : ""} ${autoManaged ? "auto-managed" : ""}`} key={habit.id}>
+                  <button
+                    className="check-button"
+                    onClick={() => onToggle(habit.id)}
+                    title={autoManaged ? "由每日待办的起床时间自动同步" : "切换打卡状态"}
+                    disabled={!canEditSelectedDate || autoManaged}
+                  >
+                    {habit.checked && <Check size={16} />}
+                  </button>
+                  <div className="habit-content">
+                    {editingHabitId === habit.id ? (
+                      <>
+                        <input
+                          value={editingDraft.name}
+                          onChange={(event) => onEditDraftChange({ ...editingDraft, name: event.target.value })}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" && !event.shiftKey) onSaveEdit(habit.id);
+                            if (event.key === "Escape") onCancelEdit();
+                          }}
+                          autoFocus
+                        />
+                        <input
+                          value={editingDraft.note}
+                          onChange={(event) => onEditDraftChange({ ...editingDraft, note: event.target.value })}
+                          placeholder="备注，可不填"
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <strong title={habit.name}>{habit.name}</strong>
+                        {autoManaged && <span className="habit-auto-sync">由每日待办自动同步</span>}
+                        {habit.note && <p>{habit.note}</p>}
+                        <span>{formatHabitTotalText(habit, totalLabel)}</span>
+                      </>
+                    )}
+                  </div>
+                  <div className="habit-actions">
+                    {editingHabitId === habit.id ? (
+                      <>
+                        <button onClick={() => onSaveEdit(habit.id)} disabled={!canEditSelectedDate}>
+                          保存
+                        </button>
+                        <button onClick={onCancelEdit} title="取消编辑">
+                          <X size={16} />
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button onClick={() => onStartEdit(habit)} title="编辑习惯" disabled={!canEditSelectedDate}>
+                          <Pencil size={16} />
+                        </button>
+                        <button className="danger" onClick={() => onArchive(habit.id)} title="归档习惯" disabled={!canEditSelectedDate}>
+                          <Archive size={16} />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </article>
+              );
+            })
           ) : (
             <div className="habit-empty">还没有每日习惯</div>
           )}

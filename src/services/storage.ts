@@ -1,6 +1,6 @@
 import { DATA_VERSION, DEFAULT_TASKS, DELIVERY_PLATFORMS, TAGS } from "../constants";
 import { dateKey, nowStamp } from "../date";
-import { normalizeHabit } from "./habits";
+import { normalizeHabit, reconcileWakeUpHabitChecks } from "./habits";
 import { normalizeInspirations } from "./inspirations";
 import { normalizeMetaLearningAbilities } from "./metaLearning";
 import { normalizeVideoInspirations } from "./videoInspirations";
@@ -770,10 +770,17 @@ export function normalizeData(raw: unknown): TodoData {
       .filter((delivery) => delivery.name && delivery.platform),
   );
   const rawHabits = Array.isArray(value.habits) ? (value.habits as unknown[]) : [];
+  const wakeUpHabitMigrationTarget = (typeof value.version !== "number" || value.version < 49)
+    ? rawHabits.find((habit) => {
+        if (!habit || typeof habit !== "object") return false;
+        const candidate = habit as Partial<Habit>;
+        return candidate.name?.trim() === "七点半起床" && !candidate.archived_at;
+      })
+    : undefined;
   habits.push(
     ...rawHabits
       .filter((habit): habit is Partial<Habit> => Boolean(habit) && typeof habit === "object")
-      .map((habit) => normalizeHabit(habit, () => crypto.randomUUID(), nowStamp))
+      .map((habit) => normalizeHabit(habit, () => crypto.randomUUID(), nowStamp, habit === wakeUpHabitMigrationTarget))
       .filter((habit) => habit.name),
   );
   const rawHabitChecks =
@@ -796,7 +803,7 @@ export function normalizeData(raw: unknown): TodoData {
     monthlyTodos,
     deliveries,
     habits,
-    habitChecks,
+    habitChecks: reconcileWakeUpHabitChecks(habits, habitChecks, todos, dateKey(new Date())),
     inspirations,
     metaLearningAbilities,
     videoInspirations,

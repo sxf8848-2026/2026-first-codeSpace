@@ -531,6 +531,14 @@ h1 {
   font-weight: 700;
 }
 
+.habit-content .habit-auto-sync {
+  color: var(--brand);
+}
+
+.habit-item.auto-managed .check-button:disabled {
+  opacity: 1;
+}
+
 .habit-content p {
   margin: 0;
   color: var(--muted);

@@ -69,7 +69,7 @@ import {
   savePrefsToProject,
   seedToday,
 } from "./services/storage";
-import { getHabitCompletion, getHabitViews, setHabitCheckForDay, toggleHabitCheckForDay } from "./services/habits";
+import { getHabitCompletion, getHabitViews, isWakeUpHabitAutoManaged, setHabitCheckForDay, syncWakeUpHabitCheck, toggleHabitCheckForDay } from "./services/habits";
 import { getDailyHistoryEntries, getMonthlyHistoryEntries } from "./services/history";
 import { getVisibleInspirations } from "./services/inspirations";
 import {
@@ -1197,6 +1197,10 @@ export function App() {
     if (!name) return;
     const existingHabit = activeHabits.find((habit) => habit.name.trim().toLowerCase() === name.toLowerCase());
     if (existingHabit) {
+      if (isWakeUpHabitAutoManaged(existingHabit, habitDay)) {
+        setHabitDraft(blankHabitDraft);
+        return;
+      }
       updateData((value) => ({ ...value, habitChecks: setHabitCheckForDay(value.habitChecks, habitDay, existingHabit.id, todayDay, true) }));
       setHabitDraft(blankHabitDraft);
       return;
@@ -1235,6 +1239,8 @@ export function App() {
 
   function toggleHabit(habitId: string) {
     if (!canEditHabitDay) return;
+    const habit = activeData.habits.find((item) => item.id === habitId);
+    if (habit && isWakeUpHabitAutoManaged(habit, habitDay)) return;
     updateData((value) => ({ ...value, habitChecks: toggleHabitCheckForDay(value.habitChecks, habitDay, habitId, todayDay) }));
   }
 
@@ -2269,10 +2275,17 @@ export function App() {
   }
 
   function changeWakeUpOption(taskId: string, option: WakeUpOption | null) {
-    replaceTasks(
-      currentDay,
-      allTasks.map((task) => task.id === taskId ? setWakeUpOption(task, option, nowStamp()) : task),
-    );
+    updateData((value) => {
+      const tasks = value.todos[currentDay] ?? [];
+      return {
+        ...value,
+        todos: {
+          ...value.todos,
+          [currentDay]: tasks.map((task) => task.id === taskId ? setWakeUpOption(task, option, nowStamp()) : task),
+        },
+        habitChecks: syncWakeUpHabitCheck(value.habits, value.habitChecks, currentDay, todayDay, option),
+      };
+    });
     setSelectedId(taskId);
   }
 

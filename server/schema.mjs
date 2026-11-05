@@ -183,6 +183,7 @@ function isValidHabit(habit) {
   if (typeof habit.note !== "string") return false;
   if (typeof habit.created_at !== "string") return false;
   if (typeof habit.archived_at !== "string" && habit.archived_at !== null && habit.archived_at !== undefined) return false;
+  if (habit.habit_type !== undefined && habit.habit_type !== "wake_before_0730") return false;
   return true;
 }
 

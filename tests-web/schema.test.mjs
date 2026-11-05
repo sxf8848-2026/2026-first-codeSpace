@@ -605,6 +605,17 @@ test("rejects habit with invalid archived_at type", () => {
   );
 });
 
+test("validates the automatic wake-up habit marker", () => {
+  assert.equal(
+    isValidTodosPayload(makeTodosPayload({ habits: [{ ...validHabit, habit_type: "wake_before_0730" }] })),
+    true,
+  );
+  assert.equal(
+    isValidTodosPayload(makeTodosPayload({ habits: [{ ...validHabit, habit_type: "other" }] })),
+    false,
+  );
+});
+
 test("rejects todos payload without habitChecks", () => {
   const payload = makeTodosPayload();
   delete payload.habitChecks;
