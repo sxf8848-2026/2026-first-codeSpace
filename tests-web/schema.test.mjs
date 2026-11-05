@@ -109,6 +109,19 @@ const validWorkExperience = {
   archived_at: null,
 };
 
+const validOnlineExperience = {
+  id: "online-experience-1",
+  title: "先明确验收标准",
+  content: "开始做事前先写清楚完成标准。",
+  scenario: "处理复杂任务时",
+  source: "知乎",
+  url: "https://example.com/experience",
+  category: "工作",
+  pinned: false,
+  created_at: "2026-11-05T08:00:00.000Z",
+  archived_at: null,
+};
+
 const validDailyReading = {
   id: "daily-reading-1",
   title: "保持清醒",
@@ -309,6 +322,7 @@ function makeTodosPayload(overrides = {}) {
     learnedContents: [validLearnedContent],
     aiLearnedContents: [validAiLearnedContent],
     aiAnimeDramas: [validAiAnimeDrama],
+    onlineExperiences: [validOnlineExperience],
     wardrobeItems: [validWardrobeItem],
     default_applied: ["2026-09-12"],
     ...overrides,
@@ -317,6 +331,21 @@ function makeTodosPayload(overrides = {}) {
 
 test("validates todos payload with awesome records", () => {
   assert.equal(isValidTodosPayload(makeTodosPayload()), true);
+});
+
+test("validates online experience records", () => {
+  assert.equal(isValidTodosPayload(makeTodosPayload({ onlineExperiences: [validOnlineExperience] })), true);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ onlineExperiences: [{ ...validOnlineExperience, scenario: "", url: "" }] })), true);
+  const missing = makeTodosPayload();
+  delete missing.onlineExperiences;
+  assert.equal(isValidTodosPayload(missing), false);
+  for (const field of ["title", "content", "source", "category"]) {
+    assert.equal(isValidTodosPayload(makeTodosPayload({ onlineExperiences: [{ ...validOnlineExperience, [field]: " " }] })), false);
+  }
+  assert.equal(isValidTodosPayload(makeTodosPayload({ onlineExperiences: [{ ...validOnlineExperience, scenario: false }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ onlineExperiences: [{ ...validOnlineExperience, url: false }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ onlineExperiences: [{ ...validOnlineExperience, pinned: "yes" }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ onlineExperiences: [{ ...validOnlineExperience, archived_at: false }] })), false);
 });
 
 test("validates reward expense records", () => {

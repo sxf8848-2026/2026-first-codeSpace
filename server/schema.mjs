@@ -43,6 +43,7 @@ export function isValidTodosPayload(payload) {
   if (!Array.isArray(payload.learnedContents)) return false;
   if (!Array.isArray(payload.aiLearnedContents)) return false;
   if (!Array.isArray(payload.aiAnimeDramas)) return false;
+  if (!Array.isArray(payload.onlineExperiences)) return false;
   if (!Array.isArray(payload.wardrobeItems)) return false;
   if (!Array.isArray(payload.default_applied)) return false;
 
@@ -66,6 +67,7 @@ export function isValidTodosPayload(payload) {
   if (!payload.learnedContents.every(isValidLearnedContent)) return false;
   if (!payload.aiLearnedContents.every(isValidAiLearnedContent)) return false;
   if (!payload.aiAnimeDramas.every(isValidAiAnimeDrama)) return false;
+  if (!payload.onlineExperiences.every(isValidOnlineExperience)) return false;
   if (!payload.wardrobeItems.every(isValidWardrobeItem)) return false;
 
   const deliverySequences = new Set();
@@ -244,6 +246,21 @@ function isValidWorkExperience(record) {
   if (!isNonEmptyString(record.title)) return false;
   if (!isNonEmptyString(record.body)) return false;
   if (!isMonthKey(record.month)) return false;
+  if (typeof record.pinned !== "boolean") return false;
+  if (typeof record.created_at !== "string") return false;
+  if (typeof record.archived_at !== "string" && record.archived_at !== null && record.archived_at !== undefined) return false;
+  return true;
+}
+
+function isValidOnlineExperience(record) {
+  if (!isPlainObject(record)) return false;
+  if (!isNonEmptyString(record.id)) return false;
+  if (!isNonEmptyString(record.title)) return false;
+  if (!isNonEmptyString(record.content)) return false;
+  if (typeof record.scenario !== "string") return false;
+  if (!isNonEmptyString(record.source)) return false;
+  if (typeof record.url !== "string") return false;
+  if (!isNonEmptyString(record.category)) return false;
   if (typeof record.pinned !== "boolean") return false;
   if (typeof record.created_at !== "string") return false;
   if (typeof record.archived_at !== "string" && record.archived_at !== null && record.archived_at !== undefined) return false;

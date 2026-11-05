@@ -17,6 +17,8 @@ import {
   AiLearningPanel,
   AiAnimeDramaPanel,
   LearnedContentsPanel,
+  OnlineExperiencePanel,
+  type OnlineExperienceDraft,
   WardrobePanel,
   LoadingScreen,
   MetaLearningPanel,
@@ -52,6 +54,7 @@ import {
   createLearnedContent,
   createAiLearnedContent,
   createAiAnimeDrama,
+  createOnlineExperience,
   createWardrobeItem,
   createInspiration,
   createMetaLearningAbility,
@@ -124,6 +127,13 @@ import {
   getVisibleAiLearnedContents,
 } from "./services/aiLearnedContents";
 import { getAiAnimeDramaGenres, getVisibleAiAnimeDramas, type AiAnimeDramaGenreFilter } from "./services/aiAnimeDramas";
+import {
+  getOnlineExperienceCategories,
+  getOnlineExperienceSources,
+  getOnlineExperienceStats,
+  getVisibleOnlineExperiences,
+  type OnlineExperienceFilter,
+} from "./services/onlineExperiences";
 import { getActiveWardrobeItems, getArchivedWardrobeItems, getWardrobeCategories, getWardrobeMonths, WardrobeCategoryFilter, WardrobeMonthFilter } from "./services/wardrobeItems";
 import {
   canReorderDailyTasks,
@@ -179,6 +189,7 @@ import {
   AiLearningDirection,
   AiLearningRecord,
   AiAnimeDramaRecord,
+  OnlineExperienceRecord,
   WardrobeItemRecord,
   WakeUpOption,
 } from "./types";
@@ -312,6 +323,8 @@ type AiAnimeDramaDraft = {
   recommendation: string;
 };
 type WardrobeDraft = { name: string; category: string; purchased_on: string; price: string; source: string; note: string };
+
+const blankOnlineExperienceDraft: OnlineExperienceDraft = { title: "", content: "", scenario: "", source: "", url: "", category: "" };
 
 const blankSkincareDraft: SkincareDraft = { name: "", brand: "", category: "cleanser", description: "" };
 
@@ -463,6 +476,12 @@ export function App() {
   const [aiAnimeDramaGenreFilter, setAiAnimeDramaGenreFilter] = useState<AiAnimeDramaGenreFilter>("all");
   const [editingAiAnimeDramaId, setEditingAiAnimeDramaId] = useState<string | null>(null);
   const [aiAnimeDramaEditDraft, setAiAnimeDramaEditDraft] = useState<AiAnimeDramaDraft>(createBlankAiAnimeDramaDraft);
+  const [onlineExperienceDraft, setOnlineExperienceDraft] = useState<OnlineExperienceDraft>(blankOnlineExperienceDraft);
+  const [onlineExperienceQuery, setOnlineExperienceQuery] = useState("");
+  const [onlineExperienceCategoryFilter, setOnlineExperienceCategoryFilter] = useState<OnlineExperienceFilter>("all");
+  const [onlineExperienceSourceFilter, setOnlineExperienceSourceFilter] = useState<OnlineExperienceFilter>("all");
+  const [editingOnlineExperienceId, setEditingOnlineExperienceId] = useState<string | null>(null);
+  const [onlineExperienceEditDraft, setOnlineExperienceEditDraft] = useState<OnlineExperienceDraft>(blankOnlineExperienceDraft);
   const [wardrobeDraft, setWardrobeDraft] = useState<WardrobeDraft>(createBlankWardrobeDraft);
   const [wardrobeTab, setWardrobeTab] = useState<"current" | "archived">("current");
   const [wardrobeQuery, setWardrobeQuery] = useState("");
@@ -631,6 +650,16 @@ export function App() {
   const aiAnimeDramaGenres = useMemo(
     () => getAiAnimeDramaGenres(activeData.aiAnimeDramas),
     [activeData.aiAnimeDramas],
+  );
+  const onlineExperienceCategories = useMemo(() => getOnlineExperienceCategories(activeData.onlineExperiences), [activeData.onlineExperiences]);
+  const onlineExperienceSources = useMemo(() => getOnlineExperienceSources(activeData.onlineExperiences), [activeData.onlineExperiences]);
+  const onlineExperienceStats = useMemo(
+    () => getOnlineExperienceStats(activeData.onlineExperiences, todayMonth),
+    [activeData.onlineExperiences, todayMonth],
+  );
+  const visibleOnlineExperiences = useMemo(
+    () => getVisibleOnlineExperiences(activeData.onlineExperiences, onlineExperienceQuery, onlineExperienceCategoryFilter, onlineExperienceSourceFilter),
+    [activeData.onlineExperiences, onlineExperienceCategoryFilter, onlineExperienceQuery, onlineExperienceSourceFilter],
   );
   const visibleWardrobeItems = useMemo(
     () => getActiveWardrobeItems(activeData.wardrobeItems, wardrobeQuery, wardrobeCategoryFilter, wardrobeMonthFilter),
@@ -981,6 +1010,10 @@ export function App() {
 
   function replaceAiAnimeDramas(aiAnimeDramas: AiAnimeDramaRecord[]) {
     updateData((value) => ({ ...value, aiAnimeDramas }));
+  }
+
+  function replaceOnlineExperiences(onlineExperiences: OnlineExperienceRecord[]) {
+    updateData((value) => ({ ...value, onlineExperiences }));
   }
 
   function replaceWardrobeItems(wardrobeItems: WardrobeItemRecord[]) {
@@ -1663,6 +1696,65 @@ export function App() {
     if (editingAiAnimeDramaId === recordId) {
       setEditingAiAnimeDramaId(null);
       setAiAnimeDramaEditDraft(createBlankAiAnimeDramaDraft());
+    }
+  }
+
+  function addOnlineExperience(event: FormEvent) {
+    event.preventDefault();
+    const title = onlineExperienceDraft.title.trim();
+    const content = onlineExperienceDraft.content.trim();
+    const source = onlineExperienceDraft.source.trim();
+    const category = onlineExperienceDraft.category.trim();
+    if (!title || !content || !source || !category) return;
+    replaceOnlineExperiences([
+      createOnlineExperience(title, content, onlineExperienceDraft.scenario, source, onlineExperienceDraft.url, category),
+      ...activeData.onlineExperiences,
+    ]);
+    setOnlineExperienceDraft(blankOnlineExperienceDraft);
+  }
+
+  function startOnlineExperienceEdit(record: OnlineExperienceRecord) {
+    setEditingOnlineExperienceId(record.id);
+    setOnlineExperienceEditDraft({
+      title: record.title,
+      content: record.content,
+      scenario: record.scenario,
+      source: record.source,
+      url: record.url,
+      category: record.category,
+    });
+  }
+
+  function saveOnlineExperienceEdit(recordId: string) {
+    const title = onlineExperienceEditDraft.title.trim();
+    const content = onlineExperienceEditDraft.content.trim();
+    const source = onlineExperienceEditDraft.source.trim();
+    const category = onlineExperienceEditDraft.category.trim();
+    if (!title || !content || !source || !category) return;
+    replaceOnlineExperiences(activeData.onlineExperiences.map((record) => record.id === recordId ? {
+      ...record,
+      title,
+      content,
+      scenario: onlineExperienceEditDraft.scenario.trim(),
+      source,
+      url: onlineExperienceEditDraft.url.trim(),
+      category,
+    } : record));
+    setEditingOnlineExperienceId(null);
+    setOnlineExperienceEditDraft(blankOnlineExperienceDraft);
+  }
+
+  function toggleOnlineExperiencePinned(recordId: string) {
+    replaceOnlineExperiences(activeData.onlineExperiences.map((record) => record.id === recordId ? { ...record, pinned: !record.pinned } : record));
+  }
+
+  function archiveOnlineExperience(recordId: string) {
+    const record = activeData.onlineExperiences.find((item) => item.id === recordId);
+    if (!record || !window.confirm(`确定归档网友经验“${record.title}”吗？归档后列表不再显示，但数据会保留。`)) return;
+    replaceOnlineExperiences(activeData.onlineExperiences.map((item) => item.id === recordId ? { ...item, archived_at: nowStamp() } : item));
+    if (editingOnlineExperienceId === recordId) {
+      setEditingOnlineExperienceId(null);
+      setOnlineExperienceEditDraft(blankOnlineExperienceDraft);
     }
   }
 
@@ -3105,6 +3197,31 @@ export function App() {
             onCancelEdit={() => { setEditingLearnedContentId(null); setLearnedContentEditDraft(createBlankLearnedContentDraft()); }}
             onDelete={deleteLearnedContent}
           />
+        ) : activeView === "onlineExperiences" ? (
+          <OnlineExperiencePanel
+            records={visibleOnlineExperiences}
+            categories={onlineExperienceCategories}
+            sources={onlineExperienceSources}
+            stats={onlineExperienceStats}
+            draft={onlineExperienceDraft}
+            query={onlineExperienceQuery}
+            categoryFilter={onlineExperienceCategoryFilter}
+            sourceFilter={onlineExperienceSourceFilter}
+            editingRecordId={editingOnlineExperienceId}
+            editingDraft={onlineExperienceEditDraft}
+            saveStatus={projectSaveStatus}
+            onDraftChange={setOnlineExperienceDraft}
+            onAdd={addOnlineExperience}
+            onQueryChange={setOnlineExperienceQuery}
+            onCategoryFilterChange={setOnlineExperienceCategoryFilter}
+            onSourceFilterChange={setOnlineExperienceSourceFilter}
+            onTogglePinned={toggleOnlineExperiencePinned}
+            onStartEdit={startOnlineExperienceEdit}
+            onEditDraftChange={setOnlineExperienceEditDraft}
+            onSaveEdit={saveOnlineExperienceEdit}
+            onCancelEdit={() => { setEditingOnlineExperienceId(null); setOnlineExperienceEditDraft(blankOnlineExperienceDraft); }}
+            onArchive={archiveOnlineExperience}
+          />
         ) : activeView === "wardrobe" ? (
           <WardrobePanel
             records={visibleWardrobeItems}
@@ -3242,6 +3359,7 @@ const emptyData: TodoData = {
   learnedContents: [],
   aiLearnedContents: [],
   aiAnimeDramas: [],
+  onlineExperiences: [],
   wardrobeItems: [],
   default_applied: [],
 };

@@ -13,6 +13,40 @@
 
 ---
 
+## [50.0.0] - 2026-11-05
+
+### 新增网友经验页面
+
+- 在“个人管理”中新增“网友经验”，位于“个人已学习”和“个人衣柜”之间，用于独立记录网上看到的实用经验。
+- 每条记录支持标题、经验内容、适用场景、来源平台、原链接、分类、置顶和归档；来源与分类支持预设候选和自定义值复用。
+- 页面新增未归档总数、本月新增、分类数量和来源数量统计；分类与来源统计可点击筛选，并可与关键词搜索组合使用。
+- 数据版本升级至 `50`，新增 `onlineExperiences` 独立数据数组；旧数据自动补为空数组，后端同步校验必填字段。
+
+### 涉及文件
+
+- `src/App.tsx`
+- `src/components/AppSections.tsx`
+- `src/services/onlineExperiences.ts`
+- `src/services/storage.ts`
+- `src/services/sidebarNavigation.ts`
+- `src/types.ts`
+- `src/styles.css`
+- `server/`
+- `tests-web/`
+
+### 验证结果
+
+- `npm run test`：通过（276 项）。
+- `npm run build`：通过。
+- `node --check server/index.mjs`、`node --check server/schema.mjs`、`git diff --check`：通过。
+
+### 注意事项
+
+- 后端 Schema 已更新；完成部署后需重启 `npm run dev`。
+- 本次不迁移其他记录，不加入总控台，也不提供归档恢复、图表或设置页选项管理。
+
+---
+
 ## [49.1.0] - 2026-11-05
 
 ### 个人奖励阶梯档位下拉简化

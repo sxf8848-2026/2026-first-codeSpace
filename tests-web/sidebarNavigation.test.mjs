@@ -17,7 +17,7 @@ test("groups sidebar views by user intent in the expected order", () => {
       { label: "阅读灵感", views: ["inspiration", "videoInspiration", "videoNotes", "dailyReading", "books"] },
       { label: "成长经验", views: ["metaLearning", "workExperience", "kindnessRecords", "studyGrowth"] },
       { label: "私人复盘", views: ["argumentReflection", "divorcePlan"] },
-      { label: "个人管理", views: ["skincare", "reward", "aiLearning", "aiAnimeDramas", "learnedContents", "wardrobe"] },
+      { label: "个人管理", views: ["skincare", "reward", "aiLearning", "aiAnimeDramas", "learnedContents", "onlineExperiences", "wardrobe"] },
     ],
   );
   assert.equal(
@@ -56,5 +56,6 @@ test("finds the group that should expand for the active view", () => {
   assert.equal(getSidebarGroupLabel("aiLearning"), "个人管理");
   assert.equal(getSidebarGroupLabel("aiAnimeDramas"), "个人管理");
   assert.equal(getSidebarGroupLabel("learnedContents"), "个人管理");
+  assert.equal(getSidebarGroupLabel("onlineExperiences"), "个人管理");
   assert.equal(getSidebarGroupLabel("wardrobe"), "个人管理");
 });

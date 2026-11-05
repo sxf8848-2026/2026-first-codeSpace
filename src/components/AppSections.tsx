@@ -79,6 +79,7 @@ import {
   DeliveryStatus,
   WeeklyTask,
   WorkExperienceRecord,
+  OnlineExperienceRecord,
   DailyReadingRecord,
   ArgumentReflectionRecord,
   DivorcePlanRecord,
@@ -132,6 +133,7 @@ import {
   AiLearningDirectionFilter,
 } from "../services/aiLearnedContents";
 import type { AiAnimeDramaGenreFilter } from "../services/aiAnimeDramas";
+import type { OnlineExperienceFilter, OnlineExperienceStats } from "../services/onlineExperiences";
 
 export type { AppView } from "../services/sidebarNavigation";
 
@@ -152,6 +154,7 @@ const sidebarIcons: Record<SidebarIconName, typeof LayoutDashboard> = {
   aiLearning: BrainCircuit,
   aiAnimeDrama: Video,
   learnedContents: BookOpen,
+  onlineExperiences: MessagesSquare,
   wardrobe: Shirt,
   reflection: MessagesSquare,
   divorcePlan: ClipboardList,
@@ -425,6 +428,165 @@ export function WorkExperiencePanel({
           ) : (
             <div className="inspiration-empty">{query.trim() ? "没有匹配的工作经验" : "还没有工作经验"}</div>
           )}
+        </div>
+      </section>
+    </>
+  );
+}
+
+export type OnlineExperienceDraft = {
+  title: string;
+  content: string;
+  scenario: string;
+  source: string;
+  url: string;
+  category: string;
+};
+
+export function OnlineExperiencePanel({
+  records,
+  categories,
+  sources,
+  stats,
+  draft,
+  query,
+  categoryFilter,
+  sourceFilter,
+  editingRecordId,
+  editingDraft,
+  saveStatus,
+  onDraftChange,
+  onAdd,
+  onQueryChange,
+  onCategoryFilterChange,
+  onSourceFilterChange,
+  onTogglePinned,
+  onStartEdit,
+  onEditDraftChange,
+  onSaveEdit,
+  onCancelEdit,
+  onArchive,
+}: {
+  records: OnlineExperienceRecord[];
+  categories: string[];
+  sources: string[];
+  stats: OnlineExperienceStats;
+  draft: OnlineExperienceDraft;
+  query: string;
+  categoryFilter: OnlineExperienceFilter;
+  sourceFilter: OnlineExperienceFilter;
+  editingRecordId: string | null;
+  editingDraft: OnlineExperienceDraft;
+  saveStatus: SaveStatus;
+  onDraftChange: (draft: OnlineExperienceDraft) => void;
+  onAdd: (event: FormEvent) => void;
+  onQueryChange: (query: string) => void;
+  onCategoryFilterChange: (filter: OnlineExperienceFilter) => void;
+  onSourceFilterChange: (filter: OnlineExperienceFilter) => void;
+  onTogglePinned: (recordId: string) => void;
+  onStartEdit: (record: OnlineExperienceRecord) => void;
+  onEditDraftChange: (draft: OnlineExperienceDraft) => void;
+  onSaveEdit: (recordId: string) => void;
+  onCancelEdit: () => void;
+  onArchive: (recordId: string) => void;
+}) {
+  const hasFilter = categoryFilter !== "all" || sourceFilter !== "all";
+  return (
+    <>
+      <header className="topbar inspiration-topbar">
+        <div>
+          <div className="eyebrow"><MessagesSquare size={16} />个人管理</div>
+          <h1>网友经验</h1>
+          <p className="online-experience-subtitle">记录网上看到的真实经验，方便以后查找和使用</p>
+        </div>
+        <div className={`storage-status ${saveStatus.state}`} role="status">{saveStatus.message}</div>
+      </header>
+
+      <section className="online-experience-overview" aria-label="网友经验统计">
+        <button type="button" className={!hasFilter ? "active" : ""} onClick={() => { onCategoryFilterChange("all"); onSourceFilterChange("all"); }}>
+          <span>全部记录</span><strong>{stats.total}</strong>
+        </button>
+        <div><span>本月新增</span><strong>{stats.monthCount}</strong></div>
+      </section>
+
+      <section className="online-experience-breakdown">
+        <div>
+          <h2>分类统计</h2>
+          <div className="online-experience-stat-list">
+            {stats.categories.length ? stats.categories.map((item) => (
+              <button type="button" className={categoryFilter === item.name ? "active" : ""} onClick={() => onCategoryFilterChange(categoryFilter === item.name ? "all" : item.name)} key={item.name}>
+                <span>{item.name}</span><strong>{item.count}</strong>
+              </button>
+            )) : <span className="online-experience-stat-empty">暂无分类数据</span>}
+          </div>
+        </div>
+        <div>
+          <h2>来源统计</h2>
+          <div className="online-experience-stat-list">
+            {stats.sources.length ? stats.sources.map((item) => (
+              <button type="button" className={sourceFilter === item.name ? "active" : ""} onClick={() => onSourceFilterChange(sourceFilter === item.name ? "all" : item.name)} key={item.name}>
+                <span>{item.name}</span><strong>{item.count}</strong>
+              </button>
+            )) : <span className="online-experience-stat-empty">暂无来源数据</span>}
+          </div>
+        </div>
+      </section>
+
+      <section className="inspiration-panel online-experience-panel" aria-label="网友经验">
+        <form className="online-experience-composer" onSubmit={onAdd}>
+          <input value={draft.title} onChange={(event) => onDraftChange({ ...draft, title: event.target.value })} placeholder="经验标题，必填" required />
+          <input list="online-experience-categories" value={draft.category} onChange={(event) => onDraftChange({ ...draft, category: event.target.value })} placeholder="分类，必填" required />
+          <input list="online-experience-sources" value={draft.source} onChange={(event) => onDraftChange({ ...draft, source: event.target.value })} placeholder="来源平台，必填" required />
+          <input type="url" value={draft.url} onChange={(event) => onDraftChange({ ...draft, url: event.target.value })} placeholder="原链接，可不填" />
+          <textarea value={draft.content} onChange={(event) => onDraftChange({ ...draft, content: event.target.value })} placeholder="经验内容，必填" required />
+          <textarea value={draft.scenario} onChange={(event) => onDraftChange({ ...draft, scenario: event.target.value })} placeholder="适用场景，可不填" />
+          <button className="primary-button" type="submit"><Plus size={18} />添加经验</button>
+        </form>
+        <datalist id="online-experience-categories">{categories.map((item) => <option value={item} key={item} />)}</datalist>
+        <datalist id="online-experience-sources">{sources.map((item) => <option value={item} key={item} />)}</datalist>
+
+        <div className="inspiration-toolbar online-experience-toolbar">
+          <div className="search-box"><Search size={16} /><input value={query} onChange={(event) => onQueryChange(event.target.value)} placeholder="搜索标题、内容、场景、来源或分类" /></div>
+          {hasFilter ? <button type="button" onClick={() => { onCategoryFilterChange("all"); onSourceFilterChange("all"); }}>清除筛选</button> : null}
+        </div>
+
+        <div className="inspiration-list">
+          {records.length ? records.map((record) => (
+            <article className={`inspiration-item online-experience-item ${record.pinned ? "pinned" : ""}`} key={record.id}>
+              {editingRecordId === record.id ? (
+                <div className="inspiration-edit online-experience-edit">
+                  <input value={editingDraft.title} onChange={(event) => onEditDraftChange({ ...editingDraft, title: event.target.value })} placeholder="经验标题，必填" required autoFocus />
+                  <input list="online-experience-categories" value={editingDraft.category} onChange={(event) => onEditDraftChange({ ...editingDraft, category: event.target.value })} placeholder="分类，必填" required />
+                  <input list="online-experience-sources" value={editingDraft.source} onChange={(event) => onEditDraftChange({ ...editingDraft, source: event.target.value })} placeholder="来源平台，必填" required />
+                  <input type="url" value={editingDraft.url} onChange={(event) => onEditDraftChange({ ...editingDraft, url: event.target.value })} placeholder="原链接，可不填" />
+                  <textarea value={editingDraft.content} onChange={(event) => onEditDraftChange({ ...editingDraft, content: event.target.value })} placeholder="经验内容，必填" required />
+                  <textarea value={editingDraft.scenario} onChange={(event) => onEditDraftChange({ ...editingDraft, scenario: event.target.value })} placeholder="适用场景，可不填" />
+                </div>
+              ) : (
+                <div className="inspiration-content online-experience-content">
+                  <div className="inspiration-title-line">{record.pinned && <Pin size={15} />}<strong title={record.title}>{record.title}</strong></div>
+                  <div className="online-experience-meta"><span>{record.category}</span><span>{record.source}</span></div>
+                  <p>{record.content}</p>
+                  {record.scenario ? <p className="online-experience-scenario"><strong>适用场景：</strong>{record.scenario}</p> : null}
+                  <div className="online-experience-footer">
+                    <small>{formatRecordStamp(record.created_at)}</small>
+                    {record.url ? <a href={record.url} target="_blank" rel="noreferrer"><ExternalLink size={15} />查看原文</a> : null}
+                  </div>
+                </div>
+              )}
+              <div className="inspiration-actions">
+                {editingRecordId === record.id ? (
+                  <><button onClick={() => onSaveEdit(record.id)}>保存</button><button onClick={onCancelEdit} title="取消编辑"><X size={16} /></button></>
+                ) : (
+                  <>
+                    <button onClick={() => onTogglePinned(record.id)} title={record.pinned ? "取消置顶" : "置顶网友经验"}>{record.pinned ? <PinOff size={16} /> : <Pin size={16} />}</button>
+                    <button onClick={() => onStartEdit(record)} title="编辑网友经验"><Pencil size={16} /></button>
+                    <button className="danger" onClick={() => onArchive(record.id)} title="归档网友经验"><Archive size={16} /></button>
+                  </>
+                )}
+              </div>
+            </article>
+          )) : <div className="inspiration-empty">{query.trim() || hasFilter ? "没有匹配的网友经验" : "还没有网友经验"}</div>}
         </div>
       </section>
     </>

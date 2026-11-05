@@ -137,6 +137,19 @@ export type WorkExperienceRecord = {
   archived_at?: string | null;
 };
 
+export type OnlineExperienceRecord = {
+  id: string;
+  title: string;
+  content: string;
+  scenario: string;
+  source: string;
+  url: string;
+  category: string;
+  pinned: boolean;
+  created_at: string;
+  archived_at?: string | null;
+};
+
 export type DailyReadingRecord = {
   id: string;
   title: string;
@@ -332,6 +345,7 @@ export type TodoData = {
   learnedContents: LearnedContentRecord[];
   aiLearnedContents: AiLearningRecord[];
   aiAnimeDramas: AiAnimeDramaRecord[];
+  onlineExperiences: OnlineExperienceRecord[];
   wardrobeItems: WardrobeItemRecord[];
   default_applied: string[];
 };

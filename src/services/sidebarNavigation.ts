@@ -15,6 +15,7 @@ export type SidebarIconName =
   | "aiLearning"
   | "aiAnimeDrama"
   | "learnedContents"
+  | "onlineExperiences"
   | "wardrobe"
   | "reflection"
   | "divorcePlan";
@@ -82,6 +83,7 @@ export const SIDEBAR_GROUPS = [
       { view: "aiLearning", label: "AI学习", icon: "aiLearning" },
       { view: "aiAnimeDramas", label: "AI漫剧", icon: "aiAnimeDrama" },
       { view: "learnedContents", label: "个人已学习", icon: "learnedContents" },
+      { view: "onlineExperiences", label: "网友经验", icon: "onlineExperiences" },
       { view: "wardrobe", label: "个人衣柜", icon: "wardrobe" },
     ],
   },

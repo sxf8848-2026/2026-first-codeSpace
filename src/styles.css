@@ -1503,6 +1503,175 @@ h1 {
   max-width: 100%;
 }
 
+.online-experience-subtitle {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+
+.online-experience-overview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.online-experience-overview > button,
+.online-experience-overview > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 72px;
+  padding: 14px 16px;
+  color: var(--text);
+  border: 1px solid var(--border);
+  background: var(--panel-subtle);
+}
+
+.online-experience-overview > button {
+  cursor: pointer;
+}
+
+.online-experience-overview > button.active {
+  border-color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 8%, var(--panel));
+}
+
+.online-experience-overview strong {
+  color: var(--brand-strong);
+  font-size: 24px;
+}
+
+.online-experience-breakdown {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.online-experience-breakdown > div {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.online-experience-breakdown h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.online-experience-stat-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.online-experience-stat-list button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 6px 10px;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel-subtle);
+  cursor: pointer;
+}
+
+.online-experience-stat-list button.active {
+  color: var(--brand-strong);
+  border-color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 10%, var(--panel));
+}
+
+.online-experience-stat-empty {
+  color: var(--muted);
+}
+
+.online-experience-composer {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.online-experience-composer > input:first-child,
+.online-experience-composer > input[type="url"],
+.online-experience-composer textarea {
+  grid-column: span 2;
+}
+
+.online-experience-composer textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.online-experience-composer .primary-button {
+  justify-self: start;
+}
+
+.online-experience-toolbar {
+  align-items: center;
+  gap: 10px;
+}
+
+.online-experience-toolbar .search-box {
+  flex: 1;
+}
+
+.online-experience-toolbar > button {
+  min-height: 40px;
+  padding: 0 14px;
+  color: var(--brand-strong);
+  border: 1px solid var(--border);
+  background: var(--panel);
+  cursor: pointer;
+}
+
+.online-experience-meta,
+.online-experience-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.online-experience-meta span {
+  padding: 4px 8px;
+  color: var(--brand-strong);
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--brand) 9%, var(--panel));
+}
+
+.online-experience-content > p:not(.online-experience-scenario) {
+  color: var(--text);
+}
+
+.online-experience-scenario {
+  padding: 10px;
+  background: var(--panel-subtle);
+}
+
+.online-experience-footer {
+  justify-content: space-between;
+}
+
+.online-experience-footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--brand-strong);
+  font-weight: 700;
+  text-decoration: none;
+}
+
 .inspiration-actions {
   display: flex;
   align-items: flex-start;
@@ -4646,6 +4815,7 @@ textarea:focus {
   .delivery-composer,
   .habit-composer,
   .inspiration-composer,
+  .online-experience-composer,
   .daily-reading-composer,
   .argument-reflection-composer,
   .argument-reflection-edit,
@@ -4679,6 +4849,30 @@ textarea:focus {
   .video-note-summary {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .online-experience-overview,
+  .online-experience-breakdown {
+    grid-template-columns: 1fr;
+  }
+
+  .online-experience-composer > input:first-child,
+  .online-experience-composer > input[type="url"],
+  .online-experience-composer textarea {
+    grid-column: auto;
+  }
+
+  .online-experience-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .online-experience-item {
+    grid-template-columns: 1fr;
+  }
+
+  .online-experience-item .inspiration-actions {
+    justify-content: flex-end;
   }
 
   .delivery-toolbar,
