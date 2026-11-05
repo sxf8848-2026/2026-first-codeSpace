@@ -8,10 +8,11 @@ import {
   TagTone,
   TaskStatus,
   TodoTag,
+  WakeUpOption,
 } from "./types";
 import { DEFAULT_DELIVERY_PLATFORMS } from "./services/deliveryPlatforms";
 
-export const DATA_VERSION = 46;
+export const DATA_VERSION = 47;
 
 export const TAG_TONES: Array<{ value: TagTone; label: string }> = [
   { value: "neutral", label: "灰" },
@@ -41,8 +42,14 @@ export const PRIORITIES: Array<{ value: Priority; label: string }> = [
   { value: "low", label: "低" },
 ];
 
+export const WAKE_UP_OPTIONS: Array<{ value: WakeUpOption; label: string }> = [
+  { value: "before_0710", label: "7点10分之前起床" },
+  { value: "before_0720", label: "7点20分之前起床" },
+  { value: "before_0730", label: "7点30分之前起床" },
+];
+
 export const DEFAULT_TASKS: DefaultTask[] = [
-  { text: "起床", tag: 1 as TagId, priority: "medium" as Priority },
+  { text: "起床", tag: 1 as TagId, priority: "medium" as Priority, task_type: "wake_up" },
   { text: "洗脸", tag: 1 as TagId, priority: "medium" as Priority },
   { text: "刷牙", tag: 1 as TagId, priority: "medium" as Priority },
   { text: "喝水", tag: 1 as TagId, priority: "medium" as Priority },

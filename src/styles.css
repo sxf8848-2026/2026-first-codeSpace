@@ -4229,9 +4229,23 @@ textarea:focus {
   background: var(--green);
 }
 
+.wake-up-status {
+  cursor: default;
+}
+
 .task-content {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+.wake-up-select {
+  width: min(100%, 250px);
+  margin-top: 10px;
+}
+
+.wake-up-dashboard-link {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .task-title-line {
@@ -4850,6 +4864,10 @@ textarea:focus {
 
   .search-box {
     min-width: 100%;
+  }
+
+  .wake-up-select {
+    width: 100%;
   }
 
   .dialog-grid {

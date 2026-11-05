@@ -6,6 +6,8 @@ export type TaskStatus = typeof STATUS_DONE | typeof STATUS_TODO | typeof STATUS
 export type Priority = "high" | "medium" | "low";
 export type TagId = number;
 export type TagTone = "neutral" | "green" | "blue" | "amber";
+export type TaskType = "wake_up";
+export type WakeUpOption = "before_0710" | "before_0720" | "before_0730";
 
 export type TodoTag = {
   id: TagId;
@@ -17,6 +19,7 @@ export type DefaultTask = {
   text: string;
   tag: TagId;
   priority: Priority;
+  task_type?: TaskType;
 };
 
 export type TodoTask = {
@@ -28,6 +31,8 @@ export type TodoTask = {
   priority: Priority;
   created_at: string;
   done_at: string | null;
+  task_type?: TaskType;
+  wake_up_option?: WakeUpOption | null;
 };
 
 export type WeeklyTask = {
@@ -353,4 +358,5 @@ export type TaskDraft = {
   tag: TagId;
   priority: Priority;
   description: string;
+  task_type?: TaskType;
 };

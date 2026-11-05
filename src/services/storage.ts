@@ -20,6 +20,7 @@ import { normalizeAiAnimeDramas } from "./aiAnimeDramas";
 import { normalizeWardrobeItems } from "./wardrobeItems";
 import { normalizeDeliveryPlatforms } from "./deliveryPlatforms";
 import { migrateLegacyWeeklyDeliveries, normalizeDeliverySequence, normalizeDeliveryStatus } from "./deliveries";
+import { getDefaultTaskType, normalizeWakeUpState, shouldMigrateWakeUpTask } from "./wakeUpTasks.ts";
 import {
   AppPrefs,
   AwesomeRecord,
@@ -231,7 +232,7 @@ async function savePrefsRequest(prefs: AppPrefs): Promise<ProjectSaveResult> {
 
 export function createTask(draft: TaskDraft): TodoTask {
   const status = draft.status;
-  return {
+  const task: TodoTask = {
     id: crypto.randomUUID(),
     text: draft.text.trim(),
     status,
@@ -241,6 +242,11 @@ export function createTask(draft: TaskDraft): TodoTask {
     description: draft.description.trim(),
     tag: draft.tag,
   };
+  if (draft.task_type === "wake_up") {
+    task.task_type = "wake_up";
+    task.wake_up_option = null;
+  }
+  return task;
 }
 
 export function createWeeklyTask(text: string): WeeklyTask {
@@ -590,6 +596,7 @@ export function applyDefaultTasks(data: TodoData, day: string, defaultTasks: Def
       priority: task.priority,
       status: STATUS_TODO,
       description: "",
+      task_type: task.task_type,
     }),
   );
   return {
@@ -717,7 +724,7 @@ export function normalizeData(raw: unknown): TodoData {
     if (!Array.isArray(tasks)) continue;
     todos[day] = tasks
       .filter((task): task is Partial<TodoTask> & { done?: boolean } => Boolean(task) && typeof task === "object")
-      .map(normalizeTask)
+      .map((task) => normalizeTask(task, shouldMigrateWakeUpTask(value.version, day, task.text)))
       .filter((task) => task.text);
   }
   const rawWeeklyTodos =
@@ -846,18 +853,24 @@ function hasTasks(data: TodoData): boolean {
   );
 }
 
-function normalizeTask(task: Partial<TodoTask> & { done?: boolean }): TodoTask {
+function normalizeTask(task: Partial<TodoTask> & { done?: boolean }, migrateWakeUp = false): TodoTask {
   const status = typeof task.status === "number" ? task.status : task.done ? STATUS_DONE : STATUS_TODO;
-  return {
+  const wakeUpState = normalizeWakeUpState(task, migrateWakeUp, nowStamp());
+  const normalized: TodoTask = {
     id: typeof task.id === "string" ? task.id : crypto.randomUUID(),
     text: typeof task.text === "string" ? task.text.trim() : "",
-    status: status === 0 || status === 1 || status === 2 ? status : STATUS_TODO,
+    status: wakeUpState?.status ?? (status === 0 || status === 1 || status === 2 ? status : STATUS_TODO),
     priority: normalizePriority(task.priority),
     created_at: typeof task.created_at === "string" ? task.created_at : nowStamp(),
-    done_at: typeof task.done_at === "string" ? task.done_at : null,
+    done_at: wakeUpState ? wakeUpState.done_at : typeof task.done_at === "string" ? task.done_at : null,
     description: typeof task.description === "string" ? task.description : "",
     tag: normalizeTag(task.tag),
   };
+  if (wakeUpState) {
+    normalized.task_type = wakeUpState.task_type;
+    normalized.wake_up_option = wakeUpState.wake_up_option;
+  }
+  return normalized;
 }
 
 function normalizeWeeklyTask(task: Partial<WeeklyTask>): WeeklyTask {
@@ -960,11 +973,15 @@ function normalizeDefaultTasks(tasks: unknown): DefaultTask[] {
   if (!Array.isArray(tasks)) return DEFAULT_TASKS;
   return tasks
     .filter((task): task is Partial<DefaultTask> => Boolean(task) && typeof task === "object")
-    .map((task) => ({
-      text: typeof task.text === "string" ? task.text.trim() : "",
-      tag: normalizeTag(task.tag),
-      priority: normalizePriority(task.priority),
-    }))
+    .map((task) => {
+      const text = typeof task.text === "string" ? task.text.trim() : "";
+      return {
+        text,
+        tag: normalizeTag(task.tag),
+        priority: normalizePriority(task.priority),
+        ...(getDefaultTaskType(task) ? { task_type: "wake_up" as const } : {}),
+      };
+    })
     .filter((task) => task.text);
 }
 

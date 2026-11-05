@@ -3049,11 +3049,16 @@ export function DashboardPanel({
             {tasks.length ? (
               tasks.map((task) => {
                 const tag = tags.find((item) => item.id === task.tag) ?? tags[0] ?? TAGS[0];
+                const isWakeUpTask = task.task_type === "wake_up";
                 return (
                   <article className="dashboard-task-item" key={task.id}>
-                    <button className="check-button" onClick={() => onToggleTask(task.id)} title="切换完成状态">
-                      {task.status === STATUS_DONE && <Check size={16} />}
-                    </button>
+                    {isWakeUpTask ? (
+                      <span className="check-button wake-up-status" title="请到每日待办选择起床时间" aria-hidden="true" />
+                    ) : (
+                      <button className="check-button" onClick={() => onToggleTask(task.id)} title="切换完成状态">
+                        {task.status === STATUS_DONE && <Check size={16} />}
+                      </button>
+                    )}
                     <div className="dashboard-task-content">
                       <strong title={task.text}>{task.text}</strong>
                       <div className="task-meta">
@@ -3061,9 +3066,13 @@ export function DashboardPanel({
                         {task.status === STATUS_IN_PROGRESS && <span className="status-chip">进行中</span>}
                       </div>
                     </div>
-                    <button className="icon-button compact" onClick={() => onStartTask(task.id)} title="标记为进行中">
-                      <Play size={15} />
-                    </button>
+                    {isWakeUpTask ? (
+                      <button className="text-button wake-up-dashboard-link" onClick={onOpenDaily}>选择起床时间</button>
+                    ) : (
+                      <button className="icon-button compact" onClick={() => onStartTask(task.id)} title="标记为进行中">
+                        <Play size={15} />
+                      </button>
+                    )}
                   </article>
                 );
               })

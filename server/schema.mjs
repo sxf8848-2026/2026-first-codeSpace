@@ -1,4 +1,5 @@
 const allowedStatuses = new Set([0, 1, 2]);
+const allowedWakeUpOptions = new Set(["before_0710", "before_0720", "before_0730"]);
 const allowedPriorities = new Set(["high", "medium", "low"]);
 const allowedTagTones = new Set(["neutral", "green", "blue", "amber"]);
 const allowedThemes = new Set(["light", "dark"]);
@@ -123,6 +124,11 @@ function isValidTask(task) {
   if (typeof task.description !== "string") return false;
   if (typeof task.created_at !== "string") return false;
   if (typeof task.done_at !== "string" && task.done_at !== null) return false;
+  if (task.task_type === undefined) return task.wake_up_option === undefined;
+  if (task.task_type !== "wake_up") return false;
+  if (task.wake_up_option === null) return task.status === 1 && task.done_at === null;
+  if (!allowedWakeUpOptions.has(task.wake_up_option)) return false;
+  if (task.status !== 0 || typeof task.done_at !== "string") return false;
   return true;
 }
 
@@ -430,7 +436,8 @@ function isValidDefaultTask(task) {
   if (!isPlainObject(task)) return false;
   if (!isNonEmptyString(task.text)) return false;
   if (!isValidTagId(task.tag)) return false;
-  return allowedPriorities.has(task.priority);
+  if (!allowedPriorities.has(task.priority)) return false;
+  return task.task_type === undefined || task.task_type === "wake_up";
 }
 
 function isValidTagId(tag) {

@@ -1,10 +1,23 @@
 import { STATUS_DONE, STATUS_IN_PROGRESS, STATUS_TODO } from "../types.ts";
-import type { TodoTask } from "../types.ts";
+import type { TodoTask, WakeUpOption } from "../types.ts";
 
 const DAILY_TASK_STATUS_ORDER = [STATUS_IN_PROGRESS, STATUS_TODO, STATUS_DONE];
 
 export function sortDailyTasksByStatus(tasks: TodoTask[]): TodoTask[] {
   return DAILY_TASK_STATUS_ORDER.flatMap((status) => tasks.filter((task) => task.status === status));
+}
+
+export function setWakeUpOption(task: TodoTask, option: WakeUpOption | null, completedAt: string): TodoTask {
+  if (task.task_type !== "wake_up") return task;
+  if (option === null) {
+    return { ...task, wake_up_option: null, status: STATUS_TODO, done_at: null };
+  }
+  return {
+    ...task,
+    wake_up_option: option,
+    status: STATUS_DONE,
+    done_at: task.done_at ?? completedAt,
+  };
 }
 
 export function canReorderDailyTasks(source: TodoTask | undefined, target: TodoTask | undefined): boolean {

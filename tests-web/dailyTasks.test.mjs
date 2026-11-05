@@ -4,6 +4,7 @@ import {
   canReorderDailyTasks,
   moveDailyTaskBeforeWithinStatus,
   moveDailyTaskWithinStatus,
+  setWakeUpOption,
   sortDailyTasksByStatus,
 } from "../src/services/dailyTasks.ts";
 
@@ -68,4 +69,25 @@ test("keyboard movement skips other status groups and stays inside the current g
   assert.deepEqual(sortDailyTasksByStatus(moved).map((item) => item.id), ["todo-b", "todo-a", "done"]);
   assert.strictEqual(moveDailyTaskWithinStatus(tasks, "todo-a", -1), tasks);
   assert.strictEqual(moveDailyTaskWithinStatus(tasks, "done", 1), tasks);
+});
+
+test("wake-up option is the only source of wake-up completion state", () => {
+  const wakeUp = task("wake-up", 1, { task_type: "wake_up", wake_up_option: null });
+  const completed = setWakeUpOption(wakeUp, "before_0710", "2026-11-05T07:00:00.000Z");
+
+  assert.equal(completed.status, 0);
+  assert.equal(completed.wake_up_option, "before_0710");
+  assert.equal(completed.done_at, "2026-11-05T07:00:00.000Z");
+
+  const corrected = setWakeUpOption(completed, "before_0720", "2026-11-05T07:05:00.000Z");
+  assert.equal(corrected.status, 0);
+  assert.equal(corrected.wake_up_option, "before_0720");
+  assert.equal(corrected.done_at, "2026-11-05T07:00:00.000Z");
+
+  const cleared = setWakeUpOption(corrected, null, "unused");
+  assert.equal(cleared.status, 1);
+  assert.equal(cleared.wake_up_option, null);
+  assert.equal(cleared.done_at, null);
+  const regular = task("regular", 1);
+  assert.strictEqual(setWakeUpOption(regular, "before_0710", "unused"), regular);
 });

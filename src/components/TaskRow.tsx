@@ -1,8 +1,8 @@
 import { type DragEvent, type MouseEvent } from "react";
 import { Check, X } from "lucide-react";
-import { TAGS } from "../constants";
+import { TAGS, WAKE_UP_OPTIONS } from "../constants";
 import { formatTime } from "../date";
-import { Priority, STATUS_DONE, STATUS_IN_PROGRESS, TodoTag, TodoTask } from "../types";
+import { Priority, STATUS_DONE, STATUS_IN_PROGRESS, TodoTag, TodoTask, WakeUpOption } from "../types";
 
 export function TaskRow({
   task,
@@ -10,6 +10,7 @@ export function TaskRow({
   selected,
   onSelect,
   onToggle,
+  onWakeUpOptionChange,
   onEdit,
   onDelete,
   draggable,
@@ -27,6 +28,7 @@ export function TaskRow({
   selected: boolean;
   onSelect: () => void;
   onToggle: () => void;
+  onWakeUpOptionChange: (option: WakeUpOption | null) => void;
   onEdit: () => void;
   onDelete: () => void;
   draggable: boolean;
@@ -71,15 +73,35 @@ export function TaskRow({
       onDragEnd={onDragEnd}
     >
       <div className="task-card-header">
-        <button className="check-button" onClick={(event) => preventRow(event, onToggle)} title="切换完成状态">
-          {done && <Check size={16} />}
-        </button>
+        {task.task_type === "wake_up" ? (
+          <span className="check-button wake-up-status" title={done ? "已记录起床时间" : "请选择起床时间"} aria-hidden="true">
+            {done && <Check size={16} />}
+          </span>
+        ) : (
+          <button className="check-button" onClick={(event) => preventRow(event, onToggle)} title="切换完成状态">
+            {done && <Check size={16} />}
+          </button>
+        )}
         <div className="task-content">
           <div className="task-title-line">
             <strong title={task.text}>{task.text}</strong>
             {task.status === STATUS_IN_PROGRESS && <span className="status-chip">进行中</span>}
             {done && task.done_at && <span className="muted-chip">{formatTime(task.done_at)}</span>}
           </div>
+          {task.task_type === "wake_up" && (
+            <select
+              className="wake-up-select"
+              value={task.wake_up_option ?? ""}
+              onClick={(event) => event.stopPropagation()}
+              onChange={(event) => onWakeUpOptionChange((event.target.value || null) as WakeUpOption | null)}
+              aria-label="选择起床时间"
+            >
+              <option value="">请选择起床时间</option>
+              {WAKE_UP_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
+          )}
           {task.description && <p>{task.description}</p>}
         </div>
       </div>

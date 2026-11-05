@@ -1141,6 +1141,31 @@ test("validates prefs payload", () => {
   );
 });
 
+test("validates wake-up task options and their completion state", () => {
+  const pendingWakeUp = { ...validTodo, task_type: "wake_up", wake_up_option: null };
+  const completedWakeUp = {
+    ...pendingWakeUp,
+    status: 0,
+    wake_up_option: "before_0710",
+    done_at: "2026-11-05T07:00:00.000Z",
+  };
+
+  assert.equal(isValidTodosPayload(makeTodosPayload({ todos: { "2026-11-05": [pendingWakeUp, completedWakeUp] } })), true);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ todos: { "2026-11-05": [{ ...pendingWakeUp, status: 0 }] } })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ todos: { "2026-11-05": [{ ...completedWakeUp, wake_up_option: "before_0800" }] } })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ todos: { "2026-11-05": [{ ...validTodo, wake_up_option: null }] } })), false);
+});
+
+test("validates the wake-up marker on default tasks", () => {
+  const basePrefs = {
+    theme: "light",
+    tags: [{ id: 0, name: "未分类", tone: "neutral" }],
+    deliveryPlatforms: ["淘宝"],
+  };
+  assert.equal(isValidPrefsPayload({ ...basePrefs, defaultTasks: [{ text: "起床", tag: 1, priority: "medium", task_type: "wake_up" }] }), true);
+  assert.equal(isValidPrefsPayload({ ...basePrefs, defaultTasks: [{ text: "起床", tag: 1, priority: "medium", task_type: "other" }] }), false);
+});
+
 test("rejects invalid prefs theme", () => {
   assert.equal(
     isValidPrefsPayload({

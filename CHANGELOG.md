@@ -13,6 +13,43 @@
 
 ---
 
+## [47.0.0] - 2026-11-05
+
+### 每日待办起床时间下拉
+
+- 系统预设的“起床”任务新增三个固定起床时间选项；选择后自动完成，清空选择后恢复未完成。
+- 起床任务使用稳定类型标识，修改任务名称后仍保留下拉能力；总控台不再允许绕过下拉框直接完成或设为进行中。
+- 数据版本升级至 `47`，仅迁移 `2026-11-05` 及以后已有的“起床”默认任务，之前的历史记录和备注保持不变。
+- 后端同步校验起床选项、完成状态和完成时间的一致性。
+
+### 涉及文件
+
+- `src/App.tsx`
+- `src/components/AppSections.tsx`
+- `src/components/TaskRow.tsx`
+- `src/services/dailyTasks.ts`
+- `src/services/storage.ts`
+- `src/services/wakeUpTasks.ts`
+- `src/types.ts`
+- `src/constants.ts`
+- `src/styles.css`
+- `server/schema.mjs`
+- `tests-web/`
+
+### 验证结果
+
+- `npm run test`：通过（263 项）。
+- `npm run build`：通过。
+- `node --check server/index.mjs`、`node --check server/schema.mjs`：通过。
+- Computer Use 无法可靠确认当前浏览器 URL，桌面与窄屏真实页面检查未完成；未将其记录为通过。
+
+### 注意事项
+
+- 后端 Schema 已更新；完成部署后需重启 `npm run dev`。
+- 起床时间目前固定为 7:10、7:20、7:30 三档，不支持自定义或复用于其他任务。
+
+---
+
 ## [46.0.0] - 2026-11-05
 
 ### AI漫剧收藏库

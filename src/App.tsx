@@ -129,6 +129,7 @@ import {
   canReorderDailyTasks,
   moveDailyTaskBeforeWithinStatus,
   moveDailyTaskWithinStatus,
+  setWakeUpOption,
   sortDailyTasksByStatus,
 } from "./services/dailyTasks";
 import {
@@ -179,6 +180,7 @@ import {
   AiLearningRecord,
   AiAnimeDramaRecord,
   WardrobeItemRecord,
+  WakeUpOption,
 } from "./types";
 
 const blankDraft: TaskDraft = {
@@ -2216,6 +2218,7 @@ export function App() {
   }
 
   function toggleTask(taskId: string) {
+    if (allTasks.some((task) => task.id === taskId && task.task_type === "wake_up")) return;
     replaceTasks(
       currentDay,
       allTasks.map((task) => {
@@ -2232,6 +2235,7 @@ export function App() {
   }
 
   function toggleTodayTask(taskId: string) {
+    if (todayTasks.some((task) => task.id === taskId && task.task_type === "wake_up")) return;
     replaceTasks(
       todayDay,
       todayTasks.map((task) => {
@@ -2248,6 +2252,7 @@ export function App() {
   }
 
   function startTodayTask(taskId: string) {
+    if (todayTasks.some((task) => task.id === taskId && task.task_type === "wake_up")) return;
     replaceTasks(
       todayDay,
       todayTasks.map((task) =>
@@ -2259,6 +2264,14 @@ export function App() {
             }
           : task,
       ),
+    );
+    setSelectedId(taskId);
+  }
+
+  function changeWakeUpOption(taskId: string, option: WakeUpOption | null) {
+    replaceTasks(
+      currentDay,
+      allTasks.map((task) => task.id === taskId ? setWakeUpOption(task, option, nowStamp()) : task),
     );
     setSelectedId(taskId);
   }
@@ -2364,6 +2377,7 @@ export function App() {
           tag: task.tag,
           priority: task.priority,
           status: STATUS_TODO,
+          task_type: task.task_type,
         }),
       );
     if (!carried.length) return;
@@ -2466,6 +2480,7 @@ export function App() {
               priority: normalizedTask.priority,
               status: STATUS_TODO,
               description: "",
+              task_type: normalizedTask.task_type,
             }),
           ],
         },
@@ -2647,6 +2662,7 @@ export function App() {
                       selected={selectedId === task.id}
                       onSelect={() => setSelectedId(task.id)}
                       onToggle={() => toggleTask(task.id)}
+                      onWakeUpOptionChange={(option) => changeWakeUpOption(task.id, option)}
                       onEdit={() => setEditingTask({ day: currentDay, task })}
                       onDelete={() => deleteTask(task.id)}
                       draggable={canDragTasks}
