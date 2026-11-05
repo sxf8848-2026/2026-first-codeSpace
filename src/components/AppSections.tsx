@@ -1626,7 +1626,7 @@ export function RewardPanel({
   onSaveExpense: (expenseId: string | null, draft: RewardExpenseDraft) => boolean;
   onDeleteExpense: (expenseId: string) => void;
 }) {
-  const [tierSelections, setTierSelections] = useState<Record<string, number>>({});
+  const [tierSelections, setTierSelections] = useState<Record<string, number | "">>({});
   const [backfillRuleId, setBackfillRuleId] = useState<string | null>(null);
   const [showRewardBreakdown, setShowRewardBreakdown] = useState(false);
   const [showRewardExpenses, setShowRewardExpenses] = useState(false);
@@ -1636,7 +1636,7 @@ export function RewardPanel({
   const [draggingRuleId, setDraggingRuleId] = useState<string | null>(null);
   const [dragOverRuleId, setDragOverRuleId] = useState<string | null>(null);
   const [backfillDate, setBackfillDate] = useState(() => dateKey(addDays(fromDateKey(todayDay), -1)));
-  const [backfillTierIndex, setBackfillTierIndex] = useState(0);
+  const [backfillTierIndex, setBackfillTierIndex] = useState<number | "">("");
   const rewardBreakdown = useMemo(() => getRewardBreakdown(allClaims), [allClaims]);
   const backfillRule = rules.find((rule) => rule.id === backfillRuleId) ?? null;
   const backfillPeriod = backfillRule ? getEffectiveRewardPeriod(backfillRule) : "daily";
@@ -1645,7 +1645,7 @@ export function RewardPanel({
     : undefined;
   const backfillModeChanged = Boolean(backfillExisting) && Boolean(backfillRule)
     && (((backfillRule!.mode === "fixed") !== (backfillExisting?.tier_name === null)) || backfillExisting?.period !== backfillPeriod);
-  const backfillTier = backfillRule?.mode === "tiered" ? backfillRule.tiers[backfillTierIndex] ?? null : null;
+  const backfillTier = backfillRule?.mode === "tiered" && backfillTierIndex !== "" ? backfillRule.tiers[backfillTierIndex] ?? null : null;
   const canBackfill = Boolean(backfillRule?.active)
     && (backfillPeriod === "weekly"
       ? isWeeklyRewardBackfillAllowed(backfillDate, todayDay)
@@ -1661,15 +1661,6 @@ export function RewardPanel({
   const backfillMax = dateKey(addDays(fromDateKey(todayDay), -1));
   const dragEnabled = canReorderRewardRules(ruleQuery, ruleStatusFilter, editingRuleId);
   const availableRewardCents = totalRewardCents - totalExpenseCents;
-
-  useEffect(() => {
-    if (!backfillRuleId) return;
-    const rule = rules.find((item) => item.id === backfillRuleId);
-    if (!rule || rule.mode !== "tiered") return;
-    const existing = allClaims.find((claim) => claim.rule_id === rule.id && claim.reward_date === backfillDate);
-    const nextTierIndex = rule.tiers.findIndex((tier) => tier.amount_cents > (existing?.amount_cents ?? 0));
-    setBackfillTierIndex(nextTierIndex >= 0 ? nextTierIndex : Math.max(0, rule.tiers.length - 1));
-  }, [allClaims, backfillDate, backfillRuleId, rules]);
 
   function resetRewardExpenseEditor() {
     setEditingRewardExpenseId(null);
@@ -1733,9 +1724,8 @@ export function RewardPanel({
               ((rule.mode === "fixed") !== (currentClaim?.tier_name === null))
               || currentClaim?.period !== rewardPeriod
             );
-            const nextTierIndex = rule.mode === "tiered" ? rule.tiers.findIndex((tier) => tier.amount_cents > (currentClaim?.amount_cents ?? 0)) : -1;
-            const selectedTierIndex = tierSelections[rule.id] ?? (nextTierIndex >= 0 ? nextTierIndex : Math.max(0, rule.tiers.length - 1));
-            const selectedTier = rule.mode === "tiered" ? rule.tiers[selectedTierIndex] : null;
+            const selectedTierIndex = tierSelections[rule.id] ?? "";
+            const selectedTier = rule.mode === "tiered" && selectedTierIndex !== "" ? rule.tiers[selectedTierIndex] : null;
             const canReceive = rule.active && !modeChangedToday && (
               rule.mode === "fixed" ? !currentClaim : Boolean(selectedTier) && (!currentClaim || selectedTier!.amount_cents > currentClaim.amount_cents)
             );
@@ -1821,7 +1811,6 @@ export function RewardPanel({
                     </header>
                     <div className="reward-card-body">
                       {isWeekly ? <small className="reward-week-range">本周：{formatWeekRange(fromDateKey(todayDay))}</small> : null}
-                      {rule.mode === "tiered" ? <div className="reward-tier-list">{rule.tiers.map((tier, index) => <span className={`${index === selectedTierIndex ? "selected" : ""} ${currentClaim && tier.amount_cents <= currentClaim.amount_cents ? "claimed" : ""}`.trim()} key={`${tier.name}-${index}`}><b>{index + 1}</b><span>{tier.name}</span><strong>{formatRewardAmount(tier.amount_cents)}</strong></span>)}</div> : null}
                       {rule.description ? <p className="reward-rule-description">{rule.description}</p> : null}
                       {currentClaim ? <small className="reward-current-summary">{isWeekly ? "本周" : "今日"}最终：{currentClaim.tier_name ? `${currentClaim.tier_name} · ` : ""}{formatRewardAmount(currentClaim.amount_cents)}</small> : null}
                     </div>
@@ -1829,9 +1818,9 @@ export function RewardPanel({
                 )}
                 <div className="reward-actions">
                   {editingRuleId === rule.id ? <><button type="button" onClick={() => onSaveRule(rule.id)}>保存</button><button type="button" onClick={onCancelEdit} title="取消编辑"><X size={16} /></button></> : <>
-                    {rule.mode === "tiered" ? <select value={selectedTierIndex} onChange={(event) => setTierSelections((current) => ({ ...current, [rule.id]: Number(event.target.value) }))} aria-label={`${rule.name}达到的奖励档位`}>{rule.tiers.map((tier, index) => <option value={index} key={`${tier.name}-${index}`}>{tier.name} · {formatRewardAmount(tier.amount_cents)}</option>)}</select> : null}
-                    <button className="primary-button reward-claim-button" type="button" onClick={() => { onClaim(rule.id, rule.mode === "tiered" ? selectedTierIndex : undefined); if (rule.mode === "tiered" && selectedTierIndex < rule.tiers.length - 1) setTierSelections((current) => ({ ...current, [rule.id]: selectedTierIndex + 1 })); }} disabled={!canReceive}><CircleDollarSign size={16} />{claimLabel}</button>
-                    <button className="reward-backfill-button" type="button" onClick={() => { setBackfillDate(isWeekly ? getPreviousWeeklyRewardKey(todayDay) : backfillMax); setBackfillRuleId(rule.id); }} disabled={!rule.active}><History size={16} />补领</button>
+                    {rule.mode === "tiered" ? <select value={selectedTierIndex} onChange={(event) => setTierSelections((current) => ({ ...current, [rule.id]: event.target.value === "" ? "" : Number(event.target.value) }))} aria-label={`${rule.name}达到的奖励档位`}><option value="">请选择达成档位</option>{rule.tiers.map((tier, index) => <option value={index} key={`${tier.name}-${index}`}>{tier.name} · {formatRewardAmount(tier.amount_cents)}</option>)}</select> : null}
+                    <button className="primary-button reward-claim-button" type="button" onClick={() => { if (onClaim(rule.id, rule.mode === "tiered" && selectedTierIndex !== "" ? selectedTierIndex : undefined) && rule.mode === "tiered") setTierSelections((current) => ({ ...current, [rule.id]: "" })); }} disabled={!canReceive}><CircleDollarSign size={16} />{claimLabel}</button>
+                    <button className="reward-backfill-button" type="button" onClick={() => { setBackfillDate(isWeekly ? getPreviousWeeklyRewardKey(todayDay) : backfillMax); setBackfillTierIndex(""); setBackfillRuleId(rule.id); }} disabled={!rule.active}><History size={16} />补领</button>
                     <button className="reward-icon-action" type="button" onClick={() => onStartEditRule(rule)} title="编辑规则" aria-label={`编辑规则：${rule.name}`}><Pencil size={16} /></button><button className="reward-toggle-button" type="button" onClick={() => onToggleRule(rule.id)}>{rule.active ? "停用" : "重新启用"}</button>
                   </>}
                 </div>
@@ -1935,13 +1924,13 @@ export function RewardPanel({
         <div className="dialog-backdrop" role="presentation" onClick={() => setBackfillRuleId(null)}>
           <form className="dialog reward-backfill-dialog" onClick={(event) => event.stopPropagation()} onSubmit={(event) => {
             event.preventDefault();
-            if (onClaim(backfillRule.id, backfillRule.mode === "tiered" ? backfillTierIndex : undefined, backfillDate)) setBackfillRuleId(null);
+            if (onClaim(backfillRule.id, backfillRule.mode === "tiered" && backfillTierIndex !== "" ? backfillTierIndex : undefined, backfillDate)) setBackfillRuleId(null);
           }}>
             <header><strong>补领“{backfillRule.name}”</strong><button type="button" className="icon-button compact" onClick={() => setBackfillRuleId(null)}><X size={18} /></button></header>
             {backfillPeriod === "weekly"
               ? <div className="reward-backfill-period"><span>奖励归属周</span><strong>{formatWeekRange(fromDateKey(backfillDate))}</strong></div>
-              : <label>奖励归属日期<input type="date" min={backfillMin} max={backfillMax} value={backfillDate} onChange={(event) => setBackfillDate(event.target.value)} /></label>}
-            {backfillRule.mode === "tiered" ? <label>达到的档位<select value={backfillTierIndex} onChange={(event) => setBackfillTierIndex(Number(event.target.value))}>{backfillRule.tiers.map((tier, index) => <option value={index} key={`${tier.name}-${index}`}>{tier.name} · {formatRewardAmount(tier.amount_cents)}</option>)}</select></label> : null}
+              : <label>奖励归属日期<input type="date" min={backfillMin} max={backfillMax} value={backfillDate} onChange={(event) => { setBackfillDate(event.target.value); setBackfillTierIndex(""); }} /></label>}
+            {backfillRule.mode === "tiered" ? <label>达到的档位<select value={backfillTierIndex} onChange={(event) => setBackfillTierIndex(event.target.value === "" ? "" : Number(event.target.value))}><option value="">请选择达成档位</option>{backfillRule.tiers.map((tier, index) => <option value={index} key={`${tier.name}-${index}`}>{tier.name} · {formatRewardAmount(tier.amount_cents)}</option>)}</select></label> : null}
             <div className="reward-backfill-summary">
               {backfillModeChanged
                 ? `${backfillPeriod === "weekly" ? "该周" : "该日期"}已按另一种奖励模式或周期领取，不能继续补领或升级。`

@@ -3004,62 +3004,6 @@ h1 {
   color: var(--muted);
 }
 
-.reward-tier-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.reward-tier-list > span {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 7px;
-  min-width: 150px;
-  padding: 8px 10px;
-  color: var(--ink);
-  font-size: 13px;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  background: var(--panel);
-}
-
-.reward-tier-list > span > b {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  color: var(--muted);
-  font-size: 12px;
-  border-radius: 50%;
-  background: var(--panel-subtle);
-}
-
-.reward-tier-list > span > span {
-  min-width: 0;
-}
-
-.reward-tier-list > span > strong {
-  color: var(--brand-strong);
-  white-space: nowrap;
-}
-
-.reward-tier-list > span.claimed {
-  border-color: color-mix(in srgb, var(--green) 32%, var(--border));
-}
-
-.reward-tier-list > span.selected {
-  border-color: var(--brand);
-  background: color-mix(in srgb, var(--brand) 9%, var(--panel));
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand) 12%, transparent);
-}
-
-.reward-tier-list > span.selected > b {
-  color: white;
-  background: var(--brand);
-}
-
 .reward-week-range {
   color: var(--brand-strong) !important;
   font-weight: 700;
@@ -5059,10 +5003,6 @@ textarea:focus {
 
   .reward-card-header {
     flex-wrap: wrap;
-  }
-
-  .reward-tier-list > span {
-    width: 100%;
   }
 
   .reward-actions .reward-claim-button,
