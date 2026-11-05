@@ -13,6 +13,34 @@
 
 ---
 
+## [48.0.0] - 2026-11-05
+
+### 起床时间新增晚起档位
+
+- “起床”下拉框新增“7点半之后起床”，与原有三个选项使用相同的自动完成、清空恢复和完成时间记录逻辑。
+- `7:30` 仍归入“7点30分之前起床”；新增档位只表示晚于 `7:30`。
+- 数据版本升级至 `48`，后端同步接受并校验新增的 `after_0730` 枚举值。
+
+### 涉及文件
+
+- `src/types.ts`
+- `src/constants.ts`
+- `src/services/wakeUpTasks.ts`
+- `server/schema.mjs`
+- `tests-web/`
+
+### 验证结果
+
+- `npm run test`：通过（263 项）。
+- `npm run build`：通过。
+- `node --check server/index.mjs`、`node --check server/schema.mjs`、`git diff --check`：通过。
+
+### 注意事项
+
+- 后端 Schema 已更新；完成部署后需重启 `npm run dev`。
+
+---
+
 ## [47.0.0] - 2026-11-05
 
 ### 每日待办起床时间下拉

@@ -1151,6 +1151,7 @@ test("validates wake-up task options and their completion state", () => {
   };
 
   assert.equal(isValidTodosPayload(makeTodosPayload({ todos: { "2026-11-05": [pendingWakeUp, completedWakeUp] } })), true);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ todos: { "2026-11-05": [{ ...completedWakeUp, wake_up_option: "after_0730" }] } })), true);
   assert.equal(isValidTodosPayload(makeTodosPayload({ todos: { "2026-11-05": [{ ...pendingWakeUp, status: 0 }] } })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ todos: { "2026-11-05": [{ ...completedWakeUp, wake_up_option: "before_0800" }] } })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ todos: { "2026-11-05": [{ ...validTodo, wake_up_option: null }] } })), false);

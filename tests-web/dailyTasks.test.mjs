@@ -88,6 +88,7 @@ test("wake-up option is the only source of wake-up completion state", () => {
   assert.equal(cleared.status, 1);
   assert.equal(cleared.wake_up_option, null);
   assert.equal(cleared.done_at, null);
+  assert.equal(setWakeUpOption(wakeUp, "after_0730", "2026-11-05T08:00:00.000Z").wake_up_option, "after_0730");
   const regular = task("regular", 1);
   assert.strictEqual(setWakeUpOption(regular, "before_0710", "unused"), regular);
 });

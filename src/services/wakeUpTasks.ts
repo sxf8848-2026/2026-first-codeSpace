@@ -27,5 +27,5 @@ export function normalizeWakeUpState(
 }
 
 function isWakeUpOption(value: unknown): value is WakeUpOption {
-  return value === "before_0710" || value === "before_0720" || value === "before_0730";
+  return value === "before_0710" || value === "before_0720" || value === "before_0730" || value === "after_0730";
 }

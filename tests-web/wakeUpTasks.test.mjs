@@ -29,4 +29,5 @@ test("normalizes wake-up state from its selected option", () => {
     status: 0,
     done_at: "2026-11-05T07:00:00.000Z",
   });
+  assert.equal(normalizeWakeUpState({ task_type: "wake_up", wake_up_option: "after_0730" }, false, "2026-11-05T08:00:00.000Z")?.wake_up_option, "after_0730");
 });

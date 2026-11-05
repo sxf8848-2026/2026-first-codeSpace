@@ -1,5 +1,5 @@
 const allowedStatuses = new Set([0, 1, 2]);
-const allowedWakeUpOptions = new Set(["before_0710", "before_0720", "before_0730"]);
+const allowedWakeUpOptions = new Set(["before_0710", "before_0720", "before_0730", "after_0730"]);
 const allowedPriorities = new Set(["high", "medium", "low"]);
 const allowedTagTones = new Set(["neutral", "green", "blue", "amber"]);
 const allowedThemes = new Set(["light", "dark"]);

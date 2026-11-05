@@ -7,7 +7,7 @@ export type Priority = "high" | "medium" | "low";
 export type TagId = number;
 export type TagTone = "neutral" | "green" | "blue" | "amber";
 export type TaskType = "wake_up";
-export type WakeUpOption = "before_0710" | "before_0720" | "before_0730";
+export type WakeUpOption = "before_0710" | "before_0720" | "before_0730" | "after_0730";
 
 export type TodoTag = {
   id: TagId;
