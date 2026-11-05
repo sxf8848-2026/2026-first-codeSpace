@@ -286,6 +286,18 @@ export type AiLearningRecord = LearnedContentRecord & {
   direction: AiLearningDirection;
 };
 
+export type AiAnimeDramaRecord = {
+  id: string;
+  title: string;
+  genre: string;
+  watched_on: string;
+  source: string;
+  url: string;
+  recommendation: string;
+  created_at: string;
+  updated_at: string;
+};
+
 export type TodoData = {
   version: number;
   todos: Record<string, TodoTask[]>;
@@ -312,6 +324,7 @@ export type TodoData = {
   rewardExpenses: RewardExpenseRecord[];
   learnedContents: LearnedContentRecord[];
   aiLearnedContents: AiLearningRecord[];
+  aiAnimeDramas: AiAnimeDramaRecord[];
   wardrobeItems: WardrobeItemRecord[];
   default_applied: string[];
 };

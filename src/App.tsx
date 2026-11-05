@@ -15,6 +15,7 @@ import {
   SkincarePanel,
   RewardPanel,
   AiLearningPanel,
+  AiAnimeDramaPanel,
   LearnedContentsPanel,
   WardrobePanel,
   LoadingScreen,
@@ -50,6 +51,7 @@ import {
   createRewardRule,
   createLearnedContent,
   createAiLearnedContent,
+  createAiAnimeDrama,
   createWardrobeItem,
   createInspiration,
   createMetaLearningAbility,
@@ -121,6 +123,7 @@ import {
   getAiLearnedContentStats,
   getVisibleAiLearnedContents,
 } from "./services/aiLearnedContents";
+import { getAiAnimeDramaGenres, getVisibleAiAnimeDramas, type AiAnimeDramaGenreFilter } from "./services/aiAnimeDramas";
 import { getActiveWardrobeItems, getArchivedWardrobeItems, getWardrobeCategories, getWardrobeMonths, WardrobeCategoryFilter, WardrobeMonthFilter } from "./services/wardrobeItems";
 import {
   canReorderDailyTasks,
@@ -174,6 +177,7 @@ import {
   LearnedContentType,
   AiLearningDirection,
   AiLearningRecord,
+  AiAnimeDramaRecord,
   WardrobeItemRecord,
 } from "./types";
 
@@ -297,6 +301,14 @@ type RewardRuleDraft = { name: string; mode: RewardRuleMode; period: RewardRuleP
 type RewardExpenseDraft = { purpose: string; amount: string; consumed_on: string; note: string };
 type LearnedContentDraft = { type: LearnedContentType; title: string; completed_on: string; source: string; url: string; takeaway: string };
 type AiLearningDraft = LearnedContentDraft & { direction: AiLearningDirection };
+type AiAnimeDramaDraft = {
+  title: string;
+  genre: string;
+  watched_on: string;
+  source: string;
+  url: string;
+  recommendation: string;
+};
 type WardrobeDraft = { name: string; category: string; purchased_on: string; price: string; source: string; note: string };
 
 const blankSkincareDraft: SkincareDraft = { name: "", brand: "", category: "cleanser", description: "" };
@@ -315,6 +327,10 @@ function createBlankLearnedContentDraft(): LearnedContentDraft {
 
 function createBlankAiLearningDraft(): AiLearningDraft {
   return { ...createBlankLearnedContentDraft(), direction: "llm" };
+}
+
+function createBlankAiAnimeDramaDraft(): AiAnimeDramaDraft {
+  return { title: "", genre: "", watched_on: "", source: "", url: "", recommendation: "" };
 }
 
 function createBlankWardrobeDraft(): WardrobeDraft {
@@ -440,6 +456,11 @@ export function App() {
   const [aiLearningMonthFilter, setAiLearningMonthFilter] = useState<LearnedContentMonthFilter>("all");
   const [editingAiLearningId, setEditingAiLearningId] = useState<string | null>(null);
   const [aiLearningEditDraft, setAiLearningEditDraft] = useState<AiLearningDraft>(createBlankAiLearningDraft);
+  const [aiAnimeDramaDraft, setAiAnimeDramaDraft] = useState<AiAnimeDramaDraft>(createBlankAiAnimeDramaDraft);
+  const [aiAnimeDramaQuery, setAiAnimeDramaQuery] = useState("");
+  const [aiAnimeDramaGenreFilter, setAiAnimeDramaGenreFilter] = useState<AiAnimeDramaGenreFilter>("all");
+  const [editingAiAnimeDramaId, setEditingAiAnimeDramaId] = useState<string | null>(null);
+  const [aiAnimeDramaEditDraft, setAiAnimeDramaEditDraft] = useState<AiAnimeDramaDraft>(createBlankAiAnimeDramaDraft);
   const [wardrobeDraft, setWardrobeDraft] = useState<WardrobeDraft>(createBlankWardrobeDraft);
   const [wardrobeTab, setWardrobeTab] = useState<"current" | "archived">("current");
   const [wardrobeQuery, setWardrobeQuery] = useState("");
@@ -600,6 +621,14 @@ export function App() {
   const aiLearnedContentStats = useMemo(
     () => getAiLearnedContentStats(activeData.aiLearnedContents, todayMonth),
     [activeData.aiLearnedContents, todayMonth],
+  );
+  const visibleAiAnimeDramas = useMemo(
+    () => getVisibleAiAnimeDramas(activeData.aiAnimeDramas, aiAnimeDramaQuery, aiAnimeDramaGenreFilter),
+    [activeData.aiAnimeDramas, aiAnimeDramaGenreFilter, aiAnimeDramaQuery],
+  );
+  const aiAnimeDramaGenres = useMemo(
+    () => getAiAnimeDramaGenres(activeData.aiAnimeDramas),
+    [activeData.aiAnimeDramas],
   );
   const visibleWardrobeItems = useMemo(
     () => getActiveWardrobeItems(activeData.wardrobeItems, wardrobeQuery, wardrobeCategoryFilter, wardrobeMonthFilter),
@@ -946,6 +975,10 @@ export function App() {
 
   function replaceAiLearnedContents(aiLearnedContents: AiLearningRecord[]) {
     updateData((value) => ({ ...value, aiLearnedContents }));
+  }
+
+  function replaceAiAnimeDramas(aiAnimeDramas: AiAnimeDramaRecord[]) {
+    updateData((value) => ({ ...value, aiAnimeDramas }));
   }
 
   function replaceWardrobeItems(wardrobeItems: WardrobeItemRecord[]) {
@@ -1563,6 +1596,65 @@ export function App() {
     if (editingAiLearningId === recordId) {
       setEditingAiLearningId(null);
       setAiLearningEditDraft(createBlankAiLearningDraft());
+    }
+  }
+
+  function addAiAnimeDrama(event: FormEvent) {
+    event.preventDefault();
+    const title = aiAnimeDramaDraft.title.trim();
+    const recommendation = aiAnimeDramaDraft.recommendation.trim();
+    if (!title || !recommendation) return;
+    replaceAiAnimeDramas([
+      createAiAnimeDrama(
+        title,
+        aiAnimeDramaDraft.genre,
+        aiAnimeDramaDraft.watched_on,
+        aiAnimeDramaDraft.source,
+        aiAnimeDramaDraft.url,
+        recommendation,
+      ),
+      ...activeData.aiAnimeDramas,
+    ]);
+    setAiAnimeDramaDraft(createBlankAiAnimeDramaDraft());
+  }
+
+  function startAiAnimeDramaEdit(record: AiAnimeDramaRecord) {
+    setEditingAiAnimeDramaId(record.id);
+    setAiAnimeDramaEditDraft({
+      title: record.title,
+      genre: record.genre,
+      watched_on: record.watched_on,
+      source: record.source,
+      url: record.url,
+      recommendation: record.recommendation,
+    });
+  }
+
+  function saveAiAnimeDramaEdit(recordId: string) {
+    const title = aiAnimeDramaEditDraft.title.trim();
+    const recommendation = aiAnimeDramaEditDraft.recommendation.trim();
+    if (!title || !recommendation) return;
+    replaceAiAnimeDramas(activeData.aiAnimeDramas.map((record) => record.id === recordId ? {
+      ...record,
+      ...aiAnimeDramaEditDraft,
+      title,
+      genre: aiAnimeDramaEditDraft.genre.trim(),
+      source: aiAnimeDramaEditDraft.source.trim(),
+      url: aiAnimeDramaEditDraft.url.trim(),
+      recommendation,
+      updated_at: nowStamp(),
+    } : record));
+    setEditingAiAnimeDramaId(null);
+    setAiAnimeDramaEditDraft(createBlankAiAnimeDramaDraft());
+  }
+
+  function deleteAiAnimeDrama(recordId: string) {
+    const record = activeData.aiAnimeDramas.find((item) => item.id === recordId);
+    if (!record || !window.confirm(`确定删除“${record.title}”吗？`)) return;
+    replaceAiAnimeDramas(activeData.aiAnimeDramas.filter((item) => item.id !== recordId));
+    if (editingAiAnimeDramaId === recordId) {
+      setEditingAiAnimeDramaId(null);
+      setAiAnimeDramaEditDraft(createBlankAiAnimeDramaDraft());
     }
   }
 
@@ -2939,6 +3031,27 @@ export function App() {
             onCancelEdit={() => { setEditingAiLearningId(null); setAiLearningEditDraft(createBlankAiLearningDraft()); }}
             onDelete={deleteAiLearning}
           />
+        ) : activeView === "aiAnimeDramas" ? (
+          <AiAnimeDramaPanel
+            records={visibleAiAnimeDramas}
+            totalCount={activeData.aiAnimeDramas.length}
+            genres={aiAnimeDramaGenres}
+            draft={aiAnimeDramaDraft}
+            query={aiAnimeDramaQuery}
+            genreFilter={aiAnimeDramaGenreFilter}
+            editingRecordId={editingAiAnimeDramaId}
+            editingDraft={aiAnimeDramaEditDraft}
+            saveStatus={projectSaveStatus}
+            onDraftChange={setAiAnimeDramaDraft}
+            onAdd={addAiAnimeDrama}
+            onQueryChange={setAiAnimeDramaQuery}
+            onGenreFilterChange={setAiAnimeDramaGenreFilter}
+            onStartEdit={startAiAnimeDramaEdit}
+            onEditDraftChange={setAiAnimeDramaEditDraft}
+            onSaveEdit={saveAiAnimeDramaEdit}
+            onCancelEdit={() => { setEditingAiAnimeDramaId(null); setAiAnimeDramaEditDraft(createBlankAiAnimeDramaDraft()); }}
+            onDelete={deleteAiAnimeDrama}
+          />
         ) : activeView === "learnedContents" ? (
           <LearnedContentsPanel
             records={visibleLearnedContents}
@@ -3099,6 +3212,7 @@ const emptyData: TodoData = {
   rewardExpenses: [],
   learnedContents: [],
   aiLearnedContents: [],
+  aiAnimeDramas: [],
   wardrobeItems: [],
   default_applied: [],
 };

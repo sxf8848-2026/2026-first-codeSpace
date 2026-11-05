@@ -97,6 +97,7 @@ import {
   LearnedContentType,
   AiLearningDirection,
   AiLearningRecord,
+  AiAnimeDramaRecord,
   WardrobeItemRecord,
 } from "../types";
 import { BookStatusFilter } from "../services/books";
@@ -130,6 +131,7 @@ import {
   AiLearnedContentTypeFilter,
   AiLearningDirectionFilter,
 } from "../services/aiLearnedContents";
+import type { AiAnimeDramaGenreFilter } from "../services/aiAnimeDramas";
 
 export type { AppView } from "../services/sidebarNavigation";
 
@@ -148,6 +150,7 @@ const sidebarIcons: Record<SidebarIconName, typeof LayoutDashboard> = {
   skincare: Droplets,
   reward: Gift,
   aiLearning: BrainCircuit,
+  aiAnimeDrama: Video,
   learnedContents: BookOpen,
   wardrobe: Shirt,
   reflection: MessagesSquare,
@@ -2210,6 +2213,83 @@ export function AiLearningPanel({
               {editingRecordId === record.id ? <><button type="button" onClick={() => onSaveEdit(record.id)}>保存</button><button type="button" onClick={onCancelEdit} title="取消编辑"><X size={16} /></button></> : <><button type="button" onClick={() => onStartEdit(record)} title="编辑记录"><Pencil size={16} /></button><button type="button" className="danger" onClick={() => onDelete(record.id)} title="删除记录"><Trash2 size={16} /></button></>}
             </div>
           </article>) : <div className="personal-empty">{totalCount && hasFilters ? "没有匹配的 AI 学习记录" : "还没有 AI 学习记录"}</div>}
+        </div>
+      </section>
+    </>
+  );
+}
+
+type AiAnimeDramaDraft = {
+  title: string;
+  genre: string;
+  watched_on: string;
+  source: string;
+  url: string;
+  recommendation: string;
+};
+
+export function AiAnimeDramaPanel({
+  records, totalCount, genres, draft, query, genreFilter, editingRecordId, editingDraft, saveStatus,
+  onDraftChange, onAdd, onQueryChange, onGenreFilterChange, onStartEdit, onEditDraftChange,
+  onSaveEdit, onCancelEdit, onDelete,
+}: {
+  records: AiAnimeDramaRecord[];
+  totalCount: number;
+  genres: string[];
+  draft: AiAnimeDramaDraft;
+  query: string;
+  genreFilter: AiAnimeDramaGenreFilter;
+  editingRecordId: string | null;
+  editingDraft: AiAnimeDramaDraft;
+  saveStatus: SaveStatus;
+  onDraftChange: (draft: AiAnimeDramaDraft) => void;
+  onAdd: (event: FormEvent) => void;
+  onQueryChange: (query: string) => void;
+  onGenreFilterChange: (filter: AiAnimeDramaGenreFilter) => void;
+  onStartEdit: (record: AiAnimeDramaRecord) => void;
+  onEditDraftChange: (draft: AiAnimeDramaDraft) => void;
+  onSaveEdit: (recordId: string) => void;
+  onCancelEdit: () => void;
+  onDelete: (recordId: string) => void;
+}) {
+  const hasFilters = Boolean(query.trim()) || genreFilter !== "all";
+  const renderFields = (value: AiAnimeDramaDraft, onChange: (next: AiAnimeDramaDraft) => void, editing = false) => <>
+    <input value={value.title} onChange={(event) => onChange({ ...value, title: event.target.value })} placeholder="漫剧名称，必填" required autoFocus={editing} />
+    <input value={value.genre} onChange={(event) => onChange({ ...value, genre: event.target.value })} placeholder="题材，可不填，例如：科幻" />
+    <input type="date" value={value.watched_on} onChange={(event) => onChange({ ...value, watched_on: event.target.value })} aria-label="观看日期" />
+    <input value={value.source} onChange={(event) => onChange({ ...value, source: event.target.value })} placeholder="来源，可不填" />
+    <input className="ai-anime-url" value={value.url} onChange={(event) => onChange({ ...value, url: event.target.value })} placeholder="漫剧链接，可不填" />
+    <textarea value={value.recommendation} onChange={(event) => onChange({ ...value, recommendation: event.target.value })} placeholder="推荐理由，必填" required />
+  </>;
+  return (
+    <>
+      <header className="topbar personal-topbar">
+        <div><div className="eyebrow"><Video size={16} />个人管理</div><h1>AI漫剧</h1></div>
+        <div className={`storage-status ${saveStatus.state}`} role="status">{saveStatus.message}</div>
+      </header>
+      <section className="personal-summary" aria-label="AI漫剧收录统计"><span>当前收录</span><strong>{totalCount} 部</strong></section>
+      <section className="personal-panel learned-panel" aria-label="AI漫剧记录">
+        <form className="ai-anime-composer" onSubmit={onAdd}>
+          {renderFields(draft, onDraftChange)}
+          <button className="primary-button" type="submit"><Plus size={18} />添加漫剧</button>
+        </form>
+        <div className="personal-toolbar learned-toolbar">
+          <div className="search-box"><Search size={16} /><input value={query} onChange={(event) => onQueryChange(event.target.value)} placeholder="搜索名称、题材、来源或推荐理由" /></div>
+          <select value={genreFilter} onChange={(event) => onGenreFilterChange(event.target.value)} aria-label="按题材筛选"><option value="all">全部题材</option>{genres.map((genre) => <option key={genre} value={genre}>{genre}</option>)}</select>
+          <span>当前展示 <strong>{records.length}</strong> 部</span>
+        </div>
+        <div className="personal-list learned-list">
+          {records.length ? records.map((record) => <article className="personal-item learned-item" key={record.id}>
+            {editingRecordId === record.id ? <div className="ai-anime-edit">{renderFields(editingDraft, onEditDraftChange, true)}</div> : <div className="personal-content learned-content">
+              <div className="personal-heading"><strong>{record.title}</strong>{record.genre ? <span>{record.genre}</span> : null}</div>
+              <div className="learned-meta"><time>{record.watched_on ? `观看于 ${record.watched_on}` : "观看日期未填写"}</time>{record.source ? <span>来源：{record.source}</span> : null}</div>
+              <p>{record.recommendation}</p>
+              {record.url ? <a href={normalizeExternalHref(record.url)} target="_blank" rel="noreferrer"><ExternalLink size={15} />查看漫剧</a> : null}
+            </div>}
+            <div className="personal-actions learned-actions">
+              {editingRecordId === record.id ? <><button type="button" onClick={() => onSaveEdit(record.id)}>保存</button><button type="button" onClick={onCancelEdit} title="取消编辑"><X size={16} /></button></> : <><button type="button" onClick={() => onStartEdit(record)} title="编辑记录"><Pencil size={16} /></button><button type="button" className="danger" onClick={() => onDelete(record.id)} title="删除记录"><Trash2 size={16} /></button></>}
+            </div>
+          </article>) : <div className="personal-empty">{totalCount && hasFilters ? "没有匹配的 AI 漫剧" : "还没有 AI 漫剧记录"}</div>}
         </div>
       </section>
     </>

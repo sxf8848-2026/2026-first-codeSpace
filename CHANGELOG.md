@@ -13,6 +13,43 @@
 
 ---
 
+## [46.0.0] - 2026-11-05
+
+### AI漫剧收藏库
+
+- 在“个人管理”中新增“AI漫剧”入口，位于 AI学习之后、个人已学习之前，使用独立数据仓库，不会影响其他学习记录。
+- 支持漫剧名称、推荐理由、题材、观看日期、来源与链接的新增、编辑、删除、搜索和题材筛选。
+- 列表按观看日期倒序展示；未填写观看日期的记录统一置后，并按创建时间倒序排列。
+- 数据版本升级至 `46`，旧数据会自动补充空的 AI 漫剧记录数组；后端同步校验必填字段、日期和时间字段。
+
+### 涉及文件
+
+- `src/App.tsx`
+- `src/components/AppSections.tsx`
+- `src/services/aiAnimeDramas.ts`
+- `src/services/sidebarNavigation.ts`
+- `src/services/storage.ts`
+- `src/types.ts`
+- `src/constants.ts`
+- `src/styles.css`
+- `server/index.mjs`
+- `server/schema.mjs`
+- `tests-web/aiAnimeDramas.test.mjs`
+
+### 验证结果
+
+- `npm run test`：通过（257 项）。
+- `npm run build`：通过。
+- `node --check server/index.mjs`：通过。
+- `node --check server/schema.mjs`：通过。
+- `git diff --check`：通过。
+
+### 注意事项
+
+- 后端 Schema 已更新；完成部署后需重启 `npm run dev`，才能把 AI漫剧数据稳定保存到项目文件。
+
+---
+
 ## [45.0.0] - 2026-11-04
 
 ### 个人奖励：奖励消费

@@ -41,6 +41,7 @@ export function isValidTodosPayload(payload) {
   if (!Array.isArray(payload.rewardExpenses)) return false;
   if (!Array.isArray(payload.learnedContents)) return false;
   if (!Array.isArray(payload.aiLearnedContents)) return false;
+  if (!Array.isArray(payload.aiAnimeDramas)) return false;
   if (!Array.isArray(payload.wardrobeItems)) return false;
   if (!Array.isArray(payload.default_applied)) return false;
 
@@ -63,6 +64,7 @@ export function isValidTodosPayload(payload) {
   if (!payload.rewardExpenses.every(isValidRewardExpense)) return false;
   if (!payload.learnedContents.every(isValidLearnedContent)) return false;
   if (!payload.aiLearnedContents.every(isValidAiLearnedContent)) return false;
+  if (!payload.aiAnimeDramas.every(isValidAiAnimeDrama)) return false;
   if (!payload.wardrobeItems.every(isValidWardrobeItem)) return false;
 
   const deliverySequences = new Set();
@@ -391,6 +393,18 @@ function isValidLearnedContent(record) {
 
 function isValidAiLearnedContent(record) {
   return isValidLearnedContent(record) && allowedAiLearningDirections.has(record.direction);
+}
+
+function isValidAiAnimeDrama(record) {
+  if (!isPlainObject(record)) return false;
+  if (!isNonEmptyString(record.id)) return false;
+  if (!isNonEmptyString(record.title)) return false;
+  if (typeof record.genre !== "string") return false;
+  if (typeof record.watched_on !== "string" || (record.watched_on && !isCalendarDateKey(record.watched_on))) return false;
+  if (typeof record.source !== "string" || typeof record.url !== "string") return false;
+  if (!isNonEmptyString(record.recommendation)) return false;
+  if (!isDateTimeStamp(record.created_at) || !isDateTimeStamp(record.updated_at)) return false;
+  return true;
 }
 
 function isValidWardrobeItem(record) {

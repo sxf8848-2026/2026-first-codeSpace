@@ -16,6 +16,7 @@ import { normalizeSkincareProducts } from "./skincareProducts";
 import { normalizeRewardClaims, normalizeRewardExpenses, normalizeRewardRules } from "./rewards";
 import { normalizeLearnedContents } from "./learnedContents";
 import { normalizeAiLearnedContents } from "./aiLearnedContents";
+import { normalizeAiAnimeDramas } from "./aiAnimeDramas";
 import { normalizeWardrobeItems } from "./wardrobeItems";
 import { normalizeDeliveryPlatforms } from "./deliveryPlatforms";
 import { migrateLegacyWeeklyDeliveries, normalizeDeliverySequence, normalizeDeliveryStatus } from "./deliveries";
@@ -101,6 +102,7 @@ const initialData: TodoData = {
   rewardExpenses: [],
   learnedContents: [],
   aiLearnedContents: [],
+  aiAnimeDramas: [],
   wardrobeItems: [],
   default_applied: [],
 };
@@ -533,6 +535,28 @@ export function createAiLearnedContent(
   };
 }
 
+export function createAiAnimeDrama(
+  title: string,
+  genre: string,
+  watched_on: string,
+  source: string,
+  url: string,
+  recommendation: string,
+): TodoData["aiAnimeDramas"][number] {
+  const stamp = nowStamp();
+  return {
+    id: crypto.randomUUID(),
+    title: title.trim(),
+    genre: genre.trim(),
+    watched_on,
+    source: source.trim(),
+    url: url.trim(),
+    recommendation: recommendation.trim(),
+    created_at: stamp,
+    updated_at: stamp,
+  };
+}
+
 export function createWardrobeItem(
   name: string,
   category: string,
@@ -674,6 +698,11 @@ export function normalizeData(raw: unknown): TodoData {
     nowStamp,
     () => dateKey(new Date()),
   );
+  const aiAnimeDramas: TodoData["aiAnimeDramas"] = normalizeAiAnimeDramas(
+    value.aiAnimeDramas,
+    () => crypto.randomUUID(),
+    nowStamp,
+  );
   const wardrobeItems: TodoData["wardrobeItems"] = normalizeWardrobeItems(
     value.wardrobeItems,
     () => crypto.randomUUID(),
@@ -778,6 +807,7 @@ export function normalizeData(raw: unknown): TodoData {
     rewardExpenses,
     learnedContents,
     aiLearnedContents,
+    aiAnimeDramas,
     wardrobeItems,
     default_applied: Array.isArray(value.default_applied)
       ? value.default_applied.filter((day): day is string => typeof day === "string")
@@ -811,6 +841,7 @@ function hasTasks(data: TodoData): boolean {
     data.rewardExpenses.length > 0 ||
     data.learnedContents.length > 0 ||
     data.aiLearnedContents.length > 0 ||
+    data.aiAnimeDramas.length > 0 ||
     data.wardrobeItems.length > 0
   );
 }

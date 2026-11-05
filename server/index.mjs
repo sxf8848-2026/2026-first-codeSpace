@@ -37,6 +37,7 @@ const defaultTodos = {
   rewardExpenses: [],
   learnedContents: [],
   aiLearnedContents: [],
+  aiAnimeDramas: [],
   wardrobeItems: [],
   default_applied: [],
 };

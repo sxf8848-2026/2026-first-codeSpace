@@ -2529,6 +2529,30 @@ h1 {
   justify-self: start;
 }
 
+.ai-anime-composer,
+.ai-anime-edit {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(160px, 0.7fr) 160px minmax(180px, 0.8fr);
+  gap: 12px;
+}
+
+.ai-anime-url,
+.ai-anime-composer textarea,
+.ai-anime-composer .primary-button,
+.ai-anime-edit textarea {
+  grid-column: 1 / -1;
+}
+
+.ai-anime-composer textarea,
+.ai-anime-edit textarea {
+  min-height: 110px;
+  resize: vertical;
+}
+
+.ai-anime-composer .primary-button {
+  justify-self: start;
+}
+
 .learned-toolbar {
   flex-wrap: wrap;
 }
@@ -2547,7 +2571,8 @@ h1 {
 
 .learned-list .personal-empty,
 .learned-item:has(.learned-edit),
-.learned-item:has(.ai-learning-edit) {
+.learned-item:has(.ai-learning-edit),
+.learned-item:has(.ai-anime-edit) {
   grid-column: 1 / -1;
 }
 
@@ -4885,6 +4910,8 @@ textarea:focus {
   .learned-edit,
   .ai-learning-composer,
   .ai-learning-edit,
+  .ai-anime-composer,
+  .ai-anime-edit,
   .learned-list,
   .wardrobe-composer,
   .wardrobe-edit,
@@ -4899,7 +4926,8 @@ textarea:focus {
   .learned-edit textarea,
   .learned-list .personal-empty,
   .learned-item:has(.learned-edit),
-  .learned-item:has(.ai-learning-edit) {
+  .learned-item:has(.ai-learning-edit),
+  .learned-item:has(.ai-anime-edit) {
     grid-column: auto;
   }
 
@@ -4908,6 +4936,13 @@ textarea:focus {
   .ai-learning-composer textarea,
   .ai-learning-composer .primary-button,
   .ai-learning-edit textarea {
+    grid-column: auto;
+  }
+
+  .ai-anime-url,
+  .ai-anime-composer textarea,
+  .ai-anime-composer .primary-button,
+  .ai-anime-edit textarea {
     grid-column: auto;
   }
 

@@ -244,6 +244,18 @@ const validAiLearnedContent = {
   direction: "llm",
 };
 
+const validAiAnimeDrama = {
+  id: "ai-anime-drama-1",
+  title: "星河纪元",
+  genre: "科幻",
+  watched_on: "2026-11-03",
+  source: "抖音 · 某账号",
+  url: "https://example.com/ai-anime",
+  recommendation: "世界观完整，节奏紧凑，值得推荐。",
+  created_at: "2026-11-03T08:00:00.000Z",
+  updated_at: "2026-11-03T08:00:00.000Z",
+};
+
 const validWardrobeItem = {
   id: "wardrobe-1",
   name: "白色上衣",
@@ -296,6 +308,7 @@ function makeTodosPayload(overrides = {}) {
     rewardExpenses: [validRewardExpense],
     learnedContents: [validLearnedContent],
     aiLearnedContents: [validAiLearnedContent],
+    aiAnimeDramas: [validAiAnimeDrama],
     wardrobeItems: [validWardrobeItem],
     default_applied: ["2026-09-12"],
     ...overrides,
@@ -349,6 +362,18 @@ test("validates independent AI learning records", () => {
   assert.equal(isValidTodosPayload(makeTodosPayload({ aiLearnedContents: [{ ...validAiLearnedContent, takeaway: " " }] })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ aiLearnedContents: [{ ...validAiLearnedContent, completed_on: "2026-02-30" }] })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ aiLearnedContents: [{ ...validAiLearnedContent, updated_at: false }] })), false);
+});
+
+test("validates AI anime drama records", () => {
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiAnimeDramas: [validAiAnimeDrama] })), true);
+  const missing = makeTodosPayload();
+  delete missing.aiAnimeDramas;
+  assert.equal(isValidTodosPayload(missing), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiAnimeDramas: [{ ...validAiAnimeDrama, title: " " }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiAnimeDramas: [{ ...validAiAnimeDrama, recommendation: " " }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiAnimeDramas: [{ ...validAiAnimeDrama, watched_on: "2026-02-30" }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiAnimeDramas: [{ ...validAiAnimeDrama, url: false }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiAnimeDramas: [{ ...validAiAnimeDrama, updated_at: "invalid" }] })), false);
 });
 
 test("validates wardrobe item records", () => {
