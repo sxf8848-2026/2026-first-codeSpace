@@ -52,6 +52,9 @@ node_modules/
 dist/
 npm-debug.log*
 
+# 本机邮件配置
+.env
+
 # 数据备份
 data/backups/
 legacy/data/backups/

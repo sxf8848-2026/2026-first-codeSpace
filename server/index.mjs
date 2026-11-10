@@ -4,6 +4,7 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isValidPrefsPayload, isValidTodosPayload } from "./schema.mjs";
+import { startDailyTodoReminder } from "./emailReminder.mjs";
 
 const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const dataDir = join(rootDir, "todo-data");
@@ -116,6 +117,11 @@ const server = createServer(async (request, response) => {
 server.listen(port, "127.0.0.1", () => {
   console.log(`Todo API ready at http://127.0.0.1:${port}`);
   console.log(`Data directory: ${dataDir}`);
+});
+
+startDailyTodoReminder({
+  loadTodos: async () => (await readJsonResource(todosFile, defaultTodos)).data,
+  loadPrefs: async () => (await readJsonResource(prefsFile, defaultPrefs)).data,
 });
 
 async function readJson(file, fallback) {

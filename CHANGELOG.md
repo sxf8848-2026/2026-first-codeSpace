@@ -13,6 +13,35 @@
 
 ---
 
+## [52.1.0] - 2026-11-10
+
+### 每日邮件摘要与未完成提醒
+
+- 本地后端增加每天晚上 21:00（北京时间）的每日待办邮件检查：仅当存在未完成或进行中任务时，向配置的邮箱发送摘要。
+- 邮件按进行中、未完成分组展示任务标题、优先级、标签和描述；服务未运行时不补发，发送失败只记录日志，不影响待办 API。
+- 新增 QQ SMTP 的 `.env.example` 配置说明；授权码与收件邮箱仅保存在本机 `.env`，不会写入任务数据或 Git。
+
+### 涉及文件
+
+- `server/emailReminder.mjs`
+- `server/index.mjs`
+- `tests-web/emailReminder.test.mjs`
+- `.env.example`、`README.md`
+
+### 验证结果
+
+- `npm run test`：通过（288 项）。
+- `npm run build`：通过。
+- `node --check server/index.mjs`、`node --check server/emailReminder.mjs`、`git diff --check`：通过。
+- 未执行真实 SMTP 投递：未提供 QQ SMTP 授权码或测试收件邮箱。
+
+### 注意事项
+
+- QQ 邮箱必须使用 SMTP 授权码，不能填写 QQ 登录密码。
+- 未提供真实邮箱授权信息时，无法在本机执行真实邮件投递验证。
+
+---
+
 ## [52.0.0] - 2026-11-10
 
 ### 每日待办自动继承昨日未完成任务
