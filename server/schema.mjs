@@ -46,8 +46,10 @@ export function isValidTodosPayload(payload) {
   if (!Array.isArray(payload.onlineExperiences)) return false;
   if (!Array.isArray(payload.wardrobeItems)) return false;
   if (!Array.isArray(payload.default_applied)) return false;
+  if (!Array.isArray(payload.auto_carry_applied)) return false;
 
   if (!payload.default_applied.every(isDateKey)) return false;
+  if (!payload.auto_carry_applied.every(isDateKey)) return false;
   if (!payload.habits.every(isValidHabit)) return false;
   if (!payload.inspirations.every(isValidInspiration)) return false;
   if (!payload.metaLearningAbilities.every(isValidMetaLearningAbility)) return false;

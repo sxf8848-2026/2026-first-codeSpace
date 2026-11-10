@@ -41,6 +41,8 @@ import { addDays, dateKey, formatWeekRange, fromDateKey, fromMonthKey, monthKey,
 import { useDataHistory } from "./hooks/useDataHistory";
 import {
   applyDefaultTasks,
+  applyAutoCarryOverForDay,
+  carryOverUnfinishedTasks,
   createAwesomeRecord,
   createHabit,
   createDailyReading,
@@ -764,7 +766,8 @@ export function App() {
     let cancelled = false;
     Promise.all([loadDataFromProject(), loadPrefsFromProject()]).then(([projectData, projectPrefs]) => {
       if (cancelled) return;
-      setData(seedToday(projectData, projectPrefs.defaultTasks));
+      const today = dateKey(new Date());
+      setData(applyAutoCarryOverForDay(seedToday(projectData, projectPrefs.defaultTasks), today));
       dataHistory.resetHistory();
       setPrefs(projectPrefs);
       setStorageReady(true);
@@ -871,10 +874,11 @@ export function App() {
   function changeView(view: AppView) {
     setActiveView(view);
     if (view === "dashboard") {
-      updateData((value) => applyDefaultTasks(value, dateKey(new Date()), defaultTasks));
+      const today = dateKey(new Date());
+      updateData((value) => applyAutoCarryOverForDay(applyDefaultTasks(value, today, defaultTasks), today));
     }
     if (view === "daily") {
-      updateData((value) => applyDefaultTasks(value, currentDay, defaultTasks));
+      updateData((value) => applyTasksForDay(value, currentDay));
     }
     if (view === "habits") {
       setHabitDate(new Date());
@@ -887,7 +891,7 @@ export function App() {
     setCurrentDate(today);
     setActiveView("daily");
     setSelectedId(null);
-    updateData((value) => applyDefaultTasks(value, nextDay, defaultTasks));
+    updateData((value) => applyAutoCarryOverForDay(applyDefaultTasks(value, nextDay, defaultTasks), nextDay));
   }
 
   function openTodayHabits() {
@@ -899,7 +903,7 @@ export function App() {
     const nextDay = dateKey(nextDate);
     setCurrentDate(nextDate);
     setSelectedId(null);
-    updateData((value) => applyDefaultTasks(value, nextDay, defaultTasks));
+    updateData((value) => applyTasksForDay(value, nextDay));
   }
 
   function setMonth(nextDate: Date) {
@@ -2472,21 +2476,13 @@ export function App() {
   function carryOver() {
     if (!data) return;
     const previousDay = dateKey(addDays(currentDate, -1));
-    const existing = new Set(allTasks.map((task) => task.text));
-    const carried = (data.todos[previousDay] ?? [])
-      .filter((task) => task.status !== STATUS_DONE && !existing.has(task.text))
-      .map((task) =>
-        createTask({
-          text: task.text,
-          description: task.description,
-          tag: task.tag,
-          priority: task.priority,
-          status: STATUS_TODO,
-          task_type: task.task_type,
-        }),
-      );
-    if (!carried.length) return;
-    replaceTasks(currentDay, [...carried, ...allTasks]);
+    updateData((value) => carryOverUnfinishedTasks(value, previousDay, currentDay));
+  }
+
+  function applyTasksForDay(value: TodoData, day: string): TodoData {
+    const withDefaults = applyDefaultTasks(value, day, defaultTasks);
+    const today = dateKey(new Date());
+    return day === today ? applyAutoCarryOverForDay(withDefaults, today) : withDefaults;
   }
 
   function clearDone() {
@@ -3362,6 +3358,7 @@ const emptyData: TodoData = {
   onlineExperiences: [],
   wardrobeItems: [],
   default_applied: [],
+  auto_carry_applied: [],
 };
 
 function parseWardrobePrice(value: string): number | null | undefined {

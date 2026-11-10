@@ -348,6 +348,7 @@ export type TodoData = {
   onlineExperiences: OnlineExperienceRecord[];
   wardrobeItems: WardrobeItemRecord[];
   default_applied: string[];
+  auto_carry_applied: string[];
 };
 
 export type AppPrefs = {

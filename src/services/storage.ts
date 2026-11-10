@@ -1,5 +1,5 @@
 import { DATA_VERSION, DEFAULT_TASKS, DELIVERY_PLATFORMS, TAGS } from "../constants";
-import { dateKey, nowStamp } from "../date";
+import { addDays, dateKey, fromDateKey, nowStamp } from "../date";
 import { normalizeHabit, reconcileWakeUpHabitChecks } from "./habits";
 import { normalizeInspirations } from "./inspirations";
 import { normalizeMetaLearningAbilities } from "./metaLearning";
@@ -22,6 +22,7 @@ import { normalizeWardrobeItems } from "./wardrobeItems";
 import { normalizeDeliveryPlatforms } from "./deliveryPlatforms";
 import { migrateLegacyWeeklyDeliveries, normalizeDeliverySequence, normalizeDeliveryStatus } from "./deliveries";
 import { getDefaultTaskType, normalizeWakeUpState, shouldMigrateWakeUpTask } from "./wakeUpTasks.ts";
+import { getCarryOverTaskDrafts } from "./dailyTasks";
 import {
   AppPrefs,
   AwesomeRecord,
@@ -109,6 +110,7 @@ const initialData: TodoData = {
   onlineExperiences: [],
   wardrobeItems: [],
   default_applied: [],
+  auto_carry_applied: [],
 };
 
 export function loadData(): TodoData {
@@ -634,6 +636,28 @@ export function applyDefaultTasks(data: TodoData, day: string, defaultTasks: Def
   };
 }
 
+export function carryOverUnfinishedTasks(data: TodoData, sourceDay: string, targetDay: string): TodoData {
+  const carried = getCarryOverTaskDrafts(data.todos[sourceDay] ?? [], data.todos[targetDay] ?? []).map(createTask);
+  if (!carried.length) return data;
+  return {
+    ...data,
+    todos: {
+      ...data.todos,
+      [targetDay]: [...carried, ...(data.todos[targetDay] ?? [])],
+    },
+  };
+}
+
+export function applyAutoCarryOverForDay(data: TodoData, todayDay: string): TodoData {
+  if (data.auto_carry_applied.includes(todayDay)) return data;
+  const yesterdayDay = dateKey(addDays(fromDateKey(todayDay), -1));
+  const carried = carryOverUnfinishedTasks(data, yesterdayDay, todayDay);
+  return {
+    ...carried,
+    auto_carry_applied: [...carried.auto_carry_applied, todayDay],
+  };
+}
+
 export function seedToday(data: TodoData, defaultTasks: DefaultTask[] = DEFAULT_TASKS): TodoData {
   return applyDefaultTasks(data, dateKey(new Date()), defaultTasks);
 }
@@ -856,6 +880,9 @@ export function normalizeData(raw: unknown): TodoData {
     wardrobeItems,
     default_applied: Array.isArray(value.default_applied)
       ? value.default_applied.filter((day): day is string => typeof day === "string")
+      : [],
+    auto_carry_applied: Array.isArray(value.auto_carry_applied)
+      ? value.auto_carry_applied.filter((day): day is string => typeof day === "string")
       : [],
   };
 }

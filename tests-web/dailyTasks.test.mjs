@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   canReorderDailyTasks,
+  getCarryOverTaskDrafts,
   moveDailyTaskBeforeWithinStatus,
   moveDailyTaskWithinStatus,
   setWakeUpOption,
@@ -91,4 +92,17 @@ test("wake-up option is the only source of wake-up completion state", () => {
   assert.equal(setWakeUpOption(wakeUp, "after_0730", "2026-11-05T08:00:00.000Z").wake_up_option, "after_0730");
   const regular = task("regular", 1);
   assert.strictEqual(setWakeUpOption(regular, "before_0710", "unused"), regular);
+});
+
+test("carries unfinished regular tasks as todo while trimming duplicate titles and excluding wake-up", () => {
+  const source = [
+    task("pending", 1, { text: "待办", description: "保留说明", tag: 2, priority: "high" }),
+    task("progress", 2, { text: "进行中任务" }),
+    task("done", 0, { text: "已完成" }),
+    task("wake", 1, { text: "起床", task_type: "wake_up", wake_up_option: null }),
+  ];
+  const target = [task("same", 1, { text: " 待办 " })];
+  assert.deepEqual(getCarryOverTaskDrafts(source, target), [
+    { text: "进行中任务", description: "", tag: 0, priority: "medium", status: 1 },
+  ]);
 });

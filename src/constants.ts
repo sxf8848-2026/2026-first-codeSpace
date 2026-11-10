@@ -12,7 +12,7 @@ import {
 } from "./types";
 import { DEFAULT_DELIVERY_PLATFORMS } from "./services/deliveryPlatforms";
 
-export const DATA_VERSION = 50;
+export const DATA_VERSION = 52;
 
 export const TAG_TONES: Array<{ value: TagTone; label: string }> = [
   { value: "neutral", label: "灰" },

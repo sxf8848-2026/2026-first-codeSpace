@@ -325,12 +325,22 @@ function makeTodosPayload(overrides = {}) {
     onlineExperiences: [validOnlineExperience],
     wardrobeItems: [validWardrobeItem],
     default_applied: ["2026-09-12"],
+    auto_carry_applied: ["2026-09-12"],
     ...overrides,
   };
 }
 
 test("validates todos payload with awesome records", () => {
   assert.equal(isValidTodosPayload(makeTodosPayload()), true);
+});
+
+test("validates automatic carry-over markers", () => {
+  const missing = makeTodosPayload();
+  delete missing.auto_carry_applied;
+  assert.equal(isValidTodosPayload(missing), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ auto_carry_applied: ["2026-11-10"] })), true);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ auto_carry_applied: ["invalid-day"] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ auto_carry_applied: [false] })), false);
 });
 
 test("validates online experience records", () => {

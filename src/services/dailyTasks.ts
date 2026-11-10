@@ -1,5 +1,5 @@
 import { STATUS_DONE, STATUS_IN_PROGRESS, STATUS_TODO } from "../types.ts";
-import type { TodoTask, WakeUpOption } from "../types.ts";
+import type { TaskDraft, TodoTask, WakeUpOption } from "../types.ts";
 
 const DAILY_TASK_STATUS_ORDER = [STATUS_IN_PROGRESS, STATUS_TODO, STATUS_DONE];
 
@@ -18,6 +18,19 @@ export function setWakeUpOption(task: TodoTask, option: WakeUpOption | null, com
     status: STATUS_DONE,
     done_at: task.done_at ?? completedAt,
   };
+}
+
+export function getCarryOverTaskDrafts(sourceTasks: TodoTask[], targetTasks: TodoTask[]): TaskDraft[] {
+  const existing = new Set(targetTasks.map((task) => task.text.trim()));
+  return sourceTasks
+    .filter((task) => task.status !== STATUS_DONE && task.task_type !== "wake_up" && !existing.has(task.text.trim()))
+    .map((task) => ({
+      text: task.text,
+      description: task.description,
+      tag: task.tag,
+      priority: task.priority,
+      status: STATUS_TODO,
+    }));
 }
 
 export function canReorderDailyTasks(source: TodoTask | undefined, target: TodoTask | undefined): boolean {
