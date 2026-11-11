@@ -424,6 +424,7 @@ function isValidAiLearnedContent(record) {
 function isValidAiAnimeDrama(record) {
   if (!isPlainObject(record)) return false;
   if (!isNonEmptyString(record.id)) return false;
+  if (record.sequence !== null && (!Number.isSafeInteger(record.sequence) || record.sequence <= 0)) return false;
   if (!isNonEmptyString(record.title)) return false;
   if (typeof record.genre !== "string") return false;
   if (typeof record.watched_on !== "string" || (record.watched_on && !isCalendarDateKey(record.watched_on))) return false;

@@ -13,6 +13,10 @@ function normalizeText(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+function normalizeSequence(value: unknown): number | null {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : null;
+}
+
 export function normalizeAiAnimeDramas(
   raw: unknown,
   createId: () => string,
@@ -30,6 +34,7 @@ export function normalizeAiAnimeDramas(
 
     return [{
       id: normalizeText(record.id) || createId(),
+      sequence: normalizeSequence(record.sequence),
       title,
       genre: normalizeText(record.genre),
       watched_on: isDateKey(normalizeText(record.watched_on)) ? normalizeText(record.watched_on) : "",
@@ -59,6 +64,9 @@ export function getVisibleAiAnimeDramas(
       .some((value) => value.toLocaleLowerCase().includes(keyword)))
     .slice()
     .sort((left, right) => {
+      if (left.sequence !== null && right.sequence !== null) return left.sequence - right.sequence;
+      if (left.sequence !== null) return -1;
+      if (right.sequence !== null) return 1;
       if (left.watched_on && right.watched_on) {
         return right.watched_on.localeCompare(left.watched_on) || right.created_at.localeCompare(left.created_at);
       }

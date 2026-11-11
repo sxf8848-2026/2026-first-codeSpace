@@ -569,6 +569,7 @@ export function createAiLearnedContent(
 }
 
 export function createAiAnimeDrama(
+  sequence: number,
   title: string,
   genre: string,
   watched_on: string,
@@ -579,6 +580,7 @@ export function createAiAnimeDrama(
   const stamp = nowStamp();
   return {
     id: crypto.randomUUID(),
+    sequence,
     title: title.trim(),
     genre: genre.trim(),
     watched_on,

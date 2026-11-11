@@ -2371,6 +2371,7 @@ export function AiLearningPanel({
 }
 
 type AiAnimeDramaDraft = {
+  sequence: string;
   title: string;
   genre: string;
   watched_on: string;
@@ -2405,6 +2406,7 @@ export function AiAnimeDramaPanel({
 }) {
   const hasFilters = Boolean(query.trim()) || genreFilter !== "all";
   const renderFields = (value: AiAnimeDramaDraft, onChange: (next: AiAnimeDramaDraft) => void, editing = false) => <>
+    <input type="number" min="1" step="1" value={value.sequence} onChange={(event) => onChange({ ...value, sequence: event.target.value })} placeholder="序号，必填" aria-label="序号" required />
     <input value={value.title} onChange={(event) => onChange({ ...value, title: event.target.value })} placeholder="漫剧名称，必填" required autoFocus={editing} />
     <input value={value.genre} onChange={(event) => onChange({ ...value, genre: event.target.value })} placeholder="题材，可不填，例如：科幻" />
     <input type="date" value={value.watched_on} onChange={(event) => onChange({ ...value, watched_on: event.target.value })} aria-label="观看日期" />
@@ -2432,7 +2434,7 @@ export function AiAnimeDramaPanel({
         <div className="personal-list learned-list">
           {records.length ? records.map((record) => <article className="personal-item learned-item" key={record.id}>
             {editingRecordId === record.id ? <div className="ai-anime-edit">{renderFields(editingDraft, onEditDraftChange, true)}</div> : <div className="personal-content learned-content">
-              <div className="personal-heading"><strong>{record.title}</strong>{record.genre ? <span>{record.genre}</span> : null}</div>
+              <div className="personal-heading"><strong>{record.sequence === null ? "未编号" : `#${record.sequence}`} {record.title}</strong>{record.genre ? <span>{record.genre}</span> : null}</div>
               <div className="learned-meta"><time>{record.watched_on ? `观看于 ${record.watched_on}` : "观看日期未填写"}</time>{record.source ? <span>来源：{record.source}</span> : null}</div>
               <p>{record.recommendation}</p>
               {record.url ? <a href={normalizeExternalHref(record.url)} target="_blank" rel="noreferrer"><ExternalLink size={15} />查看漫剧</a> : null}

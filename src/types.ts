@@ -308,6 +308,7 @@ export type AiLearningRecord = LearnedContentRecord & {
 
 export type AiAnimeDramaRecord = {
   id: string;
+  sequence: number | null;
   title: string;
   genre: string;
   watched_on: string;

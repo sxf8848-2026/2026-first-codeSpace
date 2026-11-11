@@ -317,6 +317,7 @@ type RewardExpenseDraft = { purpose: string; amount: string; consumed_on: string
 type LearnedContentDraft = { type: LearnedContentType; title: string; completed_on: string; source: string; url: string; takeaway: string };
 type AiLearningDraft = LearnedContentDraft & { direction: AiLearningDirection };
 type AiAnimeDramaDraft = {
+  sequence: string;
   title: string;
   genre: string;
   watched_on: string;
@@ -347,7 +348,7 @@ function createBlankAiLearningDraft(): AiLearningDraft {
 }
 
 function createBlankAiAnimeDramaDraft(): AiAnimeDramaDraft {
-  return { title: "", genre: "", watched_on: "", source: "", url: "", recommendation: "" };
+  return { sequence: "", title: "", genre: "", watched_on: "", source: "", url: "", recommendation: "" };
 }
 
 function createBlankWardrobeDraft(): WardrobeDraft {
@@ -1648,9 +1649,18 @@ export function App() {
     event.preventDefault();
     const title = aiAnimeDramaDraft.title.trim();
     const recommendation = aiAnimeDramaDraft.recommendation.trim();
-    if (!title || !recommendation) return;
+    const sequence = parseAiAnimeDramaSequence(aiAnimeDramaDraft.sequence);
+    if (!title || !recommendation || sequence === null) {
+      window.alert("序号必须是正整数");
+      return;
+    }
+    if (activeData.aiAnimeDramas.some((record) => record.sequence === sequence)) {
+      window.alert("序号已存在，请填写其他序号");
+      return;
+    }
     replaceAiAnimeDramas([
       createAiAnimeDrama(
+        sequence,
         title,
         aiAnimeDramaDraft.genre,
         aiAnimeDramaDraft.watched_on,
@@ -1666,6 +1676,7 @@ export function App() {
   function startAiAnimeDramaEdit(record: AiAnimeDramaRecord) {
     setEditingAiAnimeDramaId(record.id);
     setAiAnimeDramaEditDraft({
+      sequence: record.sequence === null ? "" : String(record.sequence),
       title: record.title,
       genre: record.genre,
       watched_on: record.watched_on,
@@ -1678,10 +1689,19 @@ export function App() {
   function saveAiAnimeDramaEdit(recordId: string) {
     const title = aiAnimeDramaEditDraft.title.trim();
     const recommendation = aiAnimeDramaEditDraft.recommendation.trim();
-    if (!title || !recommendation) return;
+    const sequence = parseAiAnimeDramaSequence(aiAnimeDramaEditDraft.sequence);
+    if (!title || !recommendation || sequence === null) {
+      window.alert("序号必须是正整数");
+      return;
+    }
+    if (activeData.aiAnimeDramas.some((record) => record.id !== recordId && record.sequence === sequence)) {
+      window.alert("序号已存在，请填写其他序号");
+      return;
+    }
     replaceAiAnimeDramas(activeData.aiAnimeDramas.map((record) => record.id === recordId ? {
       ...record,
       ...aiAnimeDramaEditDraft,
+      sequence,
       title,
       genre: aiAnimeDramaEditDraft.genre.trim(),
       source: aiAnimeDramaEditDraft.source.trim(),
@@ -3360,6 +3380,12 @@ const emptyData: TodoData = {
   default_applied: [],
   auto_carry_applied: [],
 };
+
+function parseAiAnimeDramaSequence(value: string): number | null {
+  if (!/^[1-9]\d*$/.test(value.trim())) return null;
+  const sequence = Number(value);
+  return Number.isSafeInteger(sequence) ? sequence : null;
+}
 
 function parseWardrobePrice(value: string): number | null | undefined {
   const trimmed = value.trim();
