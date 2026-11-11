@@ -99,6 +99,7 @@ import {
   AiLearningDirection,
   AiLearningRecord,
   AiAnimeDramaRecord,
+  AiAnimeDramaRating,
   WardrobeItemRecord,
 } from "../types";
 import { BookStatusFilter } from "../services/books";
@@ -132,7 +133,7 @@ import {
   AiLearnedContentTypeFilter,
   AiLearningDirectionFilter,
 } from "../services/aiLearnedContents";
-import type { AiAnimeDramaGenreFilter } from "../services/aiAnimeDramas";
+import type { AiAnimeDramaGenreFilter, AiAnimeDramaRatingFilter } from "../services/aiAnimeDramas";
 import type { OnlineExperienceFilter, OnlineExperienceStats } from "../services/onlineExperiences";
 
 export type { AppView } from "../services/sidebarNavigation";
@@ -2372,6 +2373,7 @@ export function AiLearningPanel({
 
 type AiAnimeDramaDraft = {
   sequence: string;
+  rating: AiAnimeDramaRating | "";
   title: string;
   genre: string;
   watched_on: string;
@@ -2381,8 +2383,8 @@ type AiAnimeDramaDraft = {
 };
 
 export function AiAnimeDramaPanel({
-  records, totalCount, genres, draft, query, genreFilter, editingRecordId, editingDraft, saveStatus,
-  onDraftChange, onAdd, onQueryChange, onGenreFilterChange, onStartEdit, onEditDraftChange,
+  records, totalCount, genres, draft, query, genreFilter, ratingFilter, editingRecordId, editingDraft, saveStatus,
+  onDraftChange, onAdd, onQueryChange, onGenreFilterChange, onRatingFilterChange, onStartEdit, onEditDraftChange,
   onSaveEdit, onCancelEdit, onDelete,
 }: {
   records: AiAnimeDramaRecord[];
@@ -2391,6 +2393,7 @@ export function AiAnimeDramaPanel({
   draft: AiAnimeDramaDraft;
   query: string;
   genreFilter: AiAnimeDramaGenreFilter;
+  ratingFilter: AiAnimeDramaRatingFilter;
   editingRecordId: string | null;
   editingDraft: AiAnimeDramaDraft;
   saveStatus: SaveStatus;
@@ -2398,15 +2401,20 @@ export function AiAnimeDramaPanel({
   onAdd: (event: FormEvent) => void;
   onQueryChange: (query: string) => void;
   onGenreFilterChange: (filter: AiAnimeDramaGenreFilter) => void;
+  onRatingFilterChange: (filter: AiAnimeDramaRatingFilter) => void;
   onStartEdit: (record: AiAnimeDramaRecord) => void;
   onEditDraftChange: (draft: AiAnimeDramaDraft) => void;
   onSaveEdit: (recordId: string) => void;
   onCancelEdit: () => void;
   onDelete: (recordId: string) => void;
 }) {
-  const hasFilters = Boolean(query.trim()) || genreFilter !== "all";
+  const hasFilters = Boolean(query.trim()) || genreFilter !== "all" || ratingFilter !== "all";
   const renderFields = (value: AiAnimeDramaDraft, onChange: (next: AiAnimeDramaDraft) => void, editing = false) => <>
     <input type="number" min="1" step="1" value={value.sequence} onChange={(event) => onChange({ ...value, sequence: event.target.value })} placeholder="序号，必填" aria-label="序号" required />
+    <select value={value.rating} onChange={(event) => onChange({ ...value, rating: event.target.value as AiAnimeDramaRating | "" })} aria-label="漫剧评级" required={!editing}>
+      {editing ? <option value="">未评级</option> : <option value="" disabled>请选择评级，必填</option>}
+      <option value="SSS">SSS</option><option value="SS">SS</option><option value="S">S</option>
+    </select>
     <input value={value.title} onChange={(event) => onChange({ ...value, title: event.target.value })} placeholder="漫剧名称，必填" required autoFocus={editing} />
     <input value={value.genre} onChange={(event) => onChange({ ...value, genre: event.target.value })} placeholder="题材，可不填，例如：科幻" />
     <input type="date" value={value.watched_on} onChange={(event) => onChange({ ...value, watched_on: event.target.value })} aria-label="观看日期" />
@@ -2429,12 +2437,13 @@ export function AiAnimeDramaPanel({
         <div className="personal-toolbar learned-toolbar">
           <div className="search-box"><Search size={16} /><input value={query} onChange={(event) => onQueryChange(event.target.value)} placeholder="搜索名称、题材、来源或推荐理由" /></div>
           <select value={genreFilter} onChange={(event) => onGenreFilterChange(event.target.value)} aria-label="按题材筛选"><option value="all">全部题材</option>{genres.map((genre) => <option key={genre} value={genre}>{genre}</option>)}</select>
+          <select value={ratingFilter} onChange={(event) => onRatingFilterChange(event.target.value as AiAnimeDramaRatingFilter)} aria-label="按评级筛选"><option value="all">全部评级</option><option value="SSS">SSS</option><option value="SS">SS</option><option value="S">S</option><option value="unrated">未评级</option></select>
           <span>当前展示 <strong>{records.length}</strong> 部</span>
         </div>
         <div className="personal-list learned-list">
           {records.length ? records.map((record) => <article className="personal-item learned-item" key={record.id}>
             {editingRecordId === record.id ? <div className="ai-anime-edit">{renderFields(editingDraft, onEditDraftChange, true)}</div> : <div className="personal-content learned-content">
-              <div className="personal-heading"><strong>{record.sequence === null ? "未编号" : `#${record.sequence}`} {record.title}</strong>{record.genre ? <span>{record.genre}</span> : null}</div>
+              <div className="personal-heading"><strong>{record.sequence === null ? "未编号" : `#${record.sequence}`} {record.title}</strong><span className={`ai-anime-rating ${record.rating ? record.rating.toLowerCase() : "unrated"}`}>{record.rating ?? "未评级"}</span>{record.genre ? <span>{record.genre}</span> : null}</div>
               <div className="learned-meta"><time>{record.watched_on ? `观看于 ${record.watched_on}` : "观看日期未填写"}</time>{record.source ? <span>来源：{record.source}</span> : null}</div>
               <p>{record.recommendation}</p>
               {record.url ? <a href={normalizeExternalHref(record.url)} target="_blank" rel="noreferrer"><ExternalLink size={15} />查看漫剧</a> : null}

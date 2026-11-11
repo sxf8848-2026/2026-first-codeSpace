@@ -128,7 +128,12 @@ import {
   getAiLearnedContentStats,
   getVisibleAiLearnedContents,
 } from "./services/aiLearnedContents";
-import { getAiAnimeDramaGenres, getVisibleAiAnimeDramas, type AiAnimeDramaGenreFilter } from "./services/aiAnimeDramas";
+import {
+  getAiAnimeDramaGenres,
+  getVisibleAiAnimeDramas,
+  type AiAnimeDramaGenreFilter,
+  type AiAnimeDramaRatingFilter,
+} from "./services/aiAnimeDramas";
 import {
   getOnlineExperienceCategories,
   getOnlineExperienceSources,
@@ -191,6 +196,7 @@ import {
   AiLearningDirection,
   AiLearningRecord,
   AiAnimeDramaRecord,
+  AiAnimeDramaRating,
   OnlineExperienceRecord,
   WardrobeItemRecord,
   WakeUpOption,
@@ -318,6 +324,7 @@ type LearnedContentDraft = { type: LearnedContentType; title: string; completed_
 type AiLearningDraft = LearnedContentDraft & { direction: AiLearningDirection };
 type AiAnimeDramaDraft = {
   sequence: string;
+  rating: AiAnimeDramaRating | "";
   title: string;
   genre: string;
   watched_on: string;
@@ -348,7 +355,7 @@ function createBlankAiLearningDraft(): AiLearningDraft {
 }
 
 function createBlankAiAnimeDramaDraft(): AiAnimeDramaDraft {
-  return { sequence: "", title: "", genre: "", watched_on: "", source: "", url: "", recommendation: "" };
+  return { sequence: "", rating: "", title: "", genre: "", watched_on: "", source: "", url: "", recommendation: "" };
 }
 
 function createBlankWardrobeDraft(): WardrobeDraft {
@@ -477,6 +484,7 @@ export function App() {
   const [aiAnimeDramaDraft, setAiAnimeDramaDraft] = useState<AiAnimeDramaDraft>(createBlankAiAnimeDramaDraft);
   const [aiAnimeDramaQuery, setAiAnimeDramaQuery] = useState("");
   const [aiAnimeDramaGenreFilter, setAiAnimeDramaGenreFilter] = useState<AiAnimeDramaGenreFilter>("all");
+  const [aiAnimeDramaRatingFilter, setAiAnimeDramaRatingFilter] = useState<AiAnimeDramaRatingFilter>("all");
   const [editingAiAnimeDramaId, setEditingAiAnimeDramaId] = useState<string | null>(null);
   const [aiAnimeDramaEditDraft, setAiAnimeDramaEditDraft] = useState<AiAnimeDramaDraft>(createBlankAiAnimeDramaDraft);
   const [onlineExperienceDraft, setOnlineExperienceDraft] = useState<OnlineExperienceDraft>(blankOnlineExperienceDraft);
@@ -647,8 +655,8 @@ export function App() {
     [activeData.aiLearnedContents, todayMonth],
   );
   const visibleAiAnimeDramas = useMemo(
-    () => getVisibleAiAnimeDramas(activeData.aiAnimeDramas, aiAnimeDramaQuery, aiAnimeDramaGenreFilter),
-    [activeData.aiAnimeDramas, aiAnimeDramaGenreFilter, aiAnimeDramaQuery],
+    () => getVisibleAiAnimeDramas(activeData.aiAnimeDramas, aiAnimeDramaQuery, aiAnimeDramaGenreFilter, aiAnimeDramaRatingFilter),
+    [activeData.aiAnimeDramas, aiAnimeDramaGenreFilter, aiAnimeDramaQuery, aiAnimeDramaRatingFilter],
   );
   const aiAnimeDramaGenres = useMemo(
     () => getAiAnimeDramaGenres(activeData.aiAnimeDramas),
@@ -1024,6 +1032,7 @@ export function App() {
   function replaceWardrobeItems(wardrobeItems: WardrobeItemRecord[]) {
     updateData((value) => ({ ...value, wardrobeItems }));
   }
+
 
   function replaceVideoInspirations(videoInspirations: VideoInspirationRecord[]) {
     updateData((value) => ({ ...value, videoInspirations }));
@@ -1650,8 +1659,9 @@ export function App() {
     const title = aiAnimeDramaDraft.title.trim();
     const recommendation = aiAnimeDramaDraft.recommendation.trim();
     const sequence = parseAiAnimeDramaSequence(aiAnimeDramaDraft.sequence);
-    if (!title || !recommendation || sequence === null) {
-      window.alert("序号必须是正整数");
+    const rating = parseAiAnimeDramaRating(aiAnimeDramaDraft.rating);
+    if (!title || !recommendation || sequence === null || rating === null) {
+      window.alert("序号必须是正整数，并请选择评级");
       return;
     }
     if (activeData.aiAnimeDramas.some((record) => record.sequence === sequence)) {
@@ -1661,6 +1671,7 @@ export function App() {
     replaceAiAnimeDramas([
       createAiAnimeDrama(
         sequence,
+        rating,
         title,
         aiAnimeDramaDraft.genre,
         aiAnimeDramaDraft.watched_on,
@@ -1677,6 +1688,7 @@ export function App() {
     setEditingAiAnimeDramaId(record.id);
     setAiAnimeDramaEditDraft({
       sequence: record.sequence === null ? "" : String(record.sequence),
+      rating: record.rating ?? "",
       title: record.title,
       genre: record.genre,
       watched_on: record.watched_on,
@@ -1690,6 +1702,7 @@ export function App() {
     const title = aiAnimeDramaEditDraft.title.trim();
     const recommendation = aiAnimeDramaEditDraft.recommendation.trim();
     const sequence = parseAiAnimeDramaSequence(aiAnimeDramaEditDraft.sequence);
+    const rating = parseAiAnimeDramaRating(aiAnimeDramaEditDraft.rating);
     if (!title || !recommendation || sequence === null) {
       window.alert("序号必须是正整数");
       return;
@@ -1702,6 +1715,7 @@ export function App() {
       ...record,
       ...aiAnimeDramaEditDraft,
       sequence,
+      rating,
       title,
       genre: aiAnimeDramaEditDraft.genre.trim(),
       source: aiAnimeDramaEditDraft.source.trim(),
@@ -3176,6 +3190,7 @@ export function App() {
             draft={aiAnimeDramaDraft}
             query={aiAnimeDramaQuery}
             genreFilter={aiAnimeDramaGenreFilter}
+            ratingFilter={aiAnimeDramaRatingFilter}
             editingRecordId={editingAiAnimeDramaId}
             editingDraft={aiAnimeDramaEditDraft}
             saveStatus={projectSaveStatus}
@@ -3183,6 +3198,7 @@ export function App() {
             onAdd={addAiAnimeDrama}
             onQueryChange={setAiAnimeDramaQuery}
             onGenreFilterChange={setAiAnimeDramaGenreFilter}
+            onRatingFilterChange={setAiAnimeDramaRatingFilter}
             onStartEdit={startAiAnimeDramaEdit}
             onEditDraftChange={setAiAnimeDramaEditDraft}
             onSaveEdit={saveAiAnimeDramaEdit}
@@ -3385,6 +3401,10 @@ function parseAiAnimeDramaSequence(value: string): number | null {
   if (!/^[1-9]\d*$/.test(value.trim())) return null;
   const sequence = Number(value);
   return Number.isSafeInteger(sequence) ? sequence : null;
+}
+
+function parseAiAnimeDramaRating(value: AiAnimeDramaRating | ""): AiAnimeDramaRating | null {
+  return value === "SSS" || value === "SS" || value === "S" ? value : null;
 }
 
 function parseWardrobePrice(value: string): number | null | undefined {

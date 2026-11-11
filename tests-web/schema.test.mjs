@@ -260,6 +260,7 @@ const validAiLearnedContent = {
 const validAiAnimeDrama = {
   id: "ai-anime-drama-1",
   sequence: 1,
+  rating: "SSS",
   title: "星河纪元",
   genre: "科幻",
   watched_on: "2026-11-03",
@@ -406,7 +407,10 @@ test("validates independent AI learning records", () => {
 
 test("validates AI anime drama records", () => {
   assert.equal(isValidTodosPayload(makeTodosPayload({ aiAnimeDramas: [validAiAnimeDrama] })), true);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiAnimeDramas: [{ ...validAiAnimeDrama, rating: "SS" }] })), true);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiAnimeDramas: [{ ...validAiAnimeDrama, rating: "S" }] })), true);
   assert.equal(isValidTodosPayload(makeTodosPayload({ aiAnimeDramas: [{ ...validAiAnimeDrama, sequence: null }] })), true);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiAnimeDramas: [{ ...validAiAnimeDrama, rating: null }] })), true);
   const missing = makeTodosPayload();
   delete missing.aiAnimeDramas;
   assert.equal(isValidTodosPayload(missing), false);
@@ -418,6 +422,9 @@ test("validates AI anime drama records", () => {
   assert.equal(isValidTodosPayload(makeTodosPayload({ aiAnimeDramas: [{ ...validAiAnimeDrama, sequence: 0 }] })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ aiAnimeDramas: [{ ...validAiAnimeDrama, sequence: 1.5 }] })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ aiAnimeDramas: [{ ...validAiAnimeDrama, sequence: "1" }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiAnimeDramas: [{ ...validAiAnimeDrama, rating: "sss" }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiAnimeDramas: [{ ...validAiAnimeDrama, rating: "A" }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiAnimeDramas: [{ ...validAiAnimeDrama, rating: "" }] })), false);
 });
 
 test("validates wardrobe item records", () => {

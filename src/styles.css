@@ -3160,6 +3160,38 @@ h1 {
   font-weight: 700;
 }
 
+.personal-heading .ai-anime-rating {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--teal-dark);
+  font-size: 12px;
+  line-height: 1;
+  padding: 4px 7px;
+}
+
+.personal-heading .ai-anime-rating.sss {
+  background: #fff1b8;
+  border-color: #f3cf62;
+  color: #8b5f00;
+}
+
+.personal-heading .ai-anime-rating.ss {
+  background: #e5f5ff;
+  border-color: #9cd1ee;
+  color: #14658e;
+}
+
+.personal-heading .ai-anime-rating.s {
+  background: #e7f7ef;
+  border-color: #9cddbc;
+  color: #18734c;
+}
+
+.personal-heading .ai-anime-rating.unrated {
+  background: var(--surface-muted);
+  color: var(--muted);
+}
+
 .personal-content p {
   margin: 0;
   color: var(--ink);

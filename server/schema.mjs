@@ -11,6 +11,7 @@ const allowedRewardRuleModes = new Set(["fixed", "tiered"]);
 const allowedRewardRulePeriods = new Set(["daily", "weekly"]);
 const allowedLearnedContentTypes = new Set(["article", "course", "book", "video", "other"]);
 const allowedAiLearningDirections = new Set(["llm", "prompt_engineering", "rag", "agent", "ai_tools", "ml_foundations", "other"]);
+const allowedAiAnimeDramaRatings = new Set(["SSS", "SS", "S"]);
 const dateKeyPattern = /^\d{4}-\d{2}-\d{2}$/;
 const monthKeyPattern = /^\d{4}-\d{2}$/;
 const localDateTimePattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
@@ -425,6 +426,7 @@ function isValidAiAnimeDrama(record) {
   if (!isPlainObject(record)) return false;
   if (!isNonEmptyString(record.id)) return false;
   if (record.sequence !== null && (!Number.isSafeInteger(record.sequence) || record.sequence <= 0)) return false;
+  if (record.rating !== null && !allowedAiAnimeDramaRatings.has(record.rating)) return false;
   if (!isNonEmptyString(record.title)) return false;
   if (typeof record.genre !== "string") return false;
   if (typeof record.watched_on !== "string" || (record.watched_on && !isCalendarDateKey(record.watched_on))) return false;

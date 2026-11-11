@@ -306,9 +306,12 @@ export type AiLearningRecord = LearnedContentRecord & {
   direction: AiLearningDirection;
 };
 
+export type AiAnimeDramaRating = "SSS" | "SS" | "S";
+
 export type AiAnimeDramaRecord = {
   id: string;
   sequence: number | null;
+  rating: AiAnimeDramaRating | null;
   title: string;
   genre: string;
   watched_on: string;

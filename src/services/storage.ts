@@ -570,6 +570,7 @@ export function createAiLearnedContent(
 
 export function createAiAnimeDrama(
   sequence: number,
+  rating: "SSS" | "SS" | "S",
   title: string,
   genre: string,
   watched_on: string,
@@ -581,6 +582,7 @@ export function createAiAnimeDrama(
   return {
     id: crypto.randomUUID(),
     sequence,
+    rating,
     title: title.trim(),
     genre: genre.trim(),
     watched_on,

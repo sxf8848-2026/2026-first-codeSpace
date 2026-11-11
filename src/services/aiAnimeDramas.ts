@@ -1,6 +1,7 @@
-import type { AiAnimeDramaRecord } from "../types";
+import type { AiAnimeDramaRating, AiAnimeDramaRecord } from "../types";
 
 export type AiAnimeDramaGenreFilter = "all" | string;
+export type AiAnimeDramaRatingFilter = "all" | "unrated" | AiAnimeDramaRating;
 
 function isDateKey(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -15,6 +16,10 @@ function normalizeText(value: unknown): string {
 
 function normalizeSequence(value: unknown): number | null {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : null;
+}
+
+function normalizeRating(value: unknown): AiAnimeDramaRating | null {
+  return value === "SSS" || value === "SS" || value === "S" ? value : null;
 }
 
 export function normalizeAiAnimeDramas(
@@ -35,6 +40,7 @@ export function normalizeAiAnimeDramas(
     return [{
       id: normalizeText(record.id) || createId(),
       sequence: normalizeSequence(record.sequence),
+      rating: normalizeRating(record.rating),
       title,
       genre: normalizeText(record.genre),
       watched_on: isDateKey(normalizeText(record.watched_on)) ? normalizeText(record.watched_on) : "",
@@ -56,10 +62,12 @@ export function getVisibleAiAnimeDramas(
   records: AiAnimeDramaRecord[],
   query = "",
   genreFilter: AiAnimeDramaGenreFilter = "all",
+  ratingFilter: AiAnimeDramaRatingFilter = "all",
 ): AiAnimeDramaRecord[] {
   const keyword = query.trim().toLocaleLowerCase();
   return records
     .filter((record) => genreFilter === "all" || record.genre === genreFilter)
+    .filter((record) => ratingFilter === "all" || (ratingFilter === "unrated" ? record.rating === null : record.rating === ratingFilter))
     .filter((record) => !keyword || [record.title, record.genre, record.source, record.recommendation]
       .some((value) => value.toLocaleLowerCase().includes(keyword)))
     .slice()
