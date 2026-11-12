@@ -3349,11 +3349,15 @@ export function SummaryBand({
   doneCount,
   total,
   progress,
+  mustDoTotal,
+  remainingMustDoCount,
   saveStatus,
 }: {
   doneCount: number;
   total: number;
   progress: number;
+  mustDoTotal: number;
+  remainingMustDoCount: number;
   saveStatus: SaveStatus;
 }) {
   return (
@@ -3369,6 +3373,7 @@ export function SummaryBand({
           <div style={{ width: `${progress}%` }} />
         </div>
         <span className="progress-percent">{progress}%</span>
+        {mustDoTotal > 0 && <span className="must-do-summary">剩余 {remainingMustDoCount} 项必做</span>}
       </section>
 
       <div className={`storage-status ${saveStatus.state}`} role="status">
@@ -4049,6 +4054,7 @@ export function TaskComposer({
           </option>
         ))}
       </select>
+      <label className="composer-must-do"><input type="checkbox" checked={draft.is_must_do} onChange={(event) => onDraftChange({ ...draft, is_must_do: event.target.checked })} />必做</label>
       <button className="primary-button" type="submit">
         <Plus size={18} />
         添加

@@ -357,7 +357,7 @@ h1 {
 
 .summary-band {
   display: grid;
-  grid-template-columns: auto minmax(160px, 1fr) auto;
+  grid-template-columns: auto minmax(160px, 1fr) auto auto;
   align-items: center;
   gap: 16px;
   margin: 24px 0 18px;
@@ -4143,7 +4143,7 @@ h1 {
 
 .composer {
   display: grid;
-  grid-template-columns: minmax(220px, 1fr) 120px 120px auto;
+  grid-template-columns: minmax(220px, 1fr) 120px 120px auto auto;
   gap: 10px;
   padding: 12px;
   border: 1px solid var(--border);
@@ -4414,6 +4414,24 @@ textarea:focus {
   white-space: nowrap;
 }
 
+.composer-must-do,
+.checkbox-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.composer-must-do input,
+.checkbox-field input {
+  width: auto;
+  min-height: auto;
+  margin: 0;
+}
+
 .task-content p {
   margin: 4px 0 0;
   color: var(--muted);
@@ -4428,7 +4446,9 @@ textarea:focus {
 .tag-chip,
 .priority-chip,
 .status-chip,
-.muted-chip {
+.muted-chip,
+.must-do-chip,
+.must-do-summary {
   display: inline-flex;
   align-items: center;
   min-height: 24px;
@@ -4461,6 +4481,12 @@ textarea:focus {
 }
 
 .priority-chip.high {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.must-do-chip,
+.must-do-summary {
   color: var(--danger);
   background: var(--danger-soft);
 }

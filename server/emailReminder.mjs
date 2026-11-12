@@ -30,21 +30,23 @@ export function getMailConfig(env = process.env) {
 
 export function buildDailyTodoEmail(todos, tags, day) {
   const tasks = todos[day] ?? [];
-  const inProgress = tasks.filter((task) => task.status === 2);
-  const pending = tasks.filter((task) => task.status === 1);
-  const openCount = inProgress.length + pending.length;
+  const mustDo = tasks.filter((task) => task.is_must_do && task.status !== 0);
+  const inProgress = tasks.filter((task) => !task.is_must_do && task.status === 2);
+  const pending = tasks.filter((task) => !task.is_must_do && task.status === 1);
+  const openCount = mustDo.length + inProgress.length + pending.length;
   if (!openCount) return null;
 
   const sections = [
     "你好，今天还有每日待办需要关注。",
     "",
+    ...formatSection("必做", mustDo, tags),
     ...formatSection("进行中", inProgress, tags),
     ...formatSection("未完成", pending, tags),
   ].filter(Boolean);
 
   return {
     openCount,
-    subject: `每日待办提醒｜${day}｜${openCount} 项未完成`,
+    subject: `每日待办提醒｜${day}｜${openCount} 项未完成${mustDo.length ? `｜${mustDo.length} 项必做` : ""}`,
     text: sections.join("\n"),
   };
 }

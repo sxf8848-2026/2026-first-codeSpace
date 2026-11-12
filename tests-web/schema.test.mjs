@@ -7,6 +7,7 @@ const validTodo = {
   text: "起床",
   status: 1,
   priority: "medium",
+  is_must_do: false,
   tag: 1,
   description: "",
   created_at: "2026-09-12 08:00",
@@ -334,6 +335,14 @@ function makeTodosPayload(overrides = {}) {
 
 test("validates todos payload with awesome records", () => {
   assert.equal(isValidTodosPayload(makeTodosPayload()), true);
+});
+
+test("validates the daily task must-do marker", () => {
+  assert.equal(isValidTodosPayload(makeTodosPayload({ todos: { "2026-09-12": [{ ...validTodo, is_must_do: true }] } })), true);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ todos: { "2026-09-12": [{ ...validTodo, is_must_do: "yes" }] } })), false);
+  const missing = { ...validTodo };
+  delete missing.is_must_do;
+  assert.equal(isValidTodosPayload(makeTodosPayload({ todos: { "2026-09-12": [missing] } })), false);
 });
 
 test("validates automatic carry-over markers", () => {

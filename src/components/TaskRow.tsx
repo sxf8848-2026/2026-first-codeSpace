@@ -85,6 +85,7 @@ export function TaskRow({
         <div className="task-content">
           <div className="task-title-line">
             <strong title={task.text}>{task.text}</strong>
+            {task.is_must_do && <span className="must-do-chip">必做</span>}
             {task.status === STATUS_IN_PROGRESS && <span className="status-chip">进行中</span>}
             {done && task.done_at && <span className="muted-chip">{formatTime(task.done_at)}</span>}
           </div>

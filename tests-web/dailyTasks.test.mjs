@@ -14,6 +14,7 @@ const task = (id, status, overrides = {}) => ({
   text: id,
   status,
   priority: "medium",
+  is_must_do: false,
   created_at: "2026-10-28T00:00:00.000Z",
   done_at: status === 0 ? "2026-10-28T01:00:00.000Z" : null,
   description: "",
@@ -21,11 +22,11 @@ const task = (id, status, overrides = {}) => ({
   ...overrides,
 });
 
-test("sorts daily tasks by in-progress, todo, then done while keeping each group stable", () => {
-  const tasks = [task("done-a", 0), task("todo-a", 1), task("doing-a", 2), task("done-b", 0), task("todo-b", 1), task("doing-b", 2)];
+test("sorts daily tasks by status then must-do while keeping each group stable", () => {
+  const tasks = [task("done-a", 0), task("todo-a", 1), task("doing-a", 2), task("done-b", 0, { is_must_do: true }), task("todo-b", 1, { is_must_do: true }), task("doing-b", 2, { is_must_do: true })];
   const sorted = sortDailyTasksByStatus(tasks);
 
-  assert.deepEqual(sorted.map((item) => item.id), ["doing-a", "doing-b", "todo-a", "todo-b", "done-a", "done-b"]);
+  assert.deepEqual(sorted.map((item) => item.id), ["doing-b", "doing-a", "todo-b", "todo-a", "done-b", "done-a"]);
   assert.deepEqual(tasks.map((item) => item.id), ["done-a", "todo-a", "doing-a", "done-b", "todo-b", "doing-b"]);
   assert.notStrictEqual(sorted, tasks);
 });
@@ -50,24 +51,26 @@ test("status sorting composes with keyword, category, and priority filtering", (
   assert.deepEqual(sortDailyTasksByStatus(matched).map((item) => item.id), ["doing", "todo", "done"]);
 });
 
-test("only allows drag reordering within the same status group", () => {
+test("only allows drag reordering within the same status and must-do group", () => {
   const todoA = task("todo-a", 1);
   const todoB = task("todo-b", 1);
+  const mustDo = task("must-do", 1, { is_must_do: true });
   const done = task("done", 0);
   assert.equal(canReorderDailyTasks(todoA, todoB), true);
+  assert.equal(canReorderDailyTasks(todoA, mustDo), false);
   assert.equal(canReorderDailyTasks(todoA, done), false);
   assert.equal(canReorderDailyTasks(todoA, todoA), false);
 
-  const tasks = [todoA, done, todoB];
+  const tasks = [todoA, done, todoB, mustDo];
   const reordered = moveDailyTaskBeforeWithinStatus(tasks, "todo-b", "todo-a");
-  assert.deepEqual(sortDailyTasksByStatus(reordered).map((item) => item.id), ["todo-b", "todo-a", "done"]);
+  assert.deepEqual(sortDailyTasksByStatus(reordered).map((item) => item.id), ["must-do", "todo-b", "todo-a", "done"]);
   assert.strictEqual(moveDailyTaskBeforeWithinStatus(tasks, "todo-a", "done"), tasks);
 });
 
-test("keyboard movement skips other status groups and stays inside the current group", () => {
-  const tasks = [task("todo-a", 1), task("done", 0), task("todo-b", 1)];
+test("keyboard movement stays inside the current status and must-do group", () => {
+  const tasks = [task("todo-a", 1), task("done", 0), task("todo-b", 1), task("must-do", 1, { is_must_do: true })];
   const moved = moveDailyTaskWithinStatus(tasks, "todo-b", -1);
-  assert.deepEqual(sortDailyTasksByStatus(moved).map((item) => item.id), ["todo-b", "todo-a", "done"]);
+  assert.deepEqual(sortDailyTasksByStatus(moved).map((item) => item.id), ["must-do", "todo-b", "todo-a", "done"]);
   assert.strictEqual(moveDailyTaskWithinStatus(tasks, "todo-a", -1), tasks);
   assert.strictEqual(moveDailyTaskWithinStatus(tasks, "done", 1), tasks);
 });
@@ -103,6 +106,6 @@ test("carries unfinished regular tasks as todo while trimming duplicate titles a
   ];
   const target = [task("same", 1, { text: " 待办 " })];
   assert.deepEqual(getCarryOverTaskDrafts(source, target), [
-    { text: "进行中任务", description: "", tag: 0, priority: "medium", status: 1 },
+    { text: "进行中任务", description: "", tag: 0, priority: "medium", is_must_do: false, status: 1 },
   ]);
 });

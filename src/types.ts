@@ -30,6 +30,7 @@ export type TodoTask = {
   description: string;
   tag: TagId;
   priority: Priority;
+  is_must_do: boolean;
   created_at: string;
   done_at: string | null;
   task_type?: TaskType;
@@ -378,6 +379,7 @@ export type TaskDraft = {
   status: TaskStatus;
   tag: TagId;
   priority: Priority;
+  is_must_do: boolean;
   description: string;
   task_type?: TaskType;
 };

@@ -207,6 +207,7 @@ const blankDraft: TaskDraft = {
   status: STATUS_TODO,
   tag: 0,
   priority: "medium",
+  is_must_do: false,
   description: "",
 };
 
@@ -557,6 +558,8 @@ export function App() {
   );
   const doneCount = allTasks.filter((task) => task.status === STATUS_DONE).length;
   const progress = allTasks.length ? Math.round((doneCount / allTasks.length) * 100) : 0;
+  const mustDoTotalCount = allTasks.filter((task) => task.is_must_do).length;
+  const remainingMustDoCount = allTasks.filter((task) => task.is_must_do && task.status !== STATUS_DONE).length;
   const pendingDeliveryCount = deliveryTasks.filter((task) => task.status === "pending").length;
   const todayDoneCount = todayTasks.filter((task) => task.status === STATUS_DONE).length;
   const todayProgress = todayTasks.length ? Math.round((todayDoneCount / todayTasks.length) * 100) : 0;
@@ -2613,6 +2616,7 @@ export function App() {
               text,
               tag: normalizedTask.tag,
               priority: normalizedTask.priority,
+              is_must_do: false,
               status: STATUS_TODO,
               description: "",
               task_type: normalizedTask.task_type,
@@ -2754,7 +2758,7 @@ export function App() {
               onToggleTheme={() => updatePrefs((value) => ({ ...value, theme: theme === "dark" ? "light" : "dark" }))}
               onShowHistory={() => setShowDailyHistory(true)}
             />
-            <SummaryBand doneCount={doneCount} total={allTasks.length} progress={progress} saveStatus={projectSaveStatus} />
+            <SummaryBand doneCount={doneCount} total={allTasks.length} progress={progress} mustDoTotal={mustDoTotalCount} remainingMustDoCount={remainingMustDoCount} saveStatus={projectSaveStatus} />
             <WeeklyPanel
               weekRange={weekRange}
               tasks={weeklyTasks}

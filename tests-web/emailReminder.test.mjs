@@ -13,7 +13,7 @@ const tags = [{ id: 0, name: "未分类" }, { id: 1, name: "生活" }, { id: 2, 
 const configuredEnv = { TODO_SMTP_USER: "sender@qq.com", TODO_SMTP_PASS: "auth-code", TODO_MAIL_TO: "phone@example.com" };
 
 function task(id, status, overrides = {}) {
-  return { id, text: id, status, priority: "medium", tag: 0, description: "", ...overrides };
+  return { id, text: id, status, priority: "medium", tag: 0, description: "", is_must_do: false, ...overrides };
 }
 
 test("builds a daily email from in-progress and unfinished tasks only", () => {
@@ -32,6 +32,24 @@ test("builds a daily email from in-progress and unfinished tasks only", () => {
   assert.match(email.text, /进行中任务（高优先级 · 生活）/);
   assert.match(email.text, /说明：继续推进/);
   assert.doesNotMatch(email.text, /已完成任务/);
+});
+
+test("lists incomplete must-do tasks separately without repeating them", () => {
+  const email = buildDailyTodoEmail({
+    [day]: [
+      task("必做任务", 2, { is_must_do: true }),
+      task("普通待办", 1),
+      task("已完成必做", 0, { is_must_do: true }),
+    ],
+  }, tags, day);
+
+  assert.equal(email.openCount, 2);
+  assert.equal(email.subject, "每日待办提醒｜2026-11-10｜2 项未完成｜1 项必做");
+  assert.match(email.text, /必做（1）/);
+  assert.match(email.text, /必做任务/);
+  assert.match(email.text, /未完成（1）/);
+  assert.equal(email.text.match(/必做任务/g)?.length, 1);
+  assert.doesNotMatch(email.text, /已完成必做/);
 });
 
 test("skips email when a day has no open tasks", async () => {

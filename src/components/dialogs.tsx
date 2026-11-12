@@ -64,6 +64,10 @@ export function EditDialog({
             </select>
           </label>
         </div>
+        <label className="checkbox-field">
+          <input type="checkbox" checked={draft.is_must_do} onChange={(event) => setDraft({ ...draft, is_must_do: event.target.checked })} />
+          必做（仅当天）
+        </label>
         <label>
           描述
           <textarea value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} />

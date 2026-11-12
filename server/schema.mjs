@@ -125,6 +125,7 @@ function isValidTask(task) {
   if (!isNonEmptyString(task.text)) return false;
   if (!allowedStatuses.has(task.status)) return false;
   if (!allowedPriorities.has(task.priority)) return false;
+  if (typeof task.is_must_do !== "boolean") return false;
   if (!isValidTagId(task.tag)) return false;
   if (typeof task.description !== "string") return false;
   if (typeof task.created_at !== "string") return false;

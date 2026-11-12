@@ -4,7 +4,10 @@ import type { TaskDraft, TodoTask, WakeUpOption } from "../types.ts";
 const DAILY_TASK_STATUS_ORDER = [STATUS_IN_PROGRESS, STATUS_TODO, STATUS_DONE];
 
 export function sortDailyTasksByStatus(tasks: TodoTask[]): TodoTask[] {
-  return DAILY_TASK_STATUS_ORDER.flatMap((status) => tasks.filter((task) => task.status === status));
+  return DAILY_TASK_STATUS_ORDER.flatMap((status) => [
+    ...tasks.filter((task) => task.status === status && task.is_must_do),
+    ...tasks.filter((task) => task.status === status && !task.is_must_do),
+  ]);
 }
 
 export function setWakeUpOption(task: TodoTask, option: WakeUpOption | null, completedAt: string): TodoTask {
@@ -29,18 +32,19 @@ export function getCarryOverTaskDrafts(sourceTasks: TodoTask[], targetTasks: Tod
       description: task.description,
       tag: task.tag,
       priority: task.priority,
+      is_must_do: false,
       status: STATUS_TODO,
     }));
 }
 
 export function canReorderDailyTasks(source: TodoTask | undefined, target: TodoTask | undefined): boolean {
-  return Boolean(source && target && source.id !== target.id && source.status === target.status);
+  return Boolean(source && target && source.id !== target.id && source.status === target.status && source.is_must_do === target.is_must_do);
 }
 
 export function moveDailyTaskWithinStatus(tasks: TodoTask[], taskId: string, delta: number): TodoTask[] {
   const source = tasks.find((task) => task.id === taskId);
   if (!source) return tasks;
-  const peers = tasks.filter((task) => task.status === source.status);
+  const peers = tasks.filter((task) => task.status === source.status && task.is_must_do === source.is_must_do);
   const sourcePosition = peers.findIndex((task) => task.id === taskId);
   const target = peers[sourcePosition + delta];
   if (!target) return tasks;
@@ -58,7 +62,7 @@ export function moveDailyTaskBeforeWithinStatus(tasks: TodoTask[], sourceId: str
   if (!canReorderDailyTasks(source, target)) return tasks;
 
   const positions = tasks
-    .map((task, index) => task.status === source!.status ? index : -1)
+    .map((task, index) => task.status === source!.status && task.is_must_do === source!.is_must_do ? index : -1)
     .filter((index) => index >= 0);
   const peers = positions.map((index) => tasks[index]);
   const sourcePosition = peers.findIndex((task) => task.id === sourceId);
