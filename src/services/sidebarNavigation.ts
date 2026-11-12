@@ -17,6 +17,7 @@ export type SidebarIconName =
   | "learnedContents"
   | "onlineExperiences"
   | "wardrobe"
+  | "pastMemories"
   | "reflection"
   | "divorcePlan";
 
@@ -85,6 +86,7 @@ export const SIDEBAR_GROUPS = [
       { view: "learnedContents", label: "个人已学习", icon: "learnedContents" },
       { view: "onlineExperiences", label: "网友经验", icon: "onlineExperiences" },
       { view: "wardrobe", label: "个人衣柜", icon: "wardrobe" },
+      { view: "pastMemories", label: "往日时光", icon: "pastMemories" },
     ],
   },
 ] as const satisfies readonly SidebarGroup[];

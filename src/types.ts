@@ -151,6 +151,16 @@ export type OnlineExperienceRecord = {
   archived_at?: string | null;
 };
 
+export type PastMemoryRecord = {
+  id: string;
+  title: string;
+  content: string;
+  life_stage: string;
+  pinned: boolean;
+  created_at: string;
+  archived_at?: string | null;
+};
+
 export type DailyReadingRecord = {
   id: string;
   title: string;
@@ -352,6 +362,7 @@ export type TodoData = {
   aiAnimeDramas: AiAnimeDramaRecord[];
   onlineExperiences: OnlineExperienceRecord[];
   wardrobeItems: WardrobeItemRecord[];
+  pastMemories: PastMemoryRecord[];
   default_applied: string[];
   auto_carry_applied: string[];
 };

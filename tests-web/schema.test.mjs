@@ -123,6 +123,16 @@ const validOnlineExperience = {
   archived_at: null,
 };
 
+const validPastMemory = {
+  id: "past-memory-1",
+  title: "第一次独自远行",
+  content: "大学期间第一次独自去外地旅行。",
+  life_stage: "大学",
+  pinned: false,
+  created_at: "2026-11-10T08:00:00.000Z",
+  archived_at: null,
+};
+
 const validDailyReading = {
   id: "daily-reading-1",
   title: "保持清醒",
@@ -327,6 +337,7 @@ function makeTodosPayload(overrides = {}) {
     aiAnimeDramas: [validAiAnimeDrama],
     onlineExperiences: [validOnlineExperience],
     wardrobeItems: [validWardrobeItem],
+    pastMemories: [validPastMemory],
     default_applied: ["2026-09-12"],
     auto_carry_applied: ["2026-09-12"],
     ...overrides,
@@ -367,6 +378,18 @@ test("validates online experience records", () => {
   assert.equal(isValidTodosPayload(makeTodosPayload({ onlineExperiences: [{ ...validOnlineExperience, url: false }] })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ onlineExperiences: [{ ...validOnlineExperience, pinned: "yes" }] })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ onlineExperiences: [{ ...validOnlineExperience, archived_at: false }] })), false);
+});
+
+test("validates past memory records", () => {
+  assert.equal(isValidTodosPayload(makeTodosPayload({ pastMemories: [validPastMemory] })), true);
+  const missing = makeTodosPayload();
+  delete missing.pastMemories;
+  assert.equal(isValidTodosPayload(missing), false);
+  for (const field of ["title", "content", "life_stage"]) {
+    assert.equal(isValidTodosPayload(makeTodosPayload({ pastMemories: [{ ...validPastMemory, [field]: " " }] })), false);
+  }
+  assert.equal(isValidTodosPayload(makeTodosPayload({ pastMemories: [{ ...validPastMemory, pinned: "yes" }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ pastMemories: [{ ...validPastMemory, archived_at: false }] })), false);
 });
 
 test("validates reward expense records", () => {

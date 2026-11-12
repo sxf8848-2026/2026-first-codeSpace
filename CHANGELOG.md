@@ -122,6 +122,40 @@
 
 ---
 
+## [56.0.0] - 2026-11-12
+
+### 新增往日时光页面
+
+- 在“个人管理”中新增“往日时光”，位于“个人衣柜”之后，用于按人生阶段记录过去发生的事情。
+- 记录支持标题、人生阶段、事情经过、阶段内置顶、编辑和归档；页面支持关键词搜索、阶段筛选及按阶段分组展示。
+- 预设人生阶段为童年、学生时代、大学、工作初期、工作阶段；自定义阶段从未归档记录汇总，并按首次使用顺序排在预设阶段之后。
+  - 数据版本升级至 `56`，新增 `pastMemories` 独立数据数组；旧数据自动补为空数组，后端同步校验必填字段。
+
+### 涉及文件
+
+- `src/App.tsx`
+- `src/components/AppSections.tsx`
+- `src/services/pastMemories.ts`
+- `src/services/storage.ts`
+- `src/services/sidebarNavigation.ts`
+- `src/types.ts`
+- `src/styles.css`
+- `server/`
+- `tests-web/`
+
+### 验证结果
+
+  - `npm run test`：通过（291 项）。
+  - `npm run build`：通过（保留现有产物体积提示）。
+  - `node --check server/index.mjs`、`node --check server/schema.mjs` 与 `git diff --check`：通过。
+
+### 注意事项
+
+- 后端 Schema 已更新；完成部署后需重启 `npm run dev`。
+- 本次不记录精确事件日期、人物、地点、照片或分类，也不提供归档恢复和手动阶段排序。
+
+---
+
 ## [50.0.0] - 2026-11-05
 
 ### 新增网友经验页面

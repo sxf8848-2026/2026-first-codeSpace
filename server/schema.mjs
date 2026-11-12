@@ -46,6 +46,7 @@ export function isValidTodosPayload(payload) {
   if (!Array.isArray(payload.aiAnimeDramas)) return false;
   if (!Array.isArray(payload.onlineExperiences)) return false;
   if (!Array.isArray(payload.wardrobeItems)) return false;
+  if (!Array.isArray(payload.pastMemories)) return false;
   if (!Array.isArray(payload.default_applied)) return false;
   if (!Array.isArray(payload.auto_carry_applied)) return false;
 
@@ -72,6 +73,7 @@ export function isValidTodosPayload(payload) {
   if (!payload.aiAnimeDramas.every(isValidAiAnimeDrama)) return false;
   if (!payload.onlineExperiences.every(isValidOnlineExperience)) return false;
   if (!payload.wardrobeItems.every(isValidWardrobeItem)) return false;
+  if (!payload.pastMemories.every(isValidPastMemory)) return false;
 
   const deliverySequences = new Set();
   if (!payload.deliveries.every((delivery) => {
@@ -265,6 +267,18 @@ function isValidOnlineExperience(record) {
   if (!isNonEmptyString(record.source)) return false;
   if (typeof record.url !== "string") return false;
   if (!isNonEmptyString(record.category)) return false;
+  if (typeof record.pinned !== "boolean") return false;
+  if (typeof record.created_at !== "string") return false;
+  if (typeof record.archived_at !== "string" && record.archived_at !== null && record.archived_at !== undefined) return false;
+  return true;
+}
+
+function isValidPastMemory(record) {
+  if (!isPlainObject(record)) return false;
+  if (!isNonEmptyString(record.id)) return false;
+  if (!isNonEmptyString(record.title)) return false;
+  if (!isNonEmptyString(record.content)) return false;
+  if (!isNonEmptyString(record.life_stage)) return false;
   if (typeof record.pinned !== "boolean") return false;
   if (typeof record.created_at !== "string") return false;
   if (typeof record.archived_at !== "string" && record.archived_at !== null && record.archived_at !== undefined) return false;

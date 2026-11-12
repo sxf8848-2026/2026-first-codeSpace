@@ -80,6 +80,7 @@ import {
   WeeklyTask,
   WorkExperienceRecord,
   OnlineExperienceRecord,
+  PastMemoryRecord,
   DailyReadingRecord,
   ArgumentReflectionRecord,
   DivorcePlanRecord,
@@ -135,6 +136,7 @@ import {
 } from "../services/aiLearnedContents";
 import type { AiAnimeDramaGenreFilter, AiAnimeDramaRatingFilter } from "../services/aiAnimeDramas";
 import type { OnlineExperienceFilter, OnlineExperienceStats } from "../services/onlineExperiences";
+import type { PastMemoryGroup, PastMemoryStageFilter } from "../services/pastMemories";
 
 export type { AppView } from "../services/sidebarNavigation";
 
@@ -157,6 +159,7 @@ const sidebarIcons: Record<SidebarIconName, typeof LayoutDashboard> = {
   learnedContents: BookOpen,
   onlineExperiences: MessagesSquare,
   wardrobe: Shirt,
+  pastMemories: History,
   reflection: MessagesSquare,
   divorcePlan: ClipboardList,
 };
@@ -444,6 +447,12 @@ export type OnlineExperienceDraft = {
   category: string;
 };
 
+export type PastMemoryDraft = {
+  title: string;
+  content: string;
+  life_stage: string;
+};
+
 export function OnlineExperiencePanel({
   records,
   categories,
@@ -588,6 +597,117 @@ export function OnlineExperiencePanel({
               </div>
             </article>
           )) : <div className="inspiration-empty">{query.trim() || hasFilter ? "没有匹配的网友经验" : "还没有网友经验"}</div>}
+        </div>
+      </section>
+    </>
+  );
+}
+
+export function PastMemoriesPanel({
+  groups,
+  stages,
+  draft,
+  query,
+  stageFilter,
+  editingRecordId,
+  editingDraft,
+  saveStatus,
+  onDraftChange,
+  onAdd,
+  onQueryChange,
+  onStageFilterChange,
+  onTogglePinned,
+  onStartEdit,
+  onEditDraftChange,
+  onSaveEdit,
+  onCancelEdit,
+  onArchive,
+}: {
+  groups: PastMemoryGroup[];
+  stages: string[];
+  draft: PastMemoryDraft;
+  query: string;
+  stageFilter: PastMemoryStageFilter;
+  editingRecordId: string | null;
+  editingDraft: PastMemoryDraft;
+  saveStatus: SaveStatus;
+  onDraftChange: (draft: PastMemoryDraft) => void;
+  onAdd: (event: FormEvent) => void;
+  onQueryChange: (query: string) => void;
+  onStageFilterChange: (filter: PastMemoryStageFilter) => void;
+  onTogglePinned: (recordId: string) => void;
+  onStartEdit: (record: PastMemoryRecord) => void;
+  onEditDraftChange: (draft: PastMemoryDraft) => void;
+  onSaveEdit: (recordId: string) => void;
+  onCancelEdit: () => void;
+  onArchive: (recordId: string) => void;
+}) {
+  const hasFilter = stageFilter !== "all";
+  return (
+    <>
+      <header className="topbar inspiration-topbar">
+        <div>
+          <div className="eyebrow"><History size={16} />个人管理</div>
+          <h1>往日时光</h1>
+          <p className="past-memory-subtitle">按人生阶段，记录那些值得回望的事情</p>
+        </div>
+        <div className={`storage-status ${saveStatus.state}`} role="status">{saveStatus.message}</div>
+      </header>
+
+      <section className="inspiration-panel past-memory-panel" aria-label="往日时光">
+        <form className="past-memory-composer" onSubmit={onAdd}>
+          <input value={draft.title} onChange={(event) => onDraftChange({ ...draft, title: event.target.value })} placeholder="往事标题，必填" required />
+          <input list="past-memory-stages" value={draft.life_stage} onChange={(event) => onDraftChange({ ...draft, life_stage: event.target.value })} placeholder="人生阶段，必填" required />
+          <textarea value={draft.content} onChange={(event) => onDraftChange({ ...draft, content: event.target.value })} placeholder="事情经过，必填" required />
+          <button className="primary-button" type="submit"><Plus size={18} />记录往事</button>
+        </form>
+        <datalist id="past-memory-stages">{stages.map((stage) => <option value={stage} key={stage} />)}</datalist>
+
+        <div className="inspiration-toolbar past-memory-toolbar">
+          <div className="search-box"><Search size={16} /><input value={query} onChange={(event) => onQueryChange(event.target.value)} placeholder="搜索标题、事情经过或人生阶段" /></div>
+          <select value={stageFilter} onChange={(event) => onStageFilterChange(event.target.value)}>
+            <option value="all">全部人生阶段</option>
+            {stages.map((stage) => <option value={stage} key={stage}>{stage}</option>)}
+          </select>
+          {hasFilter ? <button type="button" onClick={() => onStageFilterChange("all")}>清除筛选</button> : null}
+        </div>
+
+        <div className="past-memory-groups">
+          {groups.length ? groups.map((group) => (
+            <section className="past-memory-group" key={group.stage}>
+              <h2>{group.stage}</h2>
+              <div className="inspiration-list past-memory-list">
+                {group.records.map((record) => (
+                  <article className={`inspiration-item past-memory-item ${record.pinned ? "pinned" : ""}`} key={record.id}>
+                    {editingRecordId === record.id ? (
+                      <div className="inspiration-edit past-memory-edit">
+                        <input value={editingDraft.title} onChange={(event) => onEditDraftChange({ ...editingDraft, title: event.target.value })} placeholder="往事标题，必填" required autoFocus />
+                        <input list="past-memory-stages" value={editingDraft.life_stage} onChange={(event) => onEditDraftChange({ ...editingDraft, life_stage: event.target.value })} placeholder="人生阶段，必填" required />
+                        <textarea value={editingDraft.content} onChange={(event) => onEditDraftChange({ ...editingDraft, content: event.target.value })} placeholder="事情经过，必填" required />
+                      </div>
+                    ) : (
+                      <div className="inspiration-content past-memory-content">
+                        <div className="inspiration-title-line">{record.pinned && <Pin size={15} />}<strong title={record.title}>{record.title}</strong></div>
+                        <p>{record.content}</p>
+                        <small>记录于 {formatRecordStamp(record.created_at)}</small>
+                      </div>
+                    )}
+                    <div className="inspiration-actions">
+                      {editingRecordId === record.id ? (
+                        <><button onClick={() => onSaveEdit(record.id)}>保存</button><button onClick={onCancelEdit} title="取消编辑"><X size={16} /></button></>
+                      ) : (
+                        <>
+                          <button onClick={() => onTogglePinned(record.id)} title={record.pinned ? "取消置顶" : "在本阶段置顶"}>{record.pinned ? <PinOff size={16} /> : <Pin size={16} />}</button>
+                          <button onClick={() => onStartEdit(record)} title="编辑往事"><Pencil size={16} /></button>
+                          <button className="danger" onClick={() => onArchive(record.id)} title="归档往事"><Archive size={16} /></button>
+                        </>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )) : <div className="inspiration-empty">{query.trim() || hasFilter ? "没有匹配的往日记录" : "还没有往日记录"}</div>}
         </div>
       </section>
     </>

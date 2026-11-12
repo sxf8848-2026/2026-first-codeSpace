@@ -20,6 +20,8 @@ import {
   OnlineExperiencePanel,
   type OnlineExperienceDraft,
   WardrobePanel,
+  PastMemoriesPanel,
+  type PastMemoryDraft,
   LoadingScreen,
   MetaLearningPanel,
   MonthlyPanel,
@@ -58,6 +60,7 @@ import {
   createAiAnimeDrama,
   createOnlineExperience,
   createWardrobeItem,
+  createPastMemory,
   createInspiration,
   createMetaLearningAbility,
   createMonthlyTask,
@@ -141,6 +144,11 @@ import {
   getVisibleOnlineExperiences,
   type OnlineExperienceFilter,
 } from "./services/onlineExperiences";
+import {
+  getPastMemoryGroups,
+  getPastMemoryStages,
+  type PastMemoryStageFilter,
+} from "./services/pastMemories";
 import { getActiveWardrobeItems, getArchivedWardrobeItems, getWardrobeCategories, getWardrobeMonths, WardrobeCategoryFilter, WardrobeMonthFilter } from "./services/wardrobeItems";
 import {
   canReorderDailyTasks,
@@ -199,6 +207,7 @@ import {
   AiAnimeDramaRating,
   OnlineExperienceRecord,
   WardrobeItemRecord,
+  PastMemoryRecord,
   WakeUpOption,
 } from "./types";
 
@@ -336,6 +345,7 @@ type AiAnimeDramaDraft = {
 type WardrobeDraft = { name: string; category: string; purchased_on: string; price: string; source: string; note: string };
 
 const blankOnlineExperienceDraft: OnlineExperienceDraft = { title: "", content: "", scenario: "", source: "", url: "", category: "" };
+const blankPastMemoryDraft: PastMemoryDraft = { title: "", content: "", life_stage: "" };
 
 const blankSkincareDraft: SkincareDraft = { name: "", brand: "", category: "cleanser", description: "" };
 
@@ -501,6 +511,11 @@ export function App() {
   const [wardrobeMonthFilter, setWardrobeMonthFilter] = useState<WardrobeMonthFilter>("all");
   const [editingWardrobeItemId, setEditingWardrobeItemId] = useState<string | null>(null);
   const [wardrobeEditDraft, setWardrobeEditDraft] = useState<WardrobeDraft>(createBlankWardrobeDraft);
+  const [pastMemoryDraft, setPastMemoryDraft] = useState<PastMemoryDraft>(blankPastMemoryDraft);
+  const [pastMemoryQuery, setPastMemoryQuery] = useState("");
+  const [pastMemoryStageFilter, setPastMemoryStageFilter] = useState<PastMemoryStageFilter>("all");
+  const [editingPastMemoryId, setEditingPastMemoryId] = useState<string | null>(null);
+  const [pastMemoryEditDraft, setPastMemoryEditDraft] = useState<PastMemoryDraft>(blankPastMemoryDraft);
   const [videoInspirationDraft, setVideoInspirationDraft] = useState<VideoInspirationDraft>(blankVideoInspirationDraft);
   const [videoInspirationQuery, setVideoInspirationQuery] = useState("");
   const [videoInspirationChannelFilter, setVideoInspirationChannelFilter] = useState<VideoInspirationChannelFilter>("all");
@@ -674,6 +689,11 @@ export function App() {
   const visibleOnlineExperiences = useMemo(
     () => getVisibleOnlineExperiences(activeData.onlineExperiences, onlineExperienceQuery, onlineExperienceCategoryFilter, onlineExperienceSourceFilter),
     [activeData.onlineExperiences, onlineExperienceCategoryFilter, onlineExperienceQuery, onlineExperienceSourceFilter],
+  );
+  const pastMemoryStages = useMemo(() => getPastMemoryStages(activeData.pastMemories), [activeData.pastMemories]);
+  const pastMemoryGroups = useMemo(
+    () => getPastMemoryGroups(activeData.pastMemories, pastMemoryQuery, pastMemoryStageFilter),
+    [activeData.pastMemories, pastMemoryQuery, pastMemoryStageFilter],
   );
   const visibleWardrobeItems = useMemo(
     () => getActiveWardrobeItems(activeData.wardrobeItems, wardrobeQuery, wardrobeCategoryFilter, wardrobeMonthFilter),
@@ -1036,6 +1056,9 @@ export function App() {
     updateData((value) => ({ ...value, wardrobeItems }));
   }
 
+  function replacePastMemories(pastMemories: PastMemoryRecord[]) {
+    updateData((value) => ({ ...value, pastMemories }));
+  }
 
   function replaceVideoInspirations(videoInspirations: VideoInspirationRecord[]) {
     updateData((value) => ({ ...value, videoInspirations }));
@@ -1796,6 +1819,53 @@ export function App() {
     if (editingOnlineExperienceId === recordId) {
       setEditingOnlineExperienceId(null);
       setOnlineExperienceEditDraft(blankOnlineExperienceDraft);
+    }
+  }
+
+  function addPastMemory(event: FormEvent) {
+    event.preventDefault();
+    const title = pastMemoryDraft.title.trim();
+    const content = pastMemoryDraft.content.trim();
+    const lifeStage = pastMemoryDraft.life_stage.trim();
+    if (!title || !content || !lifeStage) return;
+    replacePastMemories([
+      createPastMemory(title, content, lifeStage),
+      ...activeData.pastMemories,
+    ]);
+    setPastMemoryDraft(blankPastMemoryDraft);
+  }
+
+  function startPastMemoryEdit(record: PastMemoryRecord) {
+    setEditingPastMemoryId(record.id);
+    setPastMemoryEditDraft({ title: record.title, content: record.content, life_stage: record.life_stage });
+  }
+
+  function savePastMemoryEdit(recordId: string) {
+    const title = pastMemoryEditDraft.title.trim();
+    const content = pastMemoryEditDraft.content.trim();
+    const lifeStage = pastMemoryEditDraft.life_stage.trim();
+    if (!title || !content || !lifeStage) return;
+    replacePastMemories(activeData.pastMemories.map((record) => record.id === recordId ? {
+      ...record,
+      title,
+      content,
+      life_stage: lifeStage,
+    } : record));
+    setEditingPastMemoryId(null);
+    setPastMemoryEditDraft(blankPastMemoryDraft);
+  }
+
+  function togglePastMemoryPinned(recordId: string) {
+    replacePastMemories(activeData.pastMemories.map((record) => record.id === recordId ? { ...record, pinned: !record.pinned } : record));
+  }
+
+  function archivePastMemory(recordId: string) {
+    const record = activeData.pastMemories.find((item) => item.id === recordId);
+    if (!record || !window.confirm(`确定归档往事“${record.title}”吗？归档后列表不再显示，但数据会保留。`)) return;
+    replacePastMemories(activeData.pastMemories.map((item) => item.id === recordId ? { ...item, archived_at: nowStamp() } : item));
+    if (editingPastMemoryId === recordId) {
+      setEditingPastMemoryId(null);
+      setPastMemoryEditDraft(blankPastMemoryDraft);
     }
   }
 
@@ -3286,6 +3356,27 @@ export function App() {
             onArchive={archiveWardrobeItem}
             onRestore={restoreWardrobeItem}
           />
+        ) : activeView === "pastMemories" ? (
+          <PastMemoriesPanel
+            groups={pastMemoryGroups}
+            stages={pastMemoryStages}
+            draft={pastMemoryDraft}
+            query={pastMemoryQuery}
+            stageFilter={pastMemoryStageFilter}
+            editingRecordId={editingPastMemoryId}
+            editingDraft={pastMemoryEditDraft}
+            saveStatus={projectSaveStatus}
+            onDraftChange={setPastMemoryDraft}
+            onAdd={addPastMemory}
+            onQueryChange={setPastMemoryQuery}
+            onStageFilterChange={setPastMemoryStageFilter}
+            onTogglePinned={togglePastMemoryPinned}
+            onStartEdit={startPastMemoryEdit}
+            onEditDraftChange={setPastMemoryEditDraft}
+            onSaveEdit={savePastMemoryEdit}
+            onCancelEdit={() => { setEditingPastMemoryId(null); setPastMemoryEditDraft(blankPastMemoryDraft); }}
+            onArchive={archivePastMemory}
+          />
         ) : (
           <DeliveryPanel
             tasks={deliveryTasks}
@@ -3397,6 +3488,7 @@ const emptyData: TodoData = {
   aiAnimeDramas: [],
   onlineExperiences: [],
   wardrobeItems: [],
+  pastMemories: [],
   default_applied: [],
   auto_carry_applied: [],
 };

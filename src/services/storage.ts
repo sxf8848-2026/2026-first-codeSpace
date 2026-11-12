@@ -19,6 +19,7 @@ import { normalizeAiLearnedContents } from "./aiLearnedContents";
 import { normalizeAiAnimeDramas } from "./aiAnimeDramas";
 import { normalizeOnlineExperiences } from "./onlineExperiences";
 import { normalizeWardrobeItems } from "./wardrobeItems";
+import { normalizePastMemories } from "./pastMemories";
 import { normalizeDeliveryPlatforms } from "./deliveryPlatforms";
 import { migrateLegacyWeeklyDeliveries, normalizeDeliverySequence, normalizeDeliveryStatus } from "./deliveries";
 import { getDefaultTaskType, normalizeWakeUpState, shouldMigrateWakeUpTask } from "./wakeUpTasks.ts";
@@ -46,6 +47,7 @@ import {
   AiLearningRecord,
   OnlineExperienceRecord,
   WardrobeItemRecord,
+  PastMemoryRecord,
   Habit,
   InspirationRecord,
   MetaLearningAbility,
@@ -109,6 +111,7 @@ const initialData: TodoData = {
   aiAnimeDramas: [],
   onlineExperiences: [],
   wardrobeItems: [],
+  pastMemories: [],
   default_applied: [],
   auto_carry_applied: [],
 };
@@ -392,6 +395,18 @@ export function createOnlineExperience(
     source: source.trim(),
     url: url.trim(),
     category: category.trim(),
+    pinned: false,
+    created_at: nowStamp(),
+    archived_at: null,
+  };
+}
+
+export function createPastMemory(title: string, content: string, lifeStage: string): PastMemoryRecord {
+  return {
+    id: crypto.randomUUID(),
+    title: title.trim(),
+    content: content.trim(),
+    life_stage: lifeStage.trim(),
     pinned: false,
     created_at: nowStamp(),
     archived_at: null,
@@ -776,6 +791,11 @@ export function normalizeData(raw: unknown): TodoData {
     nowStamp,
     () => dateKey(new Date()),
   );
+  const pastMemories: TodoData["pastMemories"] = normalizePastMemories(
+    value.pastMemories,
+    () => crypto.randomUUID(),
+    nowStamp,
+  );
   const rawTodos =
     value.todos && typeof value.todos === "object"
       ? (value.todos as Record<string, unknown>)
@@ -884,6 +904,7 @@ export function normalizeData(raw: unknown): TodoData {
     aiAnimeDramas,
     onlineExperiences,
     wardrobeItems,
+    pastMemories,
     default_applied: Array.isArray(value.default_applied)
       ? value.default_applied.filter((day): day is string => typeof day === "string")
       : [],
@@ -921,7 +942,8 @@ function hasTasks(data: TodoData): boolean {
     data.aiLearnedContents.length > 0 ||
     data.aiAnimeDramas.length > 0 ||
     data.onlineExperiences.length > 0 ||
-    data.wardrobeItems.length > 0
+    data.wardrobeItems.length > 0 ||
+    data.pastMemories.length > 0
   );
 }
 
