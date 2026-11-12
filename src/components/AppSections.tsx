@@ -1780,7 +1780,7 @@ export function SkincarePanel({
 }
 
 type RewardTierDraft = { name: string; amount: string };
-type RewardRuleDraft = { name: string; mode: "fixed" | "tiered"; period: RewardRulePeriod; amount: string; tiers: RewardTierDraft[]; description: string };
+type RewardRuleDraft = { sequence: string; name: string; mode: "fixed" | "tiered"; period: RewardRulePeriod; amount: string; tiers: RewardTierDraft[]; description: string };
 type RewardExpenseDraft = { purpose: string; amount: string; consumed_on: string; note: string };
 
 function createBlankRewardExpenseDraft(day: string): RewardExpenseDraft {
@@ -1810,6 +1810,7 @@ function RewardRuleFields({
           ? <span className="reward-period-badge">每周阶梯奖励</span>
           : <Segmented value={draft.mode} options={[["fixed", "固定奖励"], ["tiered", "阶梯奖励"]]} onChange={(mode) => onChange({ ...draft, mode: mode as RewardRuleDraft["mode"], period: mode === "fixed" ? "daily" : draft.period })} />}
       </div>
+      <input type="number" min="1" step="1" value={draft.sequence} onChange={(event) => onChange({ ...draft, sequence: event.target.value })} placeholder="序号，必填" required />
       <input value={draft.name} onChange={(event) => onChange({ ...draft, name: event.target.value })} placeholder="规则名称，必填" required autoFocus={autoFocus} />
       {draft.mode === "fixed" ? (
         <input type="number" min="0.01" step="0.01" value={draft.amount} onChange={(event) => onChange({ ...draft, amount: event.target.value })} placeholder="奖励金额（元），必填" required />
@@ -2000,6 +2001,7 @@ export function RewardPanel({
         </div>
         <div className="reward-rule-list">
           {rules.length ? rules.map((rule) => {
+            const canDragRule = dragEnabled && rule.sequence === null;
             const currentClaim = currentClaims.get(rule.id);
             const rewardPeriod = getEffectiveRewardPeriod(rule);
             const isWeekly = rewardPeriod === "weekly";
@@ -2029,16 +2031,16 @@ export function RewardPanel({
             const statusTone = !rule.active ? "inactive" : modeChangedToday ? "pending" : currentClaim ? "claimed" : "ready";
             return (
               <article
-                className={`reward-rule-item ${rule.active ? "" : "inactive"} ${editingRuleId === rule.id ? "editing" : ""} ${dragEnabled ? "can-drag" : ""} ${draggingRuleId === rule.id ? "dragging" : ""} ${dragOverRuleId === rule.id ? "drag-over" : ""}`}
+                className={`reward-rule-item ${rule.active ? "" : "inactive"} ${editingRuleId === rule.id ? "editing" : ""} ${canDragRule ? "can-drag" : ""} ${draggingRuleId === rule.id ? "dragging" : ""} ${dragOverRuleId === rule.id ? "drag-over" : ""}`}
                 key={rule.id}
                 onDragOver={(event) => {
-                  if (!dragEnabled || !draggingRuleId || draggingRuleId === rule.id) return;
+                  if (!canDragRule || !draggingRuleId || draggingRuleId === rule.id) return;
                   event.preventDefault();
                   event.dataTransfer.dropEffect = "move";
                   setDragOverRuleId(rule.id);
                 }}
                 onDrop={(event) => {
-                  if (!dragEnabled || !draggingRuleId || draggingRuleId === rule.id) return;
+                  if (!canDragRule || !draggingRuleId || draggingRuleId === rule.id) return;
                   event.preventDefault();
                   onReorderRule(draggingRuleId, rule.id);
                   setDraggingRuleId(null);
@@ -2059,7 +2061,7 @@ export function RewardPanel({
                   <div className="personal-content">
                     <header className="reward-card-header">
                       <div className="reward-card-title-group">
-                        {dragEnabled ? (
+                        {canDragRule ? (
                           <button
                             type="button"
                             className="reward-drag-handle"
@@ -2082,7 +2084,7 @@ export function RewardPanel({
                           </button>
                         ) : null}
                         <div className="reward-card-title">
-                          <strong>{rule.name}</strong>
+                          <strong><span className={`reward-rule-sequence ${rule.sequence === null ? "unassigned" : ""}`}>{rule.sequence === null ? "未编号" : `#${rule.sequence}`}</span>{rule.name}</strong>
                           <div className="reward-card-tags">
                             <span>{rule.mode === "fixed" ? "固定奖励" : "阶梯奖励"}</span>
                             <span>{rule.period === null ? "周期待确认" : isWeekly ? "每周" : "每日"}</span>

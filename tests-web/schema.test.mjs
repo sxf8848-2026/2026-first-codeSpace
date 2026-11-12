@@ -203,6 +203,7 @@ const validSkincareProduct = {
 
 const validRewardRule = {
   id: "reward-rule-1",
+  sequence: 1,
   name: "早起早睡",
   mode: "fixed",
   period: "daily",
@@ -218,6 +219,7 @@ const validRewardRule = {
 const validTieredRewardRule = {
   ...validRewardRule,
   id: "reward-rule-2",
+  sequence: 2,
   name: "每日读书",
   mode: "tiered",
   period: "daily",
@@ -1176,7 +1178,7 @@ test("rejects invalid study growth fields", () => {
 test("accepts valid personal management records", () => {
   assert.equal(isValidTodosPayload(makeTodosPayload({
     skincareProducts: [validSkincareProduct],
-    rewardRules: [validRewardRule, validTieredRewardRule, { ...validTieredRewardRule, id: "reward-rule-weekly", period: "weekly" }, { ...validTieredRewardRule, id: "reward-rule-legacy", period: null }],
+    rewardRules: [validRewardRule, validTieredRewardRule, { ...validTieredRewardRule, id: "reward-rule-weekly", sequence: 3, period: "weekly" }, { ...validTieredRewardRule, id: "reward-rule-legacy", sequence: null, period: null }],
     rewardClaims: [validRewardClaim, { ...validRewardClaim, id: "reward-claim-weekly", rule_id: "reward-rule-weekly", tier_name: "读书20分钟", period: "weekly", reward_date: "2026-10-26" }],
   })), true);
 });
@@ -1213,6 +1215,10 @@ test("rejects invalid reward rules and claims", () => {
   assert.equal(isValidTodosPayload(makeTodosPayload({ rewardRules: [{ ...validRewardRule, sort_order: undefined }] })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ rewardRules: [{ ...validRewardRule, sort_order: 0 }] })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ rewardRules: [{ ...validRewardRule, sort_order: 1.5 }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ rewardRules: [{ ...validRewardRule, sequence: 0 }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ rewardRules: [{ ...validRewardRule, sequence: 1.5 }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ rewardRules: [{ ...validRewardRule, sequence: "1" }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ rewardRules: [{ ...validRewardRule, sequence: 1 }, { ...validTieredRewardRule, sequence: 1 }] })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ rewardClaims: [{ ...validRewardClaim, rule_name: " " }] })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ rewardClaims: [{ ...validRewardClaim, tier_name: " " }] })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ rewardClaims: [{ ...validRewardClaim, period: undefined }] })), false);

@@ -244,6 +244,7 @@ export type RewardTier = {
 
 export type RewardRuleRecord = {
   id: string;
+  sequence: number | null;
   name: string;
   mode: RewardRuleMode;
   period: RewardRulePeriod | null;

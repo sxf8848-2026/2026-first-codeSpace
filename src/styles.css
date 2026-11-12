@@ -3129,6 +3129,17 @@ h1 {
   gap: 0;
 }
 
+.reward-rule-sequence {
+  display: inline-flex;
+  margin-right: 8px;
+  color: var(--brand-strong);
+  font-size: 13px;
+}
+
+.reward-rule-sequence.unassigned {
+  color: var(--faint);
+}
+
 .reward-card-header {
   display: flex;
   align-items: flex-start;

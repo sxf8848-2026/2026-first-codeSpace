@@ -515,6 +515,7 @@ export function createSkincareProduct(
 }
 
 export function createRewardRule(
+  sequence: number,
   name: string,
   mode: RewardRuleMode,
   period: RewardRulePeriod,
@@ -525,6 +526,7 @@ export function createRewardRule(
   const stamp = nowStamp();
   return {
     id: crypto.randomUUID(),
+    sequence,
     name: name.trim(),
     mode,
     period: mode === "fixed" ? "daily" : period,

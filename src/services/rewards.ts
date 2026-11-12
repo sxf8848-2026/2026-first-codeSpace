@@ -10,6 +10,7 @@ export type SortableRewardTier = {
 
 export type SortableRewardRule = {
   id: string;
+  sequence: number | null;
   name: string;
   mode: "fixed" | "tiered";
   period: RewardRulePeriod | null;
@@ -68,6 +69,7 @@ export function normalizeRewardRules(
         : record.period === "daily" || record.period === "weekly" ? record.period : null;
       return {
         id: typeof record.id === "string" ? record.id : createId(),
+        sequence: isRewardSequence(record.sequence) ? record.sequence : null,
         name: typeof record.name === "string" ? record.name.trim() : "",
         mode,
         period,
@@ -92,7 +94,7 @@ export function normalizeRewardRuleOrder<T extends SortableRewardRule>(rules: T[
   const positions = new Map<string, number>();
   for (const active of [true, false]) {
     rules
-      .filter((rule) => rule.active === active)
+      .filter((rule) => rule.active === active && rule.sequence === null)
       .slice()
       .sort((first, second) => (
         rewardRuleOrder(first) - rewardRuleOrder(second)
@@ -101,11 +103,12 @@ export function normalizeRewardRuleOrder<T extends SortableRewardRule>(rules: T[
       ))
       .forEach((rule, index) => positions.set(rule.id, index + 1));
   }
-  return rules.map((rule) => ({ ...rule, sort_order: positions.get(rule.id) ?? 1 }));
+  return rules.map((rule) => ({ ...rule, sort_order: rule.sequence === null ? positions.get(rule.id) ?? 1 : isSortOrder(rule.sort_order) ? rule.sort_order : 1 }));
 }
 
 export function prependRewardRule<T extends SortableRewardRule>(rules: T[], rule: T): T[] {
   const normalized = normalizeRewardRuleOrder(rules);
+  if (rule.sequence !== null) return [...normalized, rule];
   return [
     { ...rule, active: true, sort_order: 1 },
     ...normalized.map((item) => item.active ? { ...item, sort_order: item.sort_order + 1 } : item),
@@ -116,10 +119,10 @@ export function reorderRewardRules<T extends SortableRewardRule>(rules: T[], sou
   const normalized = normalizeRewardRuleOrder(rules);
   const source = normalized.find((rule) => rule.id === sourceId);
   const target = normalized.find((rule) => rule.id === targetId);
-  if (!source || !target || source.id === target.id || source.active !== target.active) return normalized;
+  if (!source || !target || source.id === target.id || source.active !== target.active || source.sequence !== null || target.sequence !== null) return normalized;
 
   const group = normalized
-    .filter((rule) => rule.active === source.active)
+    .filter((rule) => rule.active === source.active && rule.sequence === null)
     .sort((first, second) => first.sort_order - second.sort_order);
   const sourceIndex = group.findIndex((rule) => rule.id === sourceId);
   const targetIndex = group.findIndex((rule) => rule.id === targetId);
@@ -134,10 +137,11 @@ export function toggleRewardRuleStatus<T extends SortableRewardRule>(rules: T[],
   const current = normalized.find((rule) => rule.id === ruleId);
   if (!current) return normalized;
   const nextActive = !current.active;
-  const targetOrder = normalized.filter((rule) => rule.active === nextActive).length + 1;
+  if (current.sequence !== null) return normalized.map((rule) => rule.id === ruleId ? { ...rule, active: nextActive } : rule);
+  const targetOrder = normalized.filter((rule) => rule.active === nextActive && rule.sequence === null).length + 1;
   return normalized.map((rule) => {
     if (rule.id === ruleId) return { ...rule, active: nextActive, sort_order: targetOrder };
-    if (rule.active === current.active && rule.sort_order > current.sort_order) return { ...rule, sort_order: rule.sort_order - 1 };
+    if (rule.active === current.active && rule.sequence === null && rule.sort_order > current.sort_order) return { ...rule, sort_order: rule.sort_order - 1 };
     return rule;
   });
 }
@@ -233,8 +237,8 @@ export function getVisibleRewardRules<T extends SortableRewardRule>(
     .filter((rule) => !normalizedQuery || `${rule.name} ${rule.description}`.toLowerCase().includes(normalizedQuery))
     .slice()
     .sort((first, second) => (
-      Number(second.active) - Number(first.active)
-      || rewardRuleOrder(first) - rewardRuleOrder(second)
+      rewardRuleSequenceOrder(first) - rewardRuleSequenceOrder(second)
+      || (first.sequence === null && second.sequence === null ? Number(second.active) - Number(first.active) || rewardRuleOrder(first) - rewardRuleOrder(second) : 0)
       || timestamp(second.created_at) - timestamp(first.created_at)
     ));
 }
@@ -396,6 +400,14 @@ function isSortOrder(value: unknown): value is number {
 
 function rewardRuleOrder(rule: SortableRewardRule): number {
   return isSortOrder(rule.sort_order) ? rule.sort_order : Number.MAX_SAFE_INTEGER;
+}
+
+function rewardRuleSequenceOrder(rule: SortableRewardRule): number {
+  return rule.sequence === null ? Number.MAX_SAFE_INTEGER : rule.sequence;
+}
+
+function isRewardSequence(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 }
 
 function isLocalDateTime(value: unknown): value is string {

@@ -75,6 +75,14 @@ export function isValidTodosPayload(payload) {
   if (!payload.wardrobeItems.every(isValidWardrobeItem)) return false;
   if (!payload.pastMemories.every(isValidPastMemory)) return false;
 
+  const rewardSequences = new Set();
+  if (!payload.rewardRules.every((rule) => {
+    if (rule.sequence === null) return true;
+    if (rewardSequences.has(rule.sequence)) return false;
+    rewardSequences.add(rule.sequence);
+    return true;
+  })) return false;
+
   const deliverySequences = new Set();
   if (!payload.deliveries.every((delivery) => {
     if (!isValidDelivery(delivery)) return false;
@@ -370,6 +378,7 @@ function isValidSkincareProduct(record) {
 function isValidRewardRule(record) {
   if (!isPlainObject(record)) return false;
   if (!isNonEmptyString(record.id)) return false;
+  if (record.sequence !== null && (!Number.isSafeInteger(record.sequence) || record.sequence <= 0)) return false;
   if (!isNonEmptyString(record.name)) return false;
   if (!allowedRewardRuleModes.has(record.mode)) return false;
   if (!Array.isArray(record.tiers)) return false;

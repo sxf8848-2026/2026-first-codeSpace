@@ -28,8 +28,8 @@ import {
 } from "../src/services/rewards.ts";
 
 const rules = [
-  { id: "rule-1", name: "早起早睡", mode: "fixed", period: "daily", amount_cents: 200, tiers: [], description: "当天按计划作息", active: true, sort_order: 1, created_at: "2026-10-25T08:00:00.000Z", updated_at: "2026-10-25T08:00:00.000Z" },
-  { id: "rule-2", name: "完成学习计划", mode: "fixed", period: "daily", amount_cents: 500, tiers: [], description: "完成今日学习", active: false, sort_order: 1, created_at: "2026-10-26T08:00:00.000Z", updated_at: "2026-10-26T08:00:00.000Z" },
+  { id: "rule-1", sequence: 1, name: "早起早睡", mode: "fixed", period: "daily", amount_cents: 200, tiers: [], description: "当天按计划作息", active: true, sort_order: 1, created_at: "2026-10-25T08:00:00.000Z", updated_at: "2026-10-25T08:00:00.000Z" },
+  { id: "rule-2", sequence: 2, name: "完成学习计划", mode: "fixed", period: "daily", amount_cents: 500, tiers: [], description: "完成今日学习", active: false, sort_order: 1, created_at: "2026-10-26T08:00:00.000Z", updated_at: "2026-10-26T08:00:00.000Z" },
 ];
 
 const tieredRule = {
@@ -45,6 +45,7 @@ const tieredRule = {
   ],
   description: "按当天阅读时长领取",
   active: true,
+  sequence: 3,
   sort_order: 2,
   created_at: "2026-10-27T08:00:00.000Z",
   updated_at: "2026-10-27T08:00:00.000Z",
@@ -59,9 +60,9 @@ const claims = [
 const weeklyTieredRule = { ...tieredRule, id: "rule-weekly", name: "每周跑步", period: "weekly" };
 
 test("normalizes reward rules and claims", () => {
-  const legacyRule = { ...rules[0], mode: undefined, period: undefined, tiers: undefined, sort_order: undefined, updated_at: undefined };
-  assert.deepEqual(normalizeRewardRules([legacyRule])[0], { ...rules[0], updated_at: rules[0].created_at });
-  assert.deepEqual(normalizeRewardRules([tieredRule]), [{ ...tieredRule, sort_order: 1 }]);
+  const legacyRule = { ...rules[0], sequence: undefined, mode: undefined, period: undefined, tiers: undefined, sort_order: undefined, updated_at: undefined };
+  assert.deepEqual(normalizeRewardRules([legacyRule])[0], { ...rules[0], sequence: null, updated_at: rules[0].created_at });
+  assert.deepEqual(normalizeRewardRules([tieredRule]), [tieredRule]);
   assert.equal(normalizeRewardRules([{ ...tieredRule, period: undefined }])[0].period, null);
   assert.deepEqual(normalizeRewardRules([{ ...tieredRule, tiers: [tieredRule.tiers[1], tieredRule.tiers[0]] }]), []);
   assert.deepEqual(normalizeRewardRules([{ ...rules[0], amount_cents: 0 }]), []);
@@ -78,12 +79,23 @@ test("filters reward rules by status and keyword", () => {
   assert.deepEqual(getVisibleRewardRules(rules, "", "inactive").map((rule) => rule.id), ["rule-2"]);
 });
 
+test("sorts numbered rules globally before unnumbered rules", () => {
+  const records = [
+    { ...rules[0], id: "numbered-8", sequence: 8 },
+    { ...rules[1], id: "numbered-2", sequence: 2 },
+    { ...rules[0], id: "unassigned-active", sequence: null, sort_order: 1 },
+    { ...rules[1], id: "unassigned-inactive", sequence: null, sort_order: 1 },
+  ];
+  assert.deepEqual(getVisibleRewardRules(records, "", "all").map((rule) => rule.id), ["numbered-2", "numbered-8", "unassigned-active", "unassigned-inactive"]);
+  assert.deepEqual(getVisibleRewardRules(records, "", "active").map((rule) => rule.id), ["numbered-8", "unassigned-active"]);
+});
+
 test("normalizes active and inactive reward rule order independently", () => {
   const oldRules = [
-    { ...rules[0], id: "active-old", sort_order: undefined, created_at: "2026-10-20T08:00:00.000Z" },
-    { ...rules[0], id: "active-new", sort_order: undefined, created_at: "2026-10-28T08:00:00.000Z" },
-    { ...rules[1], id: "inactive-old", sort_order: undefined, created_at: "2026-10-21T08:00:00.000Z" },
-    { ...rules[1], id: "inactive-new", sort_order: undefined, created_at: "2026-10-29T08:00:00.000Z" },
+    { ...rules[0], id: "active-old", sequence: null, sort_order: undefined, created_at: "2026-10-20T08:00:00.000Z" },
+    { ...rules[0], id: "active-new", sequence: null, sort_order: undefined, created_at: "2026-10-28T08:00:00.000Z" },
+    { ...rules[1], id: "inactive-old", sequence: null, sort_order: undefined, created_at: "2026-10-21T08:00:00.000Z" },
+    { ...rules[1], id: "inactive-new", sequence: null, sort_order: undefined, created_at: "2026-10-29T08:00:00.000Z" },
   ];
   const normalized = normalizeRewardRuleOrder(oldRules);
   const positions = Object.fromEntries(normalized.map((rule) => [rule.id, rule.sort_order]));
@@ -92,11 +104,11 @@ test("normalizes active and inactive reward rule order independently", () => {
 
 test("reorders reward rules only inside the same status group without mutating input", () => {
   const source = [
-    { ...rules[0], id: "active-1", sort_order: 1 },
-    { ...rules[0], id: "active-2", sort_order: 2 },
-    { ...rules[0], id: "active-3", sort_order: 3 },
-    { ...rules[1], id: "inactive-1", sort_order: 1 },
-    { ...rules[1], id: "inactive-2", sort_order: 2 },
+    { ...rules[0], id: "active-1", sequence: null, sort_order: 1 },
+    { ...rules[0], id: "active-2", sequence: null, sort_order: 2 },
+    { ...rules[0], id: "active-3", sequence: null, sort_order: 3 },
+    { ...rules[1], id: "inactive-1", sequence: null, sort_order: 1 },
+    { ...rules[1], id: "inactive-2", sequence: null, sort_order: 2 },
   ];
   const original = structuredClone(source);
   const movedToEnd = reorderRewardRules(source, "active-1", "active-3");
@@ -105,16 +117,27 @@ test("reorders reward rules only inside the same status group without mutating i
   assert.deepEqual(getVisibleRewardRules(movedToFront, "", "active").map((rule) => rule.id), ["active-1", "active-2", "active-3"]);
   assert.deepEqual(getVisibleRewardRules(movedToFront, "", "inactive").map((rule) => rule.id), ["inactive-1", "inactive-2"]);
   assert.deepEqual(reorderRewardRules(source, "active-1", "inactive-1"), source);
+  assert.deepEqual(reorderRewardRules([{ ...rules[0], id: "numbered-1" }, { ...rules[0], id: "numbered-2", sequence: 2 }], "numbered-1", "numbered-2").map((rule) => rule.id), ["numbered-1", "numbered-2"]);
   assert.deepEqual(source, original);
 });
 
-test("places new rules first and moved-status rules at the target group end", () => {
-  const newRule = { ...rules[0], id: "active-new", sort_order: 1 };
+test("keeps unnumbered rules behind numbered rules and moves them between status groups", () => {
+  const newRule = { ...rules[0], id: "active-new", sequence: null, sort_order: 1 };
   const prepended = prependRewardRule(rules, newRule);
-  assert.deepEqual(getVisibleRewardRules(prepended, "", "active").map((rule) => rule.id), ["active-new", "rule-1"]);
+  assert.deepEqual(getVisibleRewardRules(prepended, "", "active").map((rule) => rule.id), ["rule-1", "active-new"]);
   const disabled = toggleRewardRuleStatus(prepended, "active-new");
   assert.deepEqual(getVisibleRewardRules(disabled, "", "active").map((rule) => rule.id), ["rule-1"]);
   assert.deepEqual(getVisibleRewardRules(disabled, "", "inactive").map((rule) => rule.id), ["rule-2", "active-new"]);
+});
+
+test("does not change unnumbered ordering when a numbered rule changes status", () => {
+  const source = [
+    { ...rules[0], id: "numbered", sequence: 1, sort_order: 9 },
+    { ...rules[0], id: "unassigned-first", sequence: null, sort_order: 1 },
+    { ...rules[0], id: "unassigned-second", sequence: null, sort_order: 2 },
+  ];
+  const toggled = toggleRewardRuleStatus(source, "numbered");
+  assert.deepEqual(toggled.filter((rule) => rule.sequence === null).map((rule) => [rule.id, rule.sort_order]), [["unassigned-first", 1], ["unassigned-second", 2]]);
 });
 
 test("enables reward rule dragging only for an unfiltered status group outside edit mode", () => {
@@ -368,6 +391,9 @@ test("uses a desktop-only reward rule drag handle with clear feedback", () => {
   const component = readFileSync(new URL("../src/components/AppSections.tsx", import.meta.url), "utf8");
   const styles = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
   assert.match(component, /canReorderRewardRules\(ruleQuery, ruleStatusFilter, editingRuleId\)/);
+  assert.match(component, /const canDragRule = dragEnabled && rule\.sequence === null;/);
+  assert.match(component, /placeholder="序号，必填"/);
+  assert.match(component, /rule\.sequence === null \? "未编号" : `#\$\{rule\.sequence\}`/);
   assert.match(component, /className="reward-drag-handle"[\s\S]*?draggable[\s\S]*?onDragStart=/);
   assert.match(component, /onDrop=\{\(event\) => \{[\s\S]*?onReorderRule\(draggingRuleId, rule\.id\)/);
   assert.match(styles, /\.reward-drag-handle\s*\{[^}]*display:\s*none;/s);

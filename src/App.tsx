@@ -328,7 +328,7 @@ const blankStudyGrowthEditDraft: StudyGrowthEditDraft = { ...blankStudyGrowthDra
 
 type SkincareDraft = { name: string; brand: string; category: SkincareCategory; description: string };
 type RewardTierDraft = { name: string; amount: string };
-type RewardRuleDraft = { name: string; mode: RewardRuleMode; period: RewardRulePeriod; amount: string; tiers: RewardTierDraft[]; description: string };
+type RewardRuleDraft = { sequence: string; name: string; mode: RewardRuleMode; period: RewardRulePeriod; amount: string; tiers: RewardTierDraft[]; description: string };
 type RewardExpenseDraft = { purpose: string; amount: string; consumed_on: string; note: string };
 type LearnedContentDraft = { type: LearnedContentType; title: string; completed_on: string; source: string; url: string; takeaway: string };
 type AiLearningDraft = LearnedContentDraft & { direction: AiLearningDirection };
@@ -350,7 +350,7 @@ const blankPastMemoryDraft: PastMemoryDraft = { title: "", content: "", life_sta
 const blankSkincareDraft: SkincareDraft = { name: "", brand: "", category: "cleanser", description: "" };
 
 function createBlankRewardRuleDraft(): RewardRuleDraft {
-  return { name: "", mode: "fixed", period: "daily", amount: "", tiers: [{ name: "", amount: "" }, { name: "", amount: "" }], description: "" };
+  return { sequence: "", name: "", mode: "fixed", period: "daily", amount: "", tiers: [{ name: "", amount: "" }, { name: "", amount: "" }], description: "" };
 }
 
 function createBlankRewardExpenseDraft(day = dateKey(new Date())): RewardExpenseDraft {
@@ -1550,14 +1550,23 @@ export function App() {
   function addRewardRule(event: FormEvent) {
     event.preventDefault();
     const name = rewardRuleDraft.name.trim();
+    const sequence = parseRewardRuleSequence(rewardRuleDraft.sequence);
     const values = parseRewardRuleValues(rewardRuleDraft);
+    if (sequence === null) {
+      window.alert("请填写唯一正整数序号。");
+      return;
+    }
+    if (activeData.rewardRules.some((rule) => rule.sequence === sequence)) {
+      window.alert(`序号 #${sequence} 已被其他奖励规则占用。`);
+      return;
+    }
     if (!name || !values) {
       window.alert("请填写有效奖励金额；阶梯奖励至少需要两个金额递增的完整档位。");
       return;
     }
     replaceRewardRules(prependRewardRule(
       activeData.rewardRules,
-      createRewardRule(name, rewardRuleDraft.mode, rewardRuleDraft.period, values.amountCents, values.tiers, rewardRuleDraft.description),
+      createRewardRule(sequence, name, rewardRuleDraft.mode, rewardRuleDraft.period, values.amountCents, values.tiers, rewardRuleDraft.description),
     ));
     setRewardRuleDraft(createBlankRewardRuleDraft());
   }
@@ -1939,6 +1948,7 @@ export function App() {
   function startRewardRuleEdit(rule: RewardRuleRecord) {
     setEditingRewardRuleId(rule.id);
     setRewardRuleEditDraft({
+      sequence: rule.sequence === null ? "" : String(rule.sequence),
       name: rule.name,
       mode: rule.mode,
       period: rule.period ?? "daily",
@@ -1952,7 +1962,16 @@ export function App() {
     const currentRule = activeData.rewardRules.find((rule) => rule.id === ruleId);
     if (!currentRule) return;
     const name = rewardRuleEditDraft.name.trim();
+    const sequence = parseRewardRuleSequence(rewardRuleEditDraft.sequence);
     const values = parseRewardRuleValues(rewardRuleEditDraft);
+    if (sequence === null) {
+      window.alert("请填写唯一正整数序号。");
+      return;
+    }
+    if (activeData.rewardRules.some((rule) => rule.id !== ruleId && rule.sequence === sequence)) {
+      window.alert(`序号 #${sequence} 已被其他奖励规则占用。`);
+      return;
+    }
     if (!name || !values) {
       window.alert("请填写有效奖励金额；阶梯奖励至少需要两个金额递增的完整档位。");
       return;
@@ -1965,6 +1984,7 @@ export function App() {
     const nextPeriod = nextMode === "fixed" ? "daily" : currentRule.period ?? rewardRuleEditDraft.period;
     replaceRewardRules(activeData.rewardRules.map((rule) => rule.id === ruleId ? {
       ...rule,
+      sequence,
       name,
       mode: nextMode,
       period: nextPeriod,
@@ -3494,6 +3514,12 @@ const emptyData: TodoData = {
 };
 
 function parseAiAnimeDramaSequence(value: string): number | null {
+  if (!/^[1-9]\d*$/.test(value.trim())) return null;
+  const sequence = Number(value);
+  return Number.isSafeInteger(sequence) ? sequence : null;
+}
+
+function parseRewardRuleSequence(value: string): number | null {
   if (!/^[1-9]\d*$/.test(value.trim())) return null;
   const sequence = Number(value);
   return Number.isSafeInteger(sequence) ? sequence : null;
