@@ -22,6 +22,8 @@ import {
   WardrobePanel,
   PastMemoriesPanel,
   type PastMemoryDraft,
+  AnnualPlanPanel,
+  type AnnualPlanDraft,
   LoadingScreen,
   MetaLearningPanel,
   MonthlyPanel,
@@ -61,6 +63,7 @@ import {
   createOnlineExperience,
   createWardrobeItem,
   createPastMemory,
+  createAnnualPlan,
   createInspiration,
   createMetaLearningAbility,
   createMonthlyTask,
@@ -149,6 +152,12 @@ import {
   getPastMemoryStages,
   type PastMemoryStageFilter,
 } from "./services/pastMemories";
+import {
+  getAnnualPlanCategories,
+  getAnnualPlanStats,
+  getVisibleAnnualPlans,
+  type AnnualPlanStatusFilter,
+} from "./services/annualPlans";
 import { getActiveWardrobeItems, getArchivedWardrobeItems, getWardrobeCategories, getWardrobeMonths, WardrobeCategoryFilter, WardrobeMonthFilter } from "./services/wardrobeItems";
 import {
   canReorderDailyTasks,
@@ -208,6 +217,7 @@ import {
   OnlineExperienceRecord,
   WardrobeItemRecord,
   PastMemoryRecord,
+  AnnualPlanRecord,
   WakeUpOption,
 } from "./types";
 
@@ -346,6 +356,7 @@ type WardrobeDraft = { name: string; category: string; purchased_on: string; pri
 
 const blankOnlineExperienceDraft: OnlineExperienceDraft = { title: "", content: "", scenario: "", source: "", url: "", category: "" };
 const blankPastMemoryDraft: PastMemoryDraft = { title: "", content: "", life_stage: "" };
+const blankAnnualPlanDraft: AnnualPlanDraft = { title: "", category: "", description: "", progress: "0" };
 
 const blankSkincareDraft: SkincareDraft = { name: "", brand: "", category: "cleanser", description: "" };
 
@@ -516,6 +527,13 @@ export function App() {
   const [pastMemoryStageFilter, setPastMemoryStageFilter] = useState<PastMemoryStageFilter>("all");
   const [editingPastMemoryId, setEditingPastMemoryId] = useState<string | null>(null);
   const [pastMemoryEditDraft, setPastMemoryEditDraft] = useState<PastMemoryDraft>(blankPastMemoryDraft);
+  const [annualPlanYear, setAnnualPlanYear] = useState(() => String(new Date().getFullYear()));
+  const [annualPlanDraft, setAnnualPlanDraft] = useState<AnnualPlanDraft>(blankAnnualPlanDraft);
+  const [annualPlanQuery, setAnnualPlanQuery] = useState("");
+  const [annualPlanCategoryFilter, setAnnualPlanCategoryFilter] = useState("all");
+  const [annualPlanStatusFilter, setAnnualPlanStatusFilter] = useState<AnnualPlanStatusFilter>("in_progress");
+  const [editingAnnualPlanId, setEditingAnnualPlanId] = useState<string | null>(null);
+  const [annualPlanEditDraft, setAnnualPlanEditDraft] = useState<AnnualPlanDraft>(blankAnnualPlanDraft);
   const [videoInspirationDraft, setVideoInspirationDraft] = useState<VideoInspirationDraft>(blankVideoInspirationDraft);
   const [videoInspirationQuery, setVideoInspirationQuery] = useState("");
   const [videoInspirationChannelFilter, setVideoInspirationChannelFilter] = useState<VideoInspirationChannelFilter>("all");
@@ -694,6 +712,19 @@ export function App() {
   const pastMemoryGroups = useMemo(
     () => getPastMemoryGroups(activeData.pastMemories, pastMemoryQuery, pastMemoryStageFilter),
     [activeData.pastMemories, pastMemoryQuery, pastMemoryStageFilter],
+  );
+  const annualPlansForYear = activeData.annualPlans[annualPlanYear] ?? [];
+  const annualPlanCategories = useMemo(
+    () => getAnnualPlanCategories(annualPlansForYear),
+    [annualPlansForYear],
+  );
+  const annualPlanStats = useMemo(
+    () => getAnnualPlanStats(annualPlansForYear),
+    [annualPlansForYear],
+  );
+  const visibleAnnualPlans = useMemo(
+    () => getVisibleAnnualPlans(annualPlansForYear, annualPlanQuery, annualPlanCategoryFilter, annualPlanStatusFilter),
+    [annualPlanCategoryFilter, annualPlanQuery, annualPlanStatusFilter, annualPlansForYear],
   );
   const visibleWardrobeItems = useMemo(
     () => getActiveWardrobeItems(activeData.wardrobeItems, wardrobeQuery, wardrobeCategoryFilter, wardrobeMonthFilter),
@@ -1058,6 +1089,10 @@ export function App() {
 
   function replacePastMemories(pastMemories: PastMemoryRecord[]) {
     updateData((value) => ({ ...value, pastMemories }));
+  }
+
+  function replaceAnnualPlans(year: string, records: AnnualPlanRecord[]) {
+    updateData((value) => ({ ...value, annualPlans: { ...value.annualPlans, [year]: records } }));
   }
 
   function replaceVideoInspirations(videoInspirations: VideoInspirationRecord[]) {
@@ -1876,6 +1911,62 @@ export function App() {
       setEditingPastMemoryId(null);
       setPastMemoryEditDraft(blankPastMemoryDraft);
     }
+  }
+
+  function addAnnualPlan(event: FormEvent) {
+    event.preventDefault();
+    const title = annualPlanDraft.title.trim();
+    const category = annualPlanDraft.category.trim();
+    const progress = parseAnnualPlanProgress(annualPlanDraft.progress);
+    if (!isAnnualPlanYear(annualPlanYear)) {
+      window.alert("请输入四位年份。");
+      return;
+    }
+    if (!title || !category || progress === undefined) {
+      window.alert("请填写目标、分类和 0 到 100 的整数进度。");
+      return;
+    }
+    replaceAnnualPlans(annualPlanYear, [createAnnualPlan(title, category, annualPlanDraft.description, progress), ...annualPlansForYear]);
+    setAnnualPlanDraft(blankAnnualPlanDraft);
+  }
+
+  function startAnnualPlanEdit(record: AnnualPlanRecord) {
+    setEditingAnnualPlanId(record.id);
+    setAnnualPlanEditDraft({ title: record.title, category: record.category, description: record.description, progress: String(record.progress) });
+  }
+
+  function saveAnnualPlanEdit(recordId: string) {
+    const title = annualPlanEditDraft.title.trim();
+    const category = annualPlanEditDraft.category.trim();
+    const progress = parseAnnualPlanProgress(annualPlanEditDraft.progress);
+    if (!title || !category || progress === undefined) {
+      window.alert("请填写目标、分类和 0 到 100 的整数进度。");
+      return;
+    }
+    replaceAnnualPlans(annualPlanYear, annualPlansForYear.map((record) => record.id === recordId ? {
+      ...record,
+      title,
+      category,
+      description: annualPlanEditDraft.description.trim(),
+      progress,
+      updated_at: nowStamp(),
+    } : record));
+    setEditingAnnualPlanId(null);
+    setAnnualPlanEditDraft(blankAnnualPlanDraft);
+  }
+
+  function archiveAnnualPlan(recordId: string) {
+    const record = annualPlansForYear.find((item) => item.id === recordId);
+    if (!record || !window.confirm(`确定归档年度目标“${record.title}”吗？归档目标仍会计入本年度统计。`)) return;
+    replaceAnnualPlans(annualPlanYear, annualPlansForYear.map((item) => item.id === recordId ? { ...item, archived_at: nowStamp(), updated_at: nowStamp() } : item));
+    if (editingAnnualPlanId === recordId) {
+      setEditingAnnualPlanId(null);
+      setAnnualPlanEditDraft(blankAnnualPlanDraft);
+    }
+  }
+
+  function restoreAnnualPlan(recordId: string) {
+    replaceAnnualPlans(annualPlanYear, annualPlansForYear.map((item) => item.id === recordId ? { ...item, archived_at: null, updated_at: nowStamp() } : item));
   }
 
   function addWardrobeItem(event: FormEvent) {
@@ -2954,6 +3045,37 @@ export function App() {
             }}
             onDelete={deleteMonthlyTask}
           />
+        ) : activeView === "annualPlan" ? (
+          <AnnualPlanPanel
+            year={annualPlanYear}
+            records={visibleAnnualPlans}
+            categories={annualPlanCategories}
+            stats={annualPlanStats}
+            draft={annualPlanDraft}
+            query={annualPlanQuery}
+            categoryFilter={annualPlanCategoryFilter}
+            statusFilter={annualPlanStatusFilter}
+            editingRecordId={editingAnnualPlanId}
+            editingDraft={annualPlanEditDraft}
+            saveStatus={projectSaveStatus}
+            onYearChange={(year) => {
+              setAnnualPlanYear(year);
+              setAnnualPlanCategoryFilter("all");
+              setEditingAnnualPlanId(null);
+              setAnnualPlanEditDraft(blankAnnualPlanDraft);
+            }}
+            onDraftChange={setAnnualPlanDraft}
+            onAdd={addAnnualPlan}
+            onQueryChange={setAnnualPlanQuery}
+            onCategoryFilterChange={setAnnualPlanCategoryFilter}
+            onStatusFilterChange={setAnnualPlanStatusFilter}
+            onStartEdit={startAnnualPlanEdit}
+            onEditDraftChange={setAnnualPlanEditDraft}
+            onSaveEdit={saveAnnualPlanEdit}
+            onCancelEdit={() => { setEditingAnnualPlanId(null); setAnnualPlanEditDraft(blankAnnualPlanDraft); }}
+            onArchive={archiveAnnualPlan}
+            onRestore={restoreAnnualPlan}
+          />
         ) : activeView === "inspiration" ? (
           <InspirationPanel
             records={visibleInspirations}
@@ -3509,6 +3631,7 @@ const emptyData: TodoData = {
   onlineExperiences: [],
   wardrobeItems: [],
   pastMemories: [],
+  annualPlans: {},
   default_applied: [],
   auto_carry_applied: [],
 };
@@ -3517,6 +3640,16 @@ function parseAiAnimeDramaSequence(value: string): number | null {
   if (!/^[1-9]\d*$/.test(value.trim())) return null;
   const sequence = Number(value);
   return Number.isSafeInteger(sequence) ? sequence : null;
+}
+
+function isAnnualPlanYear(value: string): boolean {
+  return /^\d{4}$/.test(value);
+}
+
+function parseAnnualPlanProgress(value: string): number | undefined {
+  if (!/^\d{1,3}$/.test(value.trim())) return undefined;
+  const progress = Number(value);
+  return Number.isInteger(progress) && progress >= 0 && progress <= 100 ? progress : undefined;
 }
 
 function parseRewardRuleSequence(value: string): number | null {

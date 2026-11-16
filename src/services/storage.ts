@@ -20,6 +20,7 @@ import { normalizeAiAnimeDramas } from "./aiAnimeDramas";
 import { normalizeOnlineExperiences } from "./onlineExperiences";
 import { normalizeWardrobeItems } from "./wardrobeItems";
 import { normalizePastMemories } from "./pastMemories";
+import { normalizeAnnualPlans } from "./annualPlans";
 import { normalizeDeliveryPlatforms } from "./deliveryPlatforms";
 import { migrateLegacyWeeklyDeliveries, normalizeDeliverySequence, normalizeDeliveryStatus } from "./deliveries";
 import { getDefaultTaskType, normalizeWakeUpState, shouldMigrateWakeUpTask } from "./wakeUpTasks.ts";
@@ -48,6 +49,7 @@ import {
   OnlineExperienceRecord,
   WardrobeItemRecord,
   PastMemoryRecord,
+  AnnualPlanRecord,
   Habit,
   InspirationRecord,
   MetaLearningAbility,
@@ -112,6 +114,7 @@ const initialData: TodoData = {
   onlineExperiences: [],
   wardrobeItems: [],
   pastMemories: [],
+  annualPlans: {},
   default_applied: [],
   auto_carry_applied: [],
 };
@@ -409,6 +412,20 @@ export function createPastMemory(title: string, content: string, lifeStage: stri
     life_stage: lifeStage.trim(),
     pinned: false,
     created_at: nowStamp(),
+    archived_at: null,
+  };
+}
+
+export function createAnnualPlan(title: string, category: string, description: string, progress: number): AnnualPlanRecord {
+  const stamp = nowStamp();
+  return {
+    id: crypto.randomUUID(),
+    title: title.trim(),
+    category: category.trim(),
+    description: description.trim(),
+    progress,
+    created_at: stamp,
+    updated_at: stamp,
     archived_at: null,
   };
 }
@@ -798,6 +815,11 @@ export function normalizeData(raw: unknown): TodoData {
     () => crypto.randomUUID(),
     nowStamp,
   );
+  const annualPlans: TodoData["annualPlans"] = normalizeAnnualPlans(
+    value.annualPlans,
+    () => crypto.randomUUID(),
+    nowStamp,
+  );
   const rawTodos =
     value.todos && typeof value.todos === "object"
       ? (value.todos as Record<string, unknown>)
@@ -907,6 +929,7 @@ export function normalizeData(raw: unknown): TodoData {
     onlineExperiences,
     wardrobeItems,
     pastMemories,
+    annualPlans,
     default_applied: Array.isArray(value.default_applied)
       ? value.default_applied.filter((day): day is string => typeof day === "string")
       : [],
@@ -946,6 +969,7 @@ function hasTasks(data: TodoData): boolean {
     data.onlineExperiences.length > 0 ||
     data.wardrobeItems.length > 0 ||
     data.pastMemories.length > 0
+    || Object.values(data.annualPlans).some((records) => records.length > 0)
   );
 }
 

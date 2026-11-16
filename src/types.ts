@@ -334,6 +334,17 @@ export type AiAnimeDramaRecord = {
   updated_at: string;
 };
 
+export type AnnualPlanRecord = {
+  id: string;
+  title: string;
+  category: string;
+  description: string;
+  progress: number;
+  created_at: string;
+  updated_at: string;
+  archived_at: string | null;
+};
+
 export type TodoData = {
   version: number;
   todos: Record<string, TodoTask[]>;
@@ -364,6 +375,7 @@ export type TodoData = {
   onlineExperiences: OnlineExperienceRecord[];
   wardrobeItems: WardrobeItemRecord[];
   pastMemories: PastMemoryRecord[];
+  annualPlans: Record<string, AnnualPlanRecord[]>;
   default_applied: string[];
   auto_carry_applied: string[];
 };

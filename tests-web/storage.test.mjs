@@ -7,6 +7,7 @@ import { normalizeVideoNotes } from "../src/services/videoNotes.ts";
 import { normalizeWorkExperiences } from "../src/services/workExperiences.ts";
 import { normalizeOnlineExperiences } from "../src/services/onlineExperiences.ts";
 import { normalizePastMemories } from "../src/services/pastMemories.ts";
+import { normalizeAnnualPlans } from "../src/services/annualPlans.ts";
 import { normalizeDailyReadings } from "../src/services/dailyReadings.ts";
 import { normalizeArgumentReflections } from "../src/services/argumentReflections.ts";
 import { normalizeDivorcePlans } from "../src/services/divorcePlans.ts";
@@ -74,6 +75,10 @@ test("normalizes old todo data without online experiences", () => {
 
 test("normalizes old todo data without past memories", () => {
   assert.deepEqual(normalizePastMemories(undefined), []);
+});
+
+test("normalizes old todo data without annual plans", () => {
+  assert.deepEqual(normalizeAnnualPlans(undefined), {});
 });
 
 test("normalizes old todo data without daily readings", () => {

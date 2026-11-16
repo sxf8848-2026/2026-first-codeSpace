@@ -5378,3 +5378,148 @@ textarea:focus {
     justify-self: end;
   }
 }
+/* 年度计划 */
+.annual-plan-panel {
+  display: grid;
+  gap: 16px;
+}
+
+.annual-plan-year label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+}
+
+.annual-plan-year input {
+  width: 110px;
+}
+
+.annual-plan-summary,
+.annual-plan-category-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.annual-plan-summary > div,
+.annual-plan-category-stats > div {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 16px;
+}
+
+.annual-plan-summary span,
+.annual-plan-category-stats span,
+.annual-plan-category-stats small {
+  display: block;
+  color: var(--muted);
+}
+
+.annual-plan-summary strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 28px;
+}
+
+.annual-plan-category-stats {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.annual-plan-category-stats b {
+  display: block;
+  margin: 5px 0;
+}
+
+.annual-plan-composer,
+.annual-plan-edit {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(130px, .6fr) 130px auto;
+  gap: 10px;
+}
+
+.annual-plan-composer textarea,
+.annual-plan-edit textarea {
+  grid-column: 1 / -1;
+  min-height: 80px;
+}
+
+.annual-plan-composer .primary-button {
+  grid-column: 1 / -1;
+  width: fit-content;
+}
+
+.annual-plan-list {
+  display: grid;
+  gap: 12px;
+}
+
+.annual-plan-item {
+  display: flex;
+  gap: 18px;
+  justify-content: space-between;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 18px;
+}
+
+.annual-plan-item.completed {
+  border-left: 3px solid var(--teal);
+}
+
+.annual-plan-content {
+  min-width: 0;
+  flex: 1;
+}
+
+.annual-plan-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.annual-plan-title span,
+.annual-plan-title em {
+  padding: 3px 8px;
+  background: var(--soft-teal);
+  color: var(--teal-dark);
+  font-size: 13px;
+  font-style: normal;
+}
+
+.annual-plan-title em {
+  background: var(--soft-green);
+  color: var(--green);
+}
+
+.annual-plan-content p {
+  margin: 10px 0;
+  white-space: pre-wrap;
+}
+
+.annual-plan-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 560px;
+}
+
+.annual-plan-progress progress {
+  width: min(100%, 480px);
+  height: 10px;
+}
+
+.annual-plan-content small {
+  display: block;
+  margin-top: 9px;
+  color: var(--muted);
+}
+
+@media (max-width: 720px) {
+  .annual-plan-summary { grid-template-columns: 1fr; }
+  .annual-plan-composer,
+  .annual-plan-edit { grid-template-columns: 1fr; }
+  .annual-plan-item { flex-direction: column; }
+  .annual-plan-item .inspiration-actions { justify-content: flex-end; }
+}

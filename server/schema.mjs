@@ -14,6 +14,7 @@ const allowedAiLearningDirections = new Set(["llm", "prompt_engineering", "rag",
 const allowedAiAnimeDramaRatings = new Set(["SSS", "SS", "S"]);
 const dateKeyPattern = /^\d{4}-\d{2}-\d{2}$/;
 const monthKeyPattern = /^\d{4}-\d{2}$/;
+const yearKeyPattern = /^\d{4}$/;
 const localDateTimePattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 
 export function isValidTodosPayload(payload) {
@@ -47,6 +48,7 @@ export function isValidTodosPayload(payload) {
   if (!Array.isArray(payload.onlineExperiences)) return false;
   if (!Array.isArray(payload.wardrobeItems)) return false;
   if (!Array.isArray(payload.pastMemories)) return false;
+  if (!isPlainObject(payload.annualPlans)) return false;
   if (!Array.isArray(payload.default_applied)) return false;
   if (!Array.isArray(payload.auto_carry_applied)) return false;
 
@@ -74,6 +76,10 @@ export function isValidTodosPayload(payload) {
   if (!payload.onlineExperiences.every(isValidOnlineExperience)) return false;
   if (!payload.wardrobeItems.every(isValidWardrobeItem)) return false;
   if (!payload.pastMemories.every(isValidPastMemory)) return false;
+  const annualPlansValid = Object.entries(payload.annualPlans).every(([year, records]) =>
+    yearKeyPattern.test(year) && Array.isArray(records) && records.every(isValidAnnualPlan),
+  );
+  if (!annualPlansValid) return false;
 
   const rewardSequences = new Set();
   if (!payload.rewardRules.every((rule) => {
@@ -289,6 +295,19 @@ function isValidPastMemory(record) {
   if (!isNonEmptyString(record.life_stage)) return false;
   if (typeof record.pinned !== "boolean") return false;
   if (typeof record.created_at !== "string") return false;
+  if (typeof record.archived_at !== "string" && record.archived_at !== null && record.archived_at !== undefined) return false;
+  return true;
+}
+
+function isValidAnnualPlan(record) {
+  if (!isPlainObject(record)) return false;
+  if (!isNonEmptyString(record.id)) return false;
+  if (!isNonEmptyString(record.title)) return false;
+  if (!isNonEmptyString(record.category)) return false;
+  if (typeof record.description !== "string") return false;
+  if (!Number.isInteger(record.progress) || record.progress < 0 || record.progress > 100) return false;
+  if (typeof record.created_at !== "string") return false;
+  if (typeof record.updated_at !== "string") return false;
   if (typeof record.archived_at !== "string" && record.archived_at !== null && record.archived_at !== undefined) return false;
   return true;
 }

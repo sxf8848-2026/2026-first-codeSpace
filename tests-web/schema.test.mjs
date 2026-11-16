@@ -297,6 +297,17 @@ const validWardrobeItem = {
   archived_at: null,
 };
 
+const validAnnualPlan = {
+  id: "annual-plan-1",
+  title: "完成年度学习目标",
+  category: "学习",
+  description: "完成三门课程",
+  progress: 60,
+  created_at: "2026-01-01T08:00:00.000Z",
+  updated_at: "2026-11-01T08:00:00.000Z",
+  archived_at: null,
+};
+
 function makeTodosPayload(overrides = {}) {
   return {
     version: 42,
@@ -340,6 +351,7 @@ function makeTodosPayload(overrides = {}) {
     onlineExperiences: [validOnlineExperience],
     wardrobeItems: [validWardrobeItem],
     pastMemories: [validPastMemory],
+    annualPlans: { "2026": [validAnnualPlan] },
     default_applied: ["2026-09-12"],
     auto_carry_applied: ["2026-09-12"],
     ...overrides,
@@ -392,6 +404,20 @@ test("validates past memory records", () => {
   }
   assert.equal(isValidTodosPayload(makeTodosPayload({ pastMemories: [{ ...validPastMemory, pinned: "yes" }] })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ pastMemories: [{ ...validPastMemory, archived_at: false }] })), false);
+});
+
+test("validates annual plan records", () => {
+  assert.equal(isValidTodosPayload(makeTodosPayload({ annualPlans: { "2026": [validAnnualPlan] } })), true);
+  const missing = makeTodosPayload();
+  delete missing.annualPlans;
+  assert.equal(isValidTodosPayload(missing), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ annualPlans: { "202": [validAnnualPlan] } })), false);
+  for (const field of ["title", "category"]) {
+    assert.equal(isValidTodosPayload(makeTodosPayload({ annualPlans: { "2026": [{ ...validAnnualPlan, [field]: " " }] } })), false);
+  }
+  assert.equal(isValidTodosPayload(makeTodosPayload({ annualPlans: { "2026": [{ ...validAnnualPlan, progress: 101 }] } })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ annualPlans: { "2026": [{ ...validAnnualPlan, progress: 1.5 }] } })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ annualPlans: { "2026": [{ ...validAnnualPlan, description: false }] } })), false);
 });
 
 test("validates reward expense records", () => {

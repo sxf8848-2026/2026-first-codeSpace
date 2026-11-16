@@ -13,7 +13,7 @@ test("groups sidebar views by user intent in the expected order", () => {
       views: group.items.map((item) => item.view),
     })),
     [
-      { label: "日常计划", views: ["habits", "daily", "monthly", "delivery"] },
+      { label: "日常计划", views: ["habits", "daily", "monthly", "annualPlan", "delivery"] },
       { label: "阅读灵感", views: ["inspiration", "videoInspiration", "videoNotes", "dailyReading", "books"] },
       { label: "成长经验", views: ["metaLearning", "workExperience", "kindnessRecords", "studyGrowth"] },
       { label: "私人复盘", views: ["argumentReflection", "divorcePlan"] },
@@ -45,6 +45,7 @@ test("keeps dashboard independent and sidebar views unique", () => {
 test("finds the group that should expand for the active view", () => {
   assert.equal(getSidebarGroupLabel("dashboard"), null);
   assert.equal(getSidebarGroupLabel("habits"), "日常计划");
+  assert.equal(getSidebarGroupLabel("annualPlan"), "日常计划");
   assert.equal(getSidebarGroupLabel("dailyReading"), "阅读灵感");
   assert.equal(getSidebarGroupLabel("videoNotes"), "阅读灵感");
   assert.equal(getSidebarGroupLabel("workExperience"), "成长经验");

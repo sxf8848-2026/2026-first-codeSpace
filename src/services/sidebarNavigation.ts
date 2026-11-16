@@ -2,6 +2,7 @@ export type SidebarIconName =
   | "dashboard"
   | "habits"
   | "calendar"
+  | "annualPlan"
   | "delivery"
   | "inspiration"
   | "video"
@@ -47,6 +48,7 @@ export const SIDEBAR_GROUPS = [
       { view: "habits", label: "习惯打卡", icon: "habits" },
       { view: "daily", label: "每日待办", icon: "calendar", count: "dailyCount" },
       { view: "monthly", label: "每月待办", icon: "calendar", count: "monthlyCount" },
+      { view: "annualPlan", label: "年度计划", icon: "annualPlan" },
       { view: "delivery", label: "快递管理", icon: "delivery", count: "deliveryCount" },
     ],
   },
