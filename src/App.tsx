@@ -101,7 +101,13 @@ import { BookStatusFilter, getVisibleBooks } from "./services/books";
 import { getVisibleKindnessRecords } from "./services/kindnessRecords";
 import { getVisibleStudyGrowthRecords, updateStudyGrowthRecord } from "./services/studyGrowthRecords";
 import { studyGrowthMarkdownToPlainText } from "./services/studyGrowthMarkdown";
-import { getVisibleSkincareProducts, SkincareCategoryFilter } from "./services/skincareProducts";
+import {
+  getVisibleSkincareProducts,
+  moveSkincareCategory,
+  normalizeSkincareCategoryName,
+  sameSkincareCategory,
+  SkincareCategoryFilter,
+} from "./services/skincareProducts";
 import {
   applyRewardClaim,
   canClaimReward,
@@ -358,7 +364,7 @@ const blankOnlineExperienceDraft: OnlineExperienceDraft = { title: "", content: 
 const blankPastMemoryDraft: PastMemoryDraft = { title: "", content: "", life_stage: "" };
 const blankAnnualPlanDraft: AnnualPlanDraft = { title: "", category: "", description: "", progress: "0" };
 
-const blankSkincareDraft: SkincareDraft = { name: "", brand: "", category: "cleanser", description: "" };
+const blankSkincareDraft: SkincareDraft = { name: "", brand: "", category: "", description: "" };
 
 function createBlankRewardRuleDraft(): RewardRuleDraft {
   return { sequence: "", name: "", mode: "fixed", period: "daily", amount: "", tiers: [{ name: "", amount: "" }, { name: "", amount: "" }], description: "" };
@@ -645,6 +651,7 @@ export function App() {
     () => getVisibleSkincareProducts(activeData.skincareProducts, skincareQuery, skincareCategoryFilter),
     [activeData.skincareProducts, skincareCategoryFilter, skincareQuery],
   );
+  const skincareCategories = activeData.skincareCategories;
   const visibleRewardRules = useMemo(
     () => getVisibleRewardRules(activeData.rewardRules, rewardRuleQuery, rewardRuleStatusFilter),
     [activeData.rewardRules, rewardRuleQuery, rewardRuleStatusFilter],
@@ -1061,6 +1068,54 @@ export function App() {
 
   function replaceSkincareProducts(skincareProducts: SkincareProductRecord[]) {
     updateData((value) => ({ ...value, skincareProducts }));
+  }
+
+  function addSkincareCategory(name: string) {
+    const category = normalizeSkincareCategoryName(name);
+    if (!category) return;
+    if (skincareCategories.some((item) => sameSkincareCategory(item, category))) {
+      window.alert("类型已存在。");
+      return;
+    }
+    updateData((value) => ({ ...value, skincareCategories: [...value.skincareCategories, category] }));
+  }
+
+  function renameSkincareCategory(index: number, name: string) {
+    const previous = skincareCategories[index];
+    const category = normalizeSkincareCategoryName(name);
+    if (!previous || !category) return;
+    if (skincareCategories.some((item, itemIndex) => itemIndex !== index && sameSkincareCategory(item, category))) {
+      window.alert("类型已存在。");
+      return;
+    }
+    updateData((value) => ({
+      ...value,
+      skincareCategories: value.skincareCategories.map((item, itemIndex) => itemIndex === index ? category : item),
+      skincareProducts: value.skincareProducts.map((product) => sameSkincareCategory(product.category, previous) ? { ...product, category, updated_at: nowStamp() } : product),
+    }));
+    setSkincareDraft((draft) => sameSkincareCategory(draft.category, previous) ? { ...draft, category } : draft);
+    setSkincareEditDraft((draft) => sameSkincareCategory(draft.category, previous) ? { ...draft, category } : draft);
+    setSkincareCategoryFilter((filter) => filter !== "all" && sameSkincareCategory(filter, previous) ? category : filter);
+  }
+
+  function deleteSkincareCategory(index: number) {
+    const category = skincareCategories[index];
+    const remaining = skincareCategories.filter((_, itemIndex) => itemIndex !== index);
+    const fallback = remaining.find((item) => sameSkincareCategory(item, "其他")) ?? "";
+    const targetLabel = fallback || "未分类";
+    if (!category || !window.confirm(`确定删除类型“${category}”吗？关联产品将改为“${targetLabel}”。`)) return;
+    updateData((value) => ({
+      ...value,
+      skincareCategories: remaining,
+      skincareProducts: value.skincareProducts.map((product) => sameSkincareCategory(product.category, category) ? { ...product, category: fallback, updated_at: nowStamp() } : product),
+    }));
+    setSkincareDraft((draft) => sameSkincareCategory(draft.category, category) ? { ...draft, category: fallback } : draft);
+    setSkincareEditDraft((draft) => sameSkincareCategory(draft.category, category) ? { ...draft, category: fallback } : draft);
+    setSkincareCategoryFilter((filter) => filter !== "all" && sameSkincareCategory(filter, category) ? "all" : filter);
+  }
+
+  function moveSkincareCategoryItem(index: number, direction: -1 | 1) {
+    updateData((value) => ({ ...value, skincareCategories: moveSkincareCategory(value.skincareCategories, index, direction) }));
   }
 
   function replaceRewardRules(rewardRules: RewardRuleRecord[]) {
@@ -3320,6 +3375,7 @@ export function App() {
           <SkincarePanel
             products={visibleSkincareProducts}
             totalCount={activeData.skincareProducts.length}
+            categories={skincareCategories}
             draft={skincareDraft}
             query={skincareQuery}
             categoryFilter={skincareCategoryFilter}
@@ -3330,6 +3386,10 @@ export function App() {
             onAdd={addSkincareProduct}
             onQueryChange={setSkincareQuery}
             onCategoryFilterChange={setSkincareCategoryFilter}
+            onAddCategory={addSkincareCategory}
+            onRenameCategory={renameSkincareCategory}
+            onDeleteCategory={deleteSkincareCategory}
+            onMoveCategory={moveSkincareCategoryItem}
             onStartEdit={startSkincareEdit}
             onEditDraftChange={setSkincareEditDraft}
             onSaveEdit={saveSkincareEdit}
@@ -3621,6 +3681,7 @@ const emptyData: TodoData = {
   books: [],
   kindnessRecords: [],
   studyGrowthRecords: [],
+  skincareCategories: [],
   skincareProducts: [],
   rewardRules: [],
   rewardClaims: [],

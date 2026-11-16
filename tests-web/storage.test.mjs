@@ -15,7 +15,7 @@ import { DEFAULT_DELIVERY_PLATFORMS, normalizeDeliveryPlatforms } from "../src/s
 import { normalizeBooks } from "../src/services/books.ts";
 import { normalizeKindnessRecords } from "../src/services/kindnessRecords.ts";
 import { normalizeStudyGrowthRecords } from "../src/services/studyGrowthRecords.ts";
-import { normalizeSkincareProducts } from "../src/services/skincareProducts.ts";
+import { normalizeSkincareCategories, normalizeSkincareProducts } from "../src/services/skincareProducts.ts";
 import { normalizeRewardClaims, normalizeRewardExpenses, normalizeRewardRules } from "../src/services/rewards.ts";
 import { normalizeLearnedContents } from "../src/services/learnedContents.ts";
 import { normalizeAiLearnedContents } from "../src/services/aiLearnedContents.ts";
@@ -106,6 +106,7 @@ test("normalizes old todo data without study growth records", () => {
 });
 
 test("normalizes old todo data without personal management records", () => {
+  assert.equal(normalizeSkincareCategories(undefined).includes("其他"), true);
   assert.deepEqual(normalizeSkincareProducts(undefined), []);
   assert.deepEqual(normalizeRewardRules(undefined), []);
   assert.deepEqual(normalizeRewardClaims(undefined), []);

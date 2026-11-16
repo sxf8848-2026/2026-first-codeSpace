@@ -222,7 +222,7 @@ export type StudyGrowthRecord = {
   updated_at: string;
 };
 
-export type SkincareCategory = "cleanser" | "toner" | "serum" | "lotion" | "cream" | "sunscreen" | "mask" | "other";
+export type SkincareCategory = string;
 
 export type SkincareProductRecord = {
   id: string;
@@ -365,6 +365,7 @@ export type TodoData = {
   books: BookRecord[];
   kindnessRecords: KindnessRecord[];
   studyGrowthRecords: StudyGrowthRecord[];
+  skincareCategories: SkincareCategory[];
   skincareProducts: SkincareProductRecord[];
   rewardRules: RewardRuleRecord[];
   rewardClaims: RewardClaimRecord[];

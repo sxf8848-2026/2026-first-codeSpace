@@ -4,6 +4,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Archive,
   BriefcaseBusiness,
   BookOpen,
@@ -105,7 +106,7 @@ import {
   AnnualPlanRecord,
 } from "../types";
 import { BookStatusFilter } from "../services/books";
-import { SKINCARE_CATEGORY_OPTIONS, SkincareCategoryFilter, skincareCategoryLabel } from "../services/skincareProducts";
+import { SkincareCategoryFilter, skincareCategoryLabel } from "../services/skincareProducts";
 import {
   canReorderRewardRules,
   getEffectiveRewardPeriod,
@@ -1809,6 +1810,7 @@ type SkincareDraft = {
 export function SkincarePanel({
   products,
   totalCount,
+  categories,
   draft,
   query,
   categoryFilter,
@@ -1819,6 +1821,10 @@ export function SkincarePanel({
   onAdd,
   onQueryChange,
   onCategoryFilterChange,
+  onAddCategory,
+  onRenameCategory,
+  onDeleteCategory,
+  onMoveCategory,
   onStartEdit,
   onEditDraftChange,
   onSaveEdit,
@@ -1826,6 +1832,7 @@ export function SkincarePanel({
 }: {
   products: SkincareProductRecord[];
   totalCount: number;
+  categories: string[];
   draft: SkincareDraft;
   query: string;
   categoryFilter: SkincareCategoryFilter;
@@ -1836,11 +1843,27 @@ export function SkincarePanel({
   onAdd: (event: FormEvent) => void;
   onQueryChange: (query: string) => void;
   onCategoryFilterChange: (filter: SkincareCategoryFilter) => void;
+  onAddCategory: (name: string) => void;
+  onRenameCategory: (index: number, name: string) => void;
+  onDeleteCategory: (index: number) => void;
+  onMoveCategory: (index: number, direction: -1 | 1) => void;
   onStartEdit: (product: SkincareProductRecord) => void;
   onEditDraftChange: (draft: SkincareDraft) => void;
   onSaveEdit: (productId: string) => void;
   onCancelEdit: () => void;
 }) {
+  const [showCategoryManager, setShowCategoryManager] = useState(false);
+  const [categoryDraft, setCategoryDraft] = useState("");
+  const [editingCategoryIndex, setEditingCategoryIndex] = useState<number | null>(null);
+  const [editingCategoryName, setEditingCategoryName] = useState("");
+
+  function submitCategory(event: FormEvent) {
+    event.preventDefault();
+    if (!categoryDraft.trim()) return;
+    onAddCategory(categoryDraft);
+    setCategoryDraft("");
+  }
+
   return (
     <>
       <header className="topbar personal-topbar">
@@ -1854,17 +1877,32 @@ export function SkincarePanel({
         <form className="skincare-composer" onSubmit={onAdd}>
           <input value={draft.name} onChange={(event) => onDraftChange({ ...draft, name: event.target.value })} placeholder="产品名称，必填" required />
           <input value={draft.brand} onChange={(event) => onDraftChange({ ...draft, brand: event.target.value })} placeholder="品牌，可不填" />
-          <select value={draft.category} onChange={(event) => onDraftChange({ ...draft, category: event.target.value as SkincareCategory })} aria-label="护肤品品类">
-            {SKINCARE_CATEGORY_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          <select value={draft.category} onChange={(event) => onDraftChange({ ...draft, category: event.target.value as SkincareCategory })} aria-label="护肤品类型">
+            <option value="">未分类</option>
+            {categories.map((category) => <option key={category} value={category}>{category}</option>)}
           </select>
           <textarea value={draft.description} onChange={(event) => onDraftChange({ ...draft, description: event.target.value })} placeholder="用途说明，可不填" />
           <button className="primary-button" type="submit"><Plus size={18} />添加产品</button>
         </form>
+        <div className="skincare-category-management">
+          <button type="button" onClick={() => setShowCategoryManager((value) => !value)} aria-expanded={showCategoryManager}>类型管理</button>
+          {showCategoryManager ? <section className="skincare-category-manager" aria-label="护肤类型管理">
+            <form onSubmit={submitCategory}><input value={categoryDraft} onChange={(event) => setCategoryDraft(event.target.value)} placeholder="新类型名称" /><button className="primary-button" type="submit"><Plus size={16} />添加类型</button></form>
+            <div className="skincare-category-list">
+              {categories.length ? categories.map((category, index) => <div className="skincare-category-row" key={category}>
+                {editingCategoryIndex === index ? <input value={editingCategoryName} onChange={(event) => setEditingCategoryName(event.target.value)} autoFocus /> : <strong>{category}</strong>}
+                <div>
+                  {editingCategoryIndex === index ? <><button type="button" onClick={() => { onRenameCategory(index, editingCategoryName); setEditingCategoryIndex(null); }}>保存</button><button type="button" onClick={() => setEditingCategoryIndex(null)}>取消</button></> : <><button type="button" onClick={() => { setEditingCategoryIndex(index); setEditingCategoryName(category); }} title="重命名类型"><Pencil size={15} /></button><button type="button" onClick={() => onMoveCategory(index, -1)} disabled={index === 0} title="上移类型"><ChevronUp size={15} /></button><button type="button" onClick={() => onMoveCategory(index, 1)} disabled={index === categories.length - 1} title="下移类型"><ChevronDown size={15} /></button><button type="button" className="danger" onClick={() => onDeleteCategory(index)} title="删除类型"><Trash2 size={15} /></button></>}
+                </div>
+              </div>) : <p>还没有可用类型，产品会显示为未分类。</p>}
+            </div>
+          </section> : null}
+        </div>
         <div className="personal-toolbar">
           <div className="search-box"><Search size={16} /><input value={query} onChange={(event) => onQueryChange(event.target.value)} placeholder="搜索名称、品牌或说明" /></div>
           <select value={categoryFilter} onChange={(event) => onCategoryFilterChange(event.target.value as SkincareCategoryFilter)} aria-label="按品类筛选">
             <option value="all">全部品类</option>
-            {SKINCARE_CATEGORY_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            {categories.map((category) => <option key={category} value={category}>{category}</option>)}
           </select>
         </div>
         <div className="personal-list">
@@ -1875,7 +1913,8 @@ export function SkincarePanel({
                   <input value={editingDraft.name} onChange={(event) => onEditDraftChange({ ...editingDraft, name: event.target.value })} placeholder="产品名称，必填" required autoFocus />
                   <input value={editingDraft.brand} onChange={(event) => onEditDraftChange({ ...editingDraft, brand: event.target.value })} placeholder="品牌，可不填" />
                   <select value={editingDraft.category} onChange={(event) => onEditDraftChange({ ...editingDraft, category: event.target.value as SkincareCategory })}>
-                    {SKINCARE_CATEGORY_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                    <option value="">未分类</option>
+                    {categories.map((category) => <option key={category} value={category}>{category}</option>)}
                   </select>
                   <textarea value={editingDraft.description} onChange={(event) => onEditDraftChange({ ...editingDraft, description: event.target.value })} placeholder="用途说明，可不填" />
                 </div>

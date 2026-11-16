@@ -6,7 +6,6 @@ const allowedThemes = new Set(["light", "dark"]);
 const allowedMetaLearningMasteries = new Set(["todo", "learning", "mastered", "skilled"]);
 const allowedStudyGrowthTypes = new Set(["method", "habit", "mental_model"]);
 const allowedStudyGrowthTitleSizes = new Set([18, 22, 26, 30]);
-const allowedSkincareCategories = new Set(["cleanser", "toner", "serum", "lotion", "cream", "sunscreen", "mask", "other"]);
 const allowedRewardRuleModes = new Set(["fixed", "tiered"]);
 const allowedRewardRulePeriods = new Set(["daily", "weekly"]);
 const allowedLearnedContentTypes = new Set(["article", "course", "book", "video", "other"]);
@@ -38,6 +37,7 @@ export function isValidTodosPayload(payload) {
   if (!Array.isArray(payload.books)) return false;
   if (!Array.isArray(payload.kindnessRecords)) return false;
   if (!Array.isArray(payload.studyGrowthRecords)) return false;
+  if (!Array.isArray(payload.skincareCategories)) return false;
   if (!Array.isArray(payload.skincareProducts)) return false;
   if (!Array.isArray(payload.rewardRules)) return false;
   if (!Array.isArray(payload.rewardClaims)) return false;
@@ -66,7 +66,9 @@ export function isValidTodosPayload(payload) {
   if (!payload.books.every(isValidBook)) return false;
   if (!payload.kindnessRecords.every(isValidKindnessRecord)) return false;
   if (!payload.studyGrowthRecords.every(isValidStudyGrowthRecord)) return false;
-  if (!payload.skincareProducts.every(isValidSkincareProduct)) return false;
+  if (!payload.skincareCategories.every((category) => isNonEmptyString(category) && category === category.trim())) return false;
+  if (new Set(payload.skincareCategories.map((category) => category.trim().toLocaleLowerCase("zh-CN"))).size !== payload.skincareCategories.length) return false;
+  if (!payload.skincareProducts.every((product) => isValidSkincareProduct(product, payload.skincareCategories))) return false;
   if (!payload.rewardRules.every(isValidRewardRule)) return false;
   if (!payload.rewardClaims.every(isValidRewardClaim)) return false;
   if (!payload.rewardExpenses.every(isValidRewardExpense)) return false;
@@ -382,12 +384,13 @@ function isValidStudyGrowthRecord(record) {
   return true;
 }
 
-function isValidSkincareProduct(record) {
+function isValidSkincareProduct(record, categories) {
   if (!isPlainObject(record)) return false;
   if (!isNonEmptyString(record.id)) return false;
   if (!isNonEmptyString(record.name)) return false;
   if (typeof record.brand !== "string") return false;
-  if (!allowedSkincareCategories.has(record.category)) return false;
+  if (typeof record.category !== "string") return false;
+  if (record.category && !categories.includes(record.category)) return false;
   if (typeof record.description !== "string") return false;
   if (!isDateTimeStamp(record.created_at)) return false;
   if (!isDateTimeStamp(record.updated_at)) return false;

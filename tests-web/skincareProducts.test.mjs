@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getVisibleSkincareProducts, normalizeSkincareProducts } from "../src/services/skincareProducts.ts";
+import {
+  DEFAULT_SKINCARE_CATEGORIES,
+  getVisibleSkincareProducts,
+  moveSkincareCategory,
+  normalizeSkincareCategories,
+  normalizeSkincareProducts,
+} from "../src/services/skincareProducts.ts";
 
 const records = [
   { id: "skin-1", name: "氨基酸洁面", brand: "品牌甲", category: "cleanser", description: "晚间使用", created_at: "2026-10-25T08:00:00.000Z", updated_at: "2026-10-25T08:00:00.000Z" },
@@ -8,11 +14,25 @@ const records = [
   { id: "skin-3", name: "防晒霜", brand: "品牌甲", category: "sunscreen", description: "日常通勤", created_at: "2026-10-26T08:00:00.000Z", updated_at: "2026-10-26T08:00:00.000Z" },
 ];
 
-test("normalizes skincare products and falls back invalid categories to other", () => {
-  const normalized = normalizeSkincareProducts([{ ...records[0], category: "unknown", updated_at: undefined }]);
-  assert.equal(normalized[0].category, "other");
+test("migrates legacy categories to managed Chinese labels and clears unavailable categories", () => {
+  const normalized = normalizeSkincareProducts([{ ...records[0], category: "serum", updated_at: undefined }, { ...records[1], category: "unknown" }]);
+  assert.equal(normalized[0].category, "精华");
+  assert.equal(normalized[1].category, "");
   assert.equal(normalized[0].updated_at, records[0].created_at);
   assert.deepEqual(normalizeSkincareProducts(undefined), []);
+});
+
+test("keeps a managed custom category and preserves an intentionally empty category list", () => {
+  assert.deepEqual(normalizeSkincareCategories(undefined), DEFAULT_SKINCARE_CATEGORIES);
+  assert.deepEqual(normalizeSkincareCategories(["  卸妆  ", "卸妆", "眼霜"]), ["卸妆", "眼霜"]);
+  assert.equal(normalizeSkincareProducts([{ ...records[0], category: "卸妆" }], () => "id", () => records[0].created_at, ["卸妆"])[0].category, "卸妆");
+  assert.deepEqual(normalizeSkincareCategories([]), []);
+});
+
+test("moves managed skincare categories without changing boundary order", () => {
+  assert.deepEqual(moveSkincareCategory(["洁面", "精华", "其他"], 1, -1), ["精华", "洁面", "其他"]);
+  const categories = ["洁面", "精华"];
+  assert.equal(moveSkincareCategory(categories, 0, -1), categories);
 });
 
 test("sorts skincare products by creation time descending", () => {

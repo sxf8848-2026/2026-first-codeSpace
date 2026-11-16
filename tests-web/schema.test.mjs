@@ -195,7 +195,7 @@ const validSkincareProduct = {
   id: "skin-1",
   name: "修护精华",
   brand: "品牌甲",
-  category: "serum",
+  category: "精华",
   description: "晚间使用",
   created_at: "2026-10-27T08:00:00.000Z",
   updated_at: "2026-10-27T08:00:00.000Z",
@@ -341,6 +341,7 @@ function makeTodosPayload(overrides = {}) {
     books: [validBook],
     kindnessRecords: [validKindnessRecord],
     studyGrowthRecords: [validStudyGrowthRecord],
+    skincareCategories: ["洁面", "精华", "其他"],
     skincareProducts: [validSkincareProduct],
     rewardRules: [validRewardRule],
     rewardClaims: [validRewardClaim],
@@ -1210,7 +1211,7 @@ test("accepts valid personal management records", () => {
 });
 
 test("rejects missing personal management arrays", () => {
-  for (const field of ["skincareProducts", "rewardRules", "rewardClaims"]) {
+  for (const field of ["skincareCategories", "skincareProducts", "rewardRules", "rewardClaims"]) {
     const payload = makeTodosPayload();
     delete payload[field];
     assert.equal(isValidTodosPayload(payload), false);
@@ -1221,6 +1222,16 @@ test("rejects invalid skincare products", () => {
   assert.equal(isValidTodosPayload(makeTodosPayload({ skincareProducts: [{ ...validSkincareProduct, name: " " }] })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ skincareProducts: [{ ...validSkincareProduct, category: "unknown" }] })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ skincareProducts: [{ ...validSkincareProduct, created_at: "invalid" }] })), false);
+});
+
+test("validates managed skincare categories and allows products without a type", () => {
+  assert.equal(isValidTodosPayload(makeTodosPayload({ skincareCategories: ["卸妆", "眼霜"], skincareProducts: [{ ...validSkincareProduct, category: "卸妆" }] })), true);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ skincareProducts: [{ ...validSkincareProduct, category: "" }] })), true);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ skincareCategories: ["卸妆", "卸妆"] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ skincareCategories: [" 卸妆"] })), false);
+  const missing = makeTodosPayload();
+  delete missing.skincareCategories;
+  assert.equal(isValidTodosPayload(missing), false);
 });
 
 test("rejects invalid reward rules and claims", () => {

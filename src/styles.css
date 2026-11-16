@@ -2609,6 +2609,69 @@ h1 {
   background: var(--panel);
 }
 
+.skincare-category-management {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.skincare-category-manager {
+  display: grid;
+  width: min(720px, 100%);
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel-soft);
+}
+
+.skincare-category-manager form,
+.skincare-category-row,
+.skincare-category-row > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.skincare-category-manager form {
+  width: 100%;
+}
+
+.skincare-category-manager form input,
+.skincare-category-row > input {
+  min-width: 0;
+  flex: 1;
+}
+
+.skincare-category-list {
+  display: grid;
+  gap: 8px;
+}
+
+.skincare-category-row {
+  justify-content: space-between;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.skincare-category-row > strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.skincare-category-row button {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 6px;
+}
+
+.skincare-category-list p {
+  margin: 0;
+  color: var(--muted);
+}
+
 .personal-panel h2 {
   margin: 0;
   font-size: 18px;

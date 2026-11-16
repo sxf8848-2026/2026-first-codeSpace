@@ -13,7 +13,7 @@ const prefsFile = join(dataDir, "prefs.json");
 const port = Number(process.env.TODO_API_PORT || 5174);
 
 const defaultTodos = {
-  version: 58,
+  version: 59,
   todos: {},
   weeklyTodos: {},
   awesomeRecords: {},
@@ -32,6 +32,7 @@ const defaultTodos = {
   books: [],
   kindnessRecords: [],
   studyGrowthRecords: [],
+  skincareCategories: ["洁面", "爽肤水", "精华", "乳液", "面霜", "防晒", "面膜", "其他"],
   skincareProducts: [],
   rewardRules: [],
   rewardClaims: [],

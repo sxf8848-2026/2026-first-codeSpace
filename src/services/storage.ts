@@ -12,7 +12,7 @@ import { normalizeDivorcePlans } from "./divorcePlans";
 import { normalizeBooks } from "./books";
 import { normalizeKindnessRecords } from "./kindnessRecords";
 import { normalizeStudyGrowthRecords } from "./studyGrowthRecords";
-import { normalizeSkincareProducts } from "./skincareProducts";
+import { normalizeSkincareCategories, normalizeSkincareProducts } from "./skincareProducts";
 import { normalizeRewardClaims, normalizeRewardExpenses, normalizeRewardRules } from "./rewards";
 import { normalizeLearnedContents } from "./learnedContents";
 import { normalizeAiLearnedContents } from "./aiLearnedContents";
@@ -36,7 +36,6 @@ import {
   KindnessRecord,
   StudyGrowthRecord,
   StudyGrowthType,
-  SkincareCategory,
   SkincareProductRecord,
   RewardRuleRecord,
   RewardRuleMode,
@@ -104,6 +103,7 @@ const initialData: TodoData = {
   books: [],
   kindnessRecords: [],
   studyGrowthRecords: [],
+  skincareCategories: normalizeSkincareCategories(undefined),
   skincareProducts: [],
   rewardRules: [],
   rewardClaims: [],
@@ -516,7 +516,7 @@ export function createStudyGrowthRecord(
 export function createSkincareProduct(
   name: string,
   brand: string,
-  category: SkincareCategory,
+  category: string,
   description: string,
 ): SkincareProductRecord {
   const stamp = nowStamp();
@@ -763,10 +763,12 @@ export function normalizeData(raw: unknown): TodoData {
     () => crypto.randomUUID(),
     nowStamp,
   );
+  const skincareCategories: TodoData["skincareCategories"] = normalizeSkincareCategories(value.skincareCategories);
   const skincareProducts: TodoData["skincareProducts"] = normalizeSkincareProducts(
     value.skincareProducts,
     () => crypto.randomUUID(),
     nowStamp,
+    skincareCategories,
   );
   const rewardRules: TodoData["rewardRules"] = normalizeRewardRules(
     value.rewardRules,
@@ -919,6 +921,7 @@ export function normalizeData(raw: unknown): TodoData {
     books,
     kindnessRecords,
     studyGrowthRecords,
+    skincareCategories,
     skincareProducts,
     rewardRules,
     rewardClaims,
