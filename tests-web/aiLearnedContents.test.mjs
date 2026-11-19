@@ -50,6 +50,6 @@ test("normalizes old and partial AI learning data", () => {
     title: " 大模型文章 ", type: "article", direction: "unknown", completed_on: "2026-02-30", source: " 来源 ", url: " example.com ", takeaway: " 收获 ", created_at: "2026-10-01T08:00:00.000Z",
   }], () => "generated", () => "2026-10-01T09:00:00.000Z", () => "2026-10-30");
   assert.deepEqual(normalized[0], {
-    id: "generated", type: "article", direction: "other", title: "大模型文章", completed_on: "2026-10-30", source: "来源", url: "example.com", takeaway: "收获", created_at: "2026-10-01T08:00:00.000Z", updated_at: "2026-10-01T08:00:00.000Z",
+    id: "generated", type: "article", direction: "other", title: "大模型文章", completed_on: "2026-10-30", source: "来源", url: "example.com", takeaway: "收获", prelearning_id: null, created_at: "2026-10-01T08:00:00.000Z", updated_at: "2026-10-01T08:00:00.000Z",
   });
 });

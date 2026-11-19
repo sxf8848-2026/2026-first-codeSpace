@@ -100,6 +100,9 @@ import {
   LearnedContentType,
   AiLearningDirection,
   AiLearningRecord,
+  AiPrelearningRecord,
+  AiPrelearningType,
+  Priority,
   AiAnimeDramaRecord,
   AiAnimeDramaRating,
   WardrobeItemRecord,
@@ -136,6 +139,14 @@ import {
   AiLearnedContentTypeFilter,
   AiLearningDirectionFilter,
 } from "../services/aiLearnedContents";
+import {
+  AI_PRELEARNING_TYPE_OPTIONS,
+  AiPrelearningPriorityFilter,
+  AiPrelearningStatusFilter,
+  AiPrelearningTypeFilter,
+  AiPrelearningStats,
+  aiPrelearningTypeLabel,
+} from "../services/aiPrelearning";
 import type { AiAnimeDramaGenreFilter, AiAnimeDramaRatingFilter } from "../services/aiAnimeDramas";
 import type { OnlineExperienceFilter, OnlineExperienceStats } from "../services/onlineExperiences";
 import type { PastMemoryGroup, PastMemoryStageFilter } from "../services/pastMemories";
@@ -158,6 +169,7 @@ const sidebarIcons: Record<SidebarIconName, typeof LayoutDashboard> = {
   studyGrowth: BrainCircuit,
   skincare: Droplets,
   reward: Gift,
+  aiPrelearning: BrainCircuit,
   aiLearning: BrainCircuit,
   aiAnimeDrama: Video,
   learnedContents: BookOpen,
@@ -2554,7 +2566,7 @@ export function AiLearningPanel({
   records, totalCount, stats, months, draft, query, typeFilter, directionFilter, monthFilter,
   editingRecordId, editingDraft, saveStatus, onDraftChange, onAdd, onQueryChange,
   onTypeFilterChange, onDirectionFilterChange, onMonthFilterChange, onStartEdit,
-  onEditDraftChange, onSaveEdit, onCancelEdit, onDelete,
+  onEditDraftChange, onSaveEdit, onCancelEdit, onDelete, transferSourceTitle, onCancelTransfer,
 }: {
   records: AiLearningRecord[];
   totalCount: number;
@@ -2579,6 +2591,8 @@ export function AiLearningPanel({
   onSaveEdit: (recordId: string) => void;
   onCancelEdit: () => void;
   onDelete: (recordId: string) => void;
+  transferSourceTitle: string | null;
+  onCancelTransfer: () => void;
 }) {
   const maxTrendCount = Math.max(1, ...stats.trend.map((item) => item.count));
   const hasFilters = Boolean(query.trim()) || typeFilter !== "all" || directionFilter !== "all" || monthFilter !== "all";
@@ -2622,6 +2636,7 @@ export function AiLearningPanel({
       </section>
 
       <section className="personal-panel learned-panel" aria-label="AI学习记录">
+        {transferSourceTitle ? <div className="ai-prelearning-transfer-notice">正在转入“{transferSourceTitle}”。保存学习记录后才会完成转入。<button type="button" onClick={onCancelTransfer}>取消</button></div> : null}
         <form className="ai-learning-composer" onSubmit={onAdd}>
           {renderFields(draft, onDraftChange)}
           <button className="primary-button" type="submit"><Plus size={18} />添加记录</button>
@@ -2636,7 +2651,7 @@ export function AiLearningPanel({
         <div className="personal-list learned-list">
           {records.length ? records.map((record) => <article className="personal-item learned-item" key={record.id}>
             {editingRecordId === record.id ? <div className="ai-learning-edit">{renderFields(editingDraft, onEditDraftChange, true)}</div> : <div className="personal-content learned-content">
-              <div className="personal-heading"><strong>{record.title}</strong><span>{learnedContentTypeLabel(record.type)}</span><span>{aiLearningDirectionLabel(record.direction)}</span></div>
+              <div className="personal-heading"><strong>{record.title}</strong><span>{learnedContentTypeLabel(record.type)}</span><span>{aiLearningDirectionLabel(record.direction)}</span>{record.prelearning_id ? <span>来自 AI预学习</span> : null}</div>
               <div className="learned-meta"><time>完成于 {record.completed_on}</time>{record.source ? <span>来源：{record.source}</span> : null}</div>
               <p>{record.takeaway}</p>
               {record.url ? <a href={normalizeExternalHref(record.url)} target="_blank" rel="noreferrer"><ExternalLink size={15} />查看原文或课程</a> : null}
@@ -2645,6 +2660,107 @@ export function AiLearningPanel({
               {editingRecordId === record.id ? <><button type="button" onClick={() => onSaveEdit(record.id)}>保存</button><button type="button" onClick={onCancelEdit} title="取消编辑"><X size={16} /></button></> : <><button type="button" onClick={() => onStartEdit(record)} title="编辑记录"><Pencil size={16} /></button><button type="button" className="danger" onClick={() => onDelete(record.id)} title="删除记录"><Trash2 size={16} /></button></>}
             </div>
           </article>) : <div className="personal-empty">{totalCount && hasFilters ? "没有匹配的 AI 学习记录" : "还没有 AI 学习记录"}</div>}
+        </div>
+      </section>
+    </>
+  );
+}
+
+export type AiPrelearningDraft = {
+  type: AiPrelearningType;
+  direction: AiLearningDirection;
+  priority: Priority;
+  title: string;
+  source: string;
+  url: string;
+};
+
+export function AiPrelearningPanel({
+  records, totalCount, stats, draft, query, typeFilter, directionFilter, priorityFilter, statusFilter,
+  editingRecordId, editingDraft, saveStatus, onDraftChange, onAdd, onQueryChange, onTypeFilterChange,
+  onDirectionFilterChange, onPriorityFilterChange, onStatusFilterChange, onStartEdit, onEditDraftChange,
+  onSaveEdit, onCancelEdit, onDelete, onTransfer,
+}: {
+  records: AiPrelearningRecord[];
+  totalCount: number;
+  stats: AiPrelearningStats;
+  draft: AiPrelearningDraft;
+  query: string;
+  typeFilter: AiPrelearningTypeFilter;
+  directionFilter: "all" | AiLearningDirection;
+  priorityFilter: AiPrelearningPriorityFilter;
+  statusFilter: AiPrelearningStatusFilter;
+  editingRecordId: string | null;
+  editingDraft: AiPrelearningDraft;
+  saveStatus: SaveStatus;
+  onDraftChange: (draft: AiPrelearningDraft) => void;
+  onAdd: (event: FormEvent) => void;
+  onQueryChange: (query: string) => void;
+  onTypeFilterChange: (filter: AiPrelearningTypeFilter) => void;
+  onDirectionFilterChange: (filter: "all" | AiLearningDirection) => void;
+  onPriorityFilterChange: (filter: AiPrelearningPriorityFilter) => void;
+  onStatusFilterChange: (filter: AiPrelearningStatusFilter) => void;
+  onStartEdit: (record: AiPrelearningRecord) => void;
+  onEditDraftChange: (draft: AiPrelearningDraft) => void;
+  onSaveEdit: (recordId: string) => void;
+  onCancelEdit: () => void;
+  onDelete: (recordId: string) => void;
+  onTransfer: (record: AiPrelearningRecord) => void;
+}) {
+  const hasFilters = Boolean(query.trim()) || typeFilter !== "all" || directionFilter !== "all" || priorityFilter !== "all" || statusFilter !== "pending";
+  const renderFields = (value: AiPrelearningDraft, onChange: (next: AiPrelearningDraft) => void, editing = false) => <>
+    <input value={value.title} onChange={(event) => onChange({ ...value, title: event.target.value })} placeholder="AI 视频或课程标题，必填" required autoFocus={editing} />
+    <select value={value.type} onChange={(event) => onChange({ ...value, type: event.target.value as AiPrelearningType })} aria-label="预学习类型">
+      {AI_PRELEARNING_TYPE_OPTIONS.map(([type, label]) => <option key={type} value={type}>{label}</option>)}
+    </select>
+    <select value={value.direction} onChange={(event) => onChange({ ...value, direction: event.target.value as AiLearningDirection })} aria-label="AI方向">
+      {AI_LEARNING_DIRECTION_OPTIONS.map(([direction, label]) => <option key={direction} value={direction}>{label}</option>)}
+    </select>
+    <select value={value.priority} onChange={(event) => onChange({ ...value, priority: event.target.value as Priority })} aria-label="优先级">
+      <option value="high">高优先级</option><option value="medium">中优先级</option><option value="low">低优先级</option>
+    </select>
+    <input value={value.source} onChange={(event) => onChange({ ...value, source: event.target.value })} placeholder="来源，可不填" />
+    <input className="ai-prelearning-url" value={value.url} onChange={(event) => onChange({ ...value, url: event.target.value })} placeholder="视频或课程链接，可不填" />
+  </>;
+  return (
+    <>
+      <header className="topbar personal-topbar">
+        <div><div className="eyebrow"><BrainCircuit size={16} />个人管理</div><h1>AI预学习</h1></div>
+        <div className={`storage-status ${saveStatus.state}`} role="status">{saveStatus.message}</div>
+      </header>
+      <section className="ai-prelearning-stats" aria-label="AI预学习统计">
+        <article><span>待学习</span><strong>{stats.pending}</strong></article>
+        <article><span>高优先级</span><strong>{stats.highPriority}</strong></article>
+        <article><span>视频</span><strong>{stats.video}</strong></article>
+        <article><span>课程</span><strong>{stats.course}</strong></article>
+      </section>
+      <section className="personal-panel learned-panel" aria-label="AI预学习记录">
+        <form className="ai-prelearning-composer" onSubmit={onAdd}>
+          {renderFields(draft, onDraftChange)}
+          <button className="primary-button" type="submit"><Plus size={18} />添加待学内容</button>
+        </form>
+        <div className="personal-toolbar learned-toolbar">
+          <div className="search-box"><Search size={16} /><input value={query} onChange={(event) => onQueryChange(event.target.value)} placeholder="搜索标题或来源" /></div>
+          <select value={typeFilter} onChange={(event) => onTypeFilterChange(event.target.value as AiPrelearningTypeFilter)} aria-label="按类型筛选"><option value="all">全部类型</option>{AI_PRELEARNING_TYPE_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+          <select value={directionFilter} onChange={(event) => onDirectionFilterChange(event.target.value as "all" | AiLearningDirection)} aria-label="按 AI 方向筛选"><option value="all">全部方向</option>{AI_LEARNING_DIRECTION_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+          <select value={priorityFilter} onChange={(event) => onPriorityFilterChange(event.target.value as AiPrelearningPriorityFilter)} aria-label="按优先级筛选"><option value="all">全部优先级</option><option value="high">高优先级</option><option value="medium">中优先级</option><option value="low">低优先级</option></select>
+          <select value={statusFilter} onChange={(event) => onStatusFilterChange(event.target.value as AiPrelearningStatusFilter)} aria-label="按状态筛选"><option value="pending">待学习</option><option value="transferred">已转入 AI学习</option><option value="all">全部状态</option></select>
+          <span>当前展示 <strong>{records.length}</strong> 条</span>
+        </div>
+        <div className="personal-list learned-list">
+          {records.length ? records.map((record) => {
+            const transferred = Boolean(record.transferred_at);
+            return <article className="personal-item learned-item" key={record.id}>
+              {editingRecordId === record.id ? <div className="ai-prelearning-edit">{renderFields(editingDraft, onEditDraftChange, true)}</div> : <div className="personal-content learned-content">
+                <div className="personal-heading"><strong>{record.title}</strong><span>{aiPrelearningTypeLabel(record.type)}</span><span>{aiLearningDirectionLabel(record.direction)}</span><span>{record.priority === "high" ? "高优先级" : record.priority === "medium" ? "中优先级" : "低优先级"}</span>{transferred ? <span>已转入 AI学习</span> : null}</div>
+                <div className="learned-meta"><time>{transferred ? `转入于 ${record.transferred_at?.slice(0, 10)}` : `更新于 ${record.updated_at.slice(0, 10)}`}</time>{record.source ? <span>来源：{record.source}</span> : null}</div>
+                {record.url ? <a href={normalizeExternalHref(record.url)} target="_blank" rel="noreferrer"><ExternalLink size={15} />查看视频或课程</a> : null}
+              </div>}
+              <div className="personal-actions learned-actions">
+                {editingRecordId === record.id ? <><button type="button" onClick={() => onSaveEdit(record.id)}>保存</button><button type="button" onClick={onCancelEdit} title="取消编辑"><X size={16} /></button></> : transferred ? <span className="ai-prelearning-readonly">已转入后只读</span> : <><button type="button" onClick={() => onTransfer(record)}>完成并转入 AI学习</button><button type="button" onClick={() => onStartEdit(record)} title="编辑待学内容"><Pencil size={16} /></button><button type="button" className="danger" onClick={() => onDelete(record.id)} title="删除待学内容"><Trash2 size={16} /></button></>}
+              </div>
+            </article>;
+          }) : <div className="personal-empty">{totalCount && hasFilters ? "没有匹配的待学内容" : "还没有待学内容"}</div>}
         </div>
       </section>
     </>

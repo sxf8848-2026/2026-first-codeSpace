@@ -13,7 +13,7 @@ const prefsFile = join(dataDir, "prefs.json");
 const port = Number(process.env.TODO_API_PORT || 5174);
 
 const defaultTodos = {
-  version: 59,
+  version: 60,
   todos: {},
   weeklyTodos: {},
   awesomeRecords: {},
@@ -39,6 +39,7 @@ const defaultTodos = {
   rewardExpenses: [],
   learnedContents: [],
   aiLearnedContents: [],
+  aiPrelearningRecords: [],
   aiAnimeDramas: [],
   onlineExperiences: [],
   wardrobeItems: [],

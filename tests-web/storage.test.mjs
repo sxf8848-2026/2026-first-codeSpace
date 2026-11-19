@@ -19,6 +19,7 @@ import { normalizeSkincareCategories, normalizeSkincareProducts } from "../src/s
 import { normalizeRewardClaims, normalizeRewardExpenses, normalizeRewardRules } from "../src/services/rewards.ts";
 import { normalizeLearnedContents } from "../src/services/learnedContents.ts";
 import { normalizeAiLearnedContents } from "../src/services/aiLearnedContents.ts";
+import { normalizeAiPrelearningRecords } from "../src/services/aiPrelearning.ts";
 import { normalizeAiAnimeDramas } from "../src/services/aiAnimeDramas.ts";
 import { normalizeWardrobeItems } from "../src/services/wardrobeItems.ts";
 import { migrateLegacyWeeklyDeliveries } from "../src/services/deliveries.ts";
@@ -79,6 +80,10 @@ test("normalizes old todo data without past memories", () => {
 
 test("normalizes old todo data without annual plans", () => {
   assert.deepEqual(normalizeAnnualPlans(undefined), {});
+});
+
+test("normalizes old todo data without AI prelearning records", () => {
+  assert.deepEqual(normalizeAiPrelearningRecords(undefined), []);
 });
 
 test("normalizes old todo data without daily readings", () => {

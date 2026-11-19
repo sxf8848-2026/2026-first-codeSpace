@@ -2849,6 +2849,58 @@ h1 {
   justify-self: start;
 }
 
+.ai-prelearning-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(120px, 1fr));
+  gap: 12px;
+}
+
+.ai-prelearning-stats article {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  background: var(--panel-subtle);
+}
+
+.ai-prelearning-stats span,
+.ai-prelearning-readonly {
+  color: var(--muted);
+}
+
+.ai-prelearning-stats strong {
+  color: var(--text);
+  font-size: 30px;
+}
+
+.ai-prelearning-composer,
+.ai-prelearning-edit {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 130px 180px 150px;
+  gap: 12px;
+}
+
+.ai-prelearning-url,
+.ai-prelearning-composer .primary-button {
+  grid-column: 1 / -1;
+}
+
+.ai-prelearning-composer .primary-button {
+  justify-self: start;
+}
+
+.ai-prelearning-transfer-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  color: var(--brand-strong);
+  border: 1px solid var(--border-strong);
+  background: var(--panel-subtle);
+}
+
 .ai-anime-composer,
 .ai-anime-edit {
   display: grid;
@@ -2892,6 +2944,7 @@ h1 {
 .learned-list .personal-empty,
 .learned-item:has(.learned-edit),
 .learned-item:has(.ai-learning-edit),
+.learned-item:has(.ai-prelearning-edit),
 .learned-item:has(.ai-anime-edit) {
   grid-column: 1 / -1;
 }
@@ -5293,6 +5346,10 @@ textarea:focus {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .ai-prelearning-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .learned-trend-chart {
     overflow-x: auto;
     grid-template-columns: repeat(12, minmax(54px, 1fr));
@@ -5302,6 +5359,8 @@ textarea:focus {
   .learned-edit,
   .ai-learning-composer,
   .ai-learning-edit,
+  .ai-prelearning-composer,
+  .ai-prelearning-edit,
   .ai-anime-composer,
   .ai-anime-edit,
   .learned-list,
@@ -5319,6 +5378,7 @@ textarea:focus {
   .learned-list .personal-empty,
   .learned-item:has(.learned-edit),
   .learned-item:has(.ai-learning-edit),
+  .learned-item:has(.ai-prelearning-edit),
   .learned-item:has(.ai-anime-edit) {
     grid-column: auto;
   }
@@ -5328,6 +5388,11 @@ textarea:focus {
   .ai-learning-composer textarea,
   .ai-learning-composer .primary-button,
   .ai-learning-edit textarea {
+    grid-column: auto;
+  }
+
+  .ai-prelearning-url,
+  .ai-prelearning-composer .primary-button {
     grid-column: auto;
   }
 

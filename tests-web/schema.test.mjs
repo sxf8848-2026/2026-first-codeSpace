@@ -268,6 +268,21 @@ const validAiLearnedContent = {
   id: "ai-learned-content-1",
   title: "大模型学习文章",
   direction: "llm",
+  prelearning_id: null,
+};
+
+const validAiPrelearningRecord = {
+  id: "ai-prelearning-1",
+  title: "智能体课程",
+  type: "course",
+  direction: "agent",
+  priority: "high",
+  source: "课程平台",
+  url: "https://example.com/course",
+  created_at: "2026-11-19T08:00:00.000Z",
+  updated_at: "2026-11-19T08:00:00.000Z",
+  transferred_at: null,
+  ai_learning_id: null,
 };
 
 const validAiAnimeDrama = {
@@ -348,6 +363,7 @@ function makeTodosPayload(overrides = {}) {
     rewardExpenses: [validRewardExpense],
     learnedContents: [validLearnedContent],
     aiLearnedContents: [validAiLearnedContent],
+    aiPrelearningRecords: [],
     aiAnimeDramas: [validAiAnimeDrama],
     onlineExperiences: [validOnlineExperience],
     wardrobeItems: [validWardrobeItem],
@@ -464,6 +480,23 @@ test("validates independent AI learning records", () => {
   assert.equal(isValidTodosPayload(makeTodosPayload({ aiLearnedContents: [{ ...validAiLearnedContent, takeaway: " " }] })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ aiLearnedContents: [{ ...validAiLearnedContent, completed_on: "2026-02-30" }] })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ aiLearnedContents: [{ ...validAiLearnedContent, updated_at: false }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiLearnedContents: [{ ...validAiLearnedContent, prelearning_id: false }] })), false);
+});
+
+test("validates AI预学习 records and their transfer association", () => {
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiPrelearningRecords: [validAiPrelearningRecord] })), true);
+  const missing = makeTodosPayload();
+  delete missing.aiPrelearningRecords;
+  assert.equal(isValidTodosPayload(missing), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiPrelearningRecords: [{ ...validAiPrelearningRecord, type: "article" }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiPrelearningRecords: [{ ...validAiPrelearningRecord, priority: "urgent" }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiPrelearningRecords: [{ ...validAiPrelearningRecord, transferred_at: "invalid" }] })), false);
+
+  const linkedLearning = { ...validAiLearnedContent, id: "ai-learning-linked", prelearning_id: validAiPrelearningRecord.id };
+  const linkedPrelearning = { ...validAiPrelearningRecord, ai_learning_id: linkedLearning.id, transferred_at: "2026-11-19T09:00:00.000Z" };
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiLearnedContents: [linkedLearning], aiPrelearningRecords: [linkedPrelearning] })), true);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiLearnedContents: [linkedLearning], aiPrelearningRecords: [validAiPrelearningRecord] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiLearnedContents: [validAiLearnedContent], aiPrelearningRecords: [linkedPrelearning] })), false);
 });
 
 test("validates AI anime drama records", () => {

@@ -100,6 +100,7 @@ export function normalizeAiLearnedContents(
         source: typeof item.source === "string" ? item.source.trim() : "",
         url: typeof item.url === "string" ? item.url.trim() : "",
         takeaway: typeof item.takeaway === "string" ? item.takeaway.trim() : "",
+        prelearning_id: typeof item.prelearning_id === "string" && item.prelearning_id.trim() ? item.prelearning_id.trim() : null,
         created_at: createdAt,
         updated_at: typeof item.updated_at === "string" && item.updated_at ? item.updated_at : createdAt,
       };

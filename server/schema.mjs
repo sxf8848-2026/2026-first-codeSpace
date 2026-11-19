@@ -10,6 +10,7 @@ const allowedRewardRuleModes = new Set(["fixed", "tiered"]);
 const allowedRewardRulePeriods = new Set(["daily", "weekly"]);
 const allowedLearnedContentTypes = new Set(["article", "course", "book", "video", "other"]);
 const allowedAiLearningDirections = new Set(["llm", "prompt_engineering", "rag", "agent", "ai_tools", "ml_foundations", "other"]);
+const allowedAiPrelearningTypes = new Set(["video", "course"]);
 const allowedAiAnimeDramaRatings = new Set(["SSS", "SS", "S"]);
 const dateKeyPattern = /^\d{4}-\d{2}-\d{2}$/;
 const monthKeyPattern = /^\d{4}-\d{2}$/;
@@ -44,6 +45,7 @@ export function isValidTodosPayload(payload) {
   if (!Array.isArray(payload.rewardExpenses)) return false;
   if (!Array.isArray(payload.learnedContents)) return false;
   if (!Array.isArray(payload.aiLearnedContents)) return false;
+  if (!Array.isArray(payload.aiPrelearningRecords)) return false;
   if (!Array.isArray(payload.aiAnimeDramas)) return false;
   if (!Array.isArray(payload.onlineExperiences)) return false;
   if (!Array.isArray(payload.wardrobeItems)) return false;
@@ -74,10 +76,12 @@ export function isValidTodosPayload(payload) {
   if (!payload.rewardExpenses.every(isValidRewardExpense)) return false;
   if (!payload.learnedContents.every(isValidLearnedContent)) return false;
   if (!payload.aiLearnedContents.every(isValidAiLearnedContent)) return false;
+  if (!payload.aiPrelearningRecords.every(isValidAiPrelearningRecord)) return false;
   if (!payload.aiAnimeDramas.every(isValidAiAnimeDrama)) return false;
   if (!payload.onlineExperiences.every(isValidOnlineExperience)) return false;
   if (!payload.wardrobeItems.every(isValidWardrobeItem)) return false;
   if (!payload.pastMemories.every(isValidPastMemory)) return false;
+  if (!hasValidAiPrelearningLinks(payload.aiPrelearningRecords, payload.aiLearnedContents)) return false;
   const annualPlansValid = Object.entries(payload.annualPlans).every(([year, records]) =>
     yearKeyPattern.test(year) && Array.isArray(records) && records.every(isValidAnnualPlan),
   );
@@ -465,7 +469,36 @@ function isValidLearnedContent(record) {
 }
 
 function isValidAiLearnedContent(record) {
-  return isValidLearnedContent(record) && allowedAiLearningDirections.has(record.direction);
+  return isValidLearnedContent(record)
+    && allowedAiLearningDirections.has(record.direction)
+    && (record.prelearning_id === null || isNonEmptyString(record.prelearning_id));
+}
+
+function isValidAiPrelearningRecord(record) {
+  if (!isPlainObject(record)) return false;
+  if (!isNonEmptyString(record.id) || !isNonEmptyString(record.title)) return false;
+  if (!allowedAiPrelearningTypes.has(record.type) || !allowedAiLearningDirections.has(record.direction)) return false;
+  if (!allowedPriorities.has(record.priority)) return false;
+  if (typeof record.source !== "string" || typeof record.url !== "string") return false;
+  if (!isDateTimeStamp(record.created_at) || !isDateTimeStamp(record.updated_at)) return false;
+  if (record.transferred_at !== null && !isDateTimeStamp(record.transferred_at)) return false;
+  return record.ai_learning_id === null || isNonEmptyString(record.ai_learning_id);
+}
+
+function hasValidAiPrelearningLinks(prelearningRecords, learnedRecords) {
+  const learningById = new Map(learnedRecords.map((record) => [record.id, record]));
+  const prelearningById = new Map(prelearningRecords.map((record) => [record.id, record]));
+  if (learningById.size !== learnedRecords.length || prelearningById.size !== prelearningRecords.length) return false;
+  return prelearningRecords.every((record) => {
+    if (record.ai_learning_id === null || record.transferred_at === null) {
+      return record.ai_learning_id === null && record.transferred_at === null;
+    }
+    return learningById.get(record.ai_learning_id)?.prelearning_id === record.id;
+  }) && learnedRecords.every((record) => {
+    if (record.prelearning_id === null) return true;
+    const source = prelearningById.get(record.prelearning_id);
+    return source?.ai_learning_id === record.id && source.transferred_at !== null;
+  });
 }
 
 function isValidAiAnimeDrama(record) {

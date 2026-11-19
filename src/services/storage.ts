@@ -16,6 +16,7 @@ import { normalizeSkincareCategories, normalizeSkincareProducts } from "./skinca
 import { normalizeRewardClaims, normalizeRewardExpenses, normalizeRewardRules } from "./rewards";
 import { normalizeLearnedContents } from "./learnedContents";
 import { normalizeAiLearnedContents } from "./aiLearnedContents";
+import { normalizeAiPrelearningRecords } from "./aiPrelearning";
 import { normalizeAiAnimeDramas } from "./aiAnimeDramas";
 import { normalizeOnlineExperiences } from "./onlineExperiences";
 import { normalizeWardrobeItems } from "./wardrobeItems";
@@ -45,6 +46,8 @@ import {
   LearnedContentType,
   AiLearningDirection,
   AiLearningRecord,
+  AiPrelearningRecord,
+  AiPrelearningType,
   OnlineExperienceRecord,
   WardrobeItemRecord,
   PastMemoryRecord,
@@ -110,6 +113,7 @@ const initialData: TodoData = {
   rewardExpenses: [],
   learnedContents: [],
   aiLearnedContents: [],
+  aiPrelearningRecords: [],
   aiAnimeDramas: [],
   onlineExperiences: [],
   wardrobeItems: [],
@@ -598,8 +602,33 @@ export function createAiLearnedContent(
     source: source.trim(),
     url: url.trim(),
     takeaway: takeaway.trim(),
+    prelearning_id: null,
     created_at: stamp,
     updated_at: stamp,
+  };
+}
+
+export function createAiPrelearningRecord(
+  type: AiPrelearningType,
+  direction: AiLearningDirection,
+  priority: Priority,
+  title: string,
+  source: string,
+  url: string,
+): AiPrelearningRecord {
+  const stamp = nowStamp();
+  return {
+    id: crypto.randomUUID(),
+    title: title.trim(),
+    type,
+    direction,
+    priority,
+    source: source.trim(),
+    url: url.trim(),
+    created_at: stamp,
+    updated_at: stamp,
+    transferred_at: null,
+    ai_learning_id: null,
   };
 }
 
@@ -796,6 +825,11 @@ export function normalizeData(raw: unknown): TodoData {
     nowStamp,
     () => dateKey(new Date()),
   );
+  const aiPrelearningRecords: TodoData["aiPrelearningRecords"] = normalizeAiPrelearningRecords(
+    value.aiPrelearningRecords,
+    () => crypto.randomUUID(),
+    nowStamp,
+  );
   const aiAnimeDramas: TodoData["aiAnimeDramas"] = normalizeAiAnimeDramas(
     value.aiAnimeDramas,
     () => crypto.randomUUID(),
@@ -928,6 +962,7 @@ export function normalizeData(raw: unknown): TodoData {
     rewardExpenses,
     learnedContents,
     aiLearnedContents,
+    aiPrelearningRecords,
     aiAnimeDramas,
     onlineExperiences,
     wardrobeItems,
@@ -968,6 +1003,7 @@ function hasTasks(data: TodoData): boolean {
     data.rewardExpenses.length > 0 ||
     data.learnedContents.length > 0 ||
     data.aiLearnedContents.length > 0 ||
+    data.aiPrelearningRecords.length > 0 ||
     data.aiAnimeDramas.length > 0 ||
     data.onlineExperiences.length > 0 ||
     data.wardrobeItems.length > 0 ||

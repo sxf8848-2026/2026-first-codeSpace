@@ -15,6 +15,7 @@ import {
   SkincarePanel,
   RewardPanel,
   AiLearningPanel,
+  AiPrelearningPanel,
   AiAnimeDramaPanel,
   LearnedContentsPanel,
   OnlineExperiencePanel,
@@ -59,6 +60,7 @@ import {
   createRewardRule,
   createLearnedContent,
   createAiLearnedContent,
+  createAiPrelearningRecord,
   createAiAnimeDrama,
   createOnlineExperience,
   createWardrobeItem,
@@ -141,6 +143,13 @@ import {
   getVisibleAiLearnedContents,
 } from "./services/aiLearnedContents";
 import {
+  AiPrelearningPriorityFilter,
+  AiPrelearningStatusFilter,
+  AiPrelearningTypeFilter,
+  getAiPrelearningStats,
+  getVisibleAiPrelearningRecords,
+} from "./services/aiPrelearning";
+import {
   getAiAnimeDramaGenres,
   getVisibleAiAnimeDramas,
   type AiAnimeDramaGenreFilter,
@@ -218,6 +227,8 @@ import {
   LearnedContentType,
   AiLearningDirection,
   AiLearningRecord,
+  AiPrelearningRecord,
+  AiPrelearningType,
   AiAnimeDramaRecord,
   AiAnimeDramaRating,
   OnlineExperienceRecord,
@@ -348,6 +359,7 @@ type RewardRuleDraft = { sequence: string; name: string; mode: RewardRuleMode; p
 type RewardExpenseDraft = { purpose: string; amount: string; consumed_on: string; note: string };
 type LearnedContentDraft = { type: LearnedContentType; title: string; completed_on: string; source: string; url: string; takeaway: string };
 type AiLearningDraft = LearnedContentDraft & { direction: AiLearningDirection };
+type AiPrelearningDraft = { type: AiPrelearningType; direction: AiLearningDirection; priority: "high" | "medium" | "low"; title: string; source: string; url: string };
 type AiAnimeDramaDraft = {
   sequence: string;
   rating: AiAnimeDramaRating | "";
@@ -380,6 +392,10 @@ function createBlankLearnedContentDraft(): LearnedContentDraft {
 
 function createBlankAiLearningDraft(): AiLearningDraft {
   return { ...createBlankLearnedContentDraft(), direction: "llm" };
+}
+
+function createBlankAiPrelearningDraft(): AiPrelearningDraft {
+  return { type: "video", direction: "llm", priority: "medium", title: "", source: "", url: "" };
 }
 
 function createBlankAiAnimeDramaDraft(): AiAnimeDramaDraft {
@@ -509,6 +525,15 @@ export function App() {
   const [aiLearningMonthFilter, setAiLearningMonthFilter] = useState<LearnedContentMonthFilter>("all");
   const [editingAiLearningId, setEditingAiLearningId] = useState<string | null>(null);
   const [aiLearningEditDraft, setAiLearningEditDraft] = useState<AiLearningDraft>(createBlankAiLearningDraft);
+  const [aiPrelearningDraft, setAiPrelearningDraft] = useState<AiPrelearningDraft>(createBlankAiPrelearningDraft);
+  const [aiPrelearningQuery, setAiPrelearningQuery] = useState("");
+  const [aiPrelearningTypeFilter, setAiPrelearningTypeFilter] = useState<AiPrelearningTypeFilter>("all");
+  const [aiPrelearningDirectionFilter, setAiPrelearningDirectionFilter] = useState<"all" | AiLearningDirection>("all");
+  const [aiPrelearningPriorityFilter, setAiPrelearningPriorityFilter] = useState<AiPrelearningPriorityFilter>("all");
+  const [aiPrelearningStatusFilter, setAiPrelearningStatusFilter] = useState<AiPrelearningStatusFilter>("pending");
+  const [editingAiPrelearningId, setEditingAiPrelearningId] = useState<string | null>(null);
+  const [aiPrelearningEditDraft, setAiPrelearningEditDraft] = useState<AiPrelearningDraft>(createBlankAiPrelearningDraft);
+  const [pendingAiPrelearningTransferId, setPendingAiPrelearningTransferId] = useState<string | null>(null);
   const [aiAnimeDramaDraft, setAiAnimeDramaDraft] = useState<AiAnimeDramaDraft>(createBlankAiAnimeDramaDraft);
   const [aiAnimeDramaQuery, setAiAnimeDramaQuery] = useState("");
   const [aiAnimeDramaGenreFilter, setAiAnimeDramaGenreFilter] = useState<AiAnimeDramaGenreFilter>("all");
@@ -696,6 +721,14 @@ export function App() {
   const aiLearnedContentStats = useMemo(
     () => getAiLearnedContentStats(activeData.aiLearnedContents, todayMonth),
     [activeData.aiLearnedContents, todayMonth],
+  );
+  const visibleAiPrelearningRecords = useMemo(
+    () => getVisibleAiPrelearningRecords(activeData.aiPrelearningRecords, aiPrelearningQuery, aiPrelearningTypeFilter, aiPrelearningDirectionFilter, aiPrelearningPriorityFilter, aiPrelearningStatusFilter),
+    [activeData.aiPrelearningRecords, aiPrelearningDirectionFilter, aiPrelearningPriorityFilter, aiPrelearningQuery, aiPrelearningStatusFilter, aiPrelearningTypeFilter],
+  );
+  const aiPrelearningStats = useMemo(
+    () => getAiPrelearningStats(activeData.aiPrelearningRecords),
+    [activeData.aiPrelearningRecords],
   );
   const visibleAiAnimeDramas = useMemo(
     () => getVisibleAiAnimeDramas(activeData.aiAnimeDramas, aiAnimeDramaQuery, aiAnimeDramaGenreFilter, aiAnimeDramaRatingFilter),
@@ -943,6 +976,7 @@ export function App() {
 
   function changeView(view: AppView) {
     setActiveView(view);
+    if (view !== "aiLearning") setPendingAiPrelearningTransferId(null);
     if (view === "dashboard") {
       const today = dateKey(new Date());
       updateData((value) => applyAutoCarryOverForDay(applyDefaultTasks(value, today, defaultTasks), today));
@@ -1128,6 +1162,10 @@ export function App() {
 
   function replaceAiLearnedContents(aiLearnedContents: AiLearningRecord[]) {
     updateData((value) => ({ ...value, aiLearnedContents }));
+  }
+
+  function replaceAiPrelearningRecords(aiPrelearningRecords: AiPrelearningRecord[]) {
+    updateData((value) => ({ ...value, aiPrelearningRecords }));
   }
 
   function replaceAiAnimeDramas(aiAnimeDramas: AiAnimeDramaRecord[]) {
@@ -1724,8 +1762,12 @@ export function App() {
     const title = aiLearningDraft.title.trim();
     const takeaway = aiLearningDraft.takeaway.trim();
     if (!title || !takeaway || !aiLearningDraft.completed_on) return;
-    replaceAiLearnedContents([
-      createAiLearnedContent(
+    updateData((value) => {
+      const source = pendingAiPrelearningTransferId
+        ? value.aiPrelearningRecords.find((record) => record.id === pendingAiPrelearningTransferId && !record.transferred_at)
+        : undefined;
+      const learningRecord = {
+        ...createAiLearnedContent(
         aiLearningDraft.type,
         aiLearningDraft.direction,
         title,
@@ -1733,10 +1775,23 @@ export function App() {
         aiLearningDraft.source,
         aiLearningDraft.url,
         takeaway,
-      ),
-      ...activeData.aiLearnedContents,
-    ]);
+        ),
+        prelearning_id: source?.id ?? null,
+      };
+      const stamp = nowStamp();
+      return {
+        ...value,
+        aiLearnedContents: [learningRecord, ...value.aiLearnedContents],
+        aiPrelearningRecords: source ? value.aiPrelearningRecords.map((record) => record.id === source.id ? {
+          ...record,
+          transferred_at: stamp,
+          ai_learning_id: learningRecord.id,
+          updated_at: stamp,
+        } : record) : value.aiPrelearningRecords,
+      };
+    });
     setAiLearningDraft(createBlankAiLearningDraft());
+    setPendingAiPrelearningTransferId(null);
   }
 
   function startAiLearningEdit(record: AiLearningRecord) {
@@ -1771,12 +1826,77 @@ export function App() {
 
   function deleteAiLearning(recordId: string) {
     const record = activeData.aiLearnedContents.find((item) => item.id === recordId);
-    if (!record || !window.confirm(`确定删除“${record.title}”吗？`)) return;
-    replaceAiLearnedContents(activeData.aiLearnedContents.filter((item) => item.id !== recordId));
+    const message = record?.prelearning_id
+      ? `删除“${record.title}”会同时删除对应的 AI预学习记录，确定继续吗？`
+      : `确定删除“${record?.title}”吗？`;
+    if (!record || !window.confirm(message)) return;
+    updateData((value) => ({
+      ...value,
+      aiLearnedContents: value.aiLearnedContents.filter((item) => item.id !== recordId),
+      aiPrelearningRecords: record.prelearning_id
+        ? value.aiPrelearningRecords.filter((item) => item.id !== record.prelearning_id)
+        : value.aiPrelearningRecords,
+    }));
     if (editingAiLearningId === recordId) {
       setEditingAiLearningId(null);
       setAiLearningEditDraft(createBlankAiLearningDraft());
     }
+  }
+
+  function addAiPrelearning(event: FormEvent) {
+    event.preventDefault();
+    const title = aiPrelearningDraft.title.trim();
+    if (!title) return;
+    replaceAiPrelearningRecords([
+      createAiPrelearningRecord(aiPrelearningDraft.type, aiPrelearningDraft.direction, aiPrelearningDraft.priority, title, aiPrelearningDraft.source, aiPrelearningDraft.url),
+      ...activeData.aiPrelearningRecords,
+    ]);
+    setAiPrelearningDraft(createBlankAiPrelearningDraft());
+  }
+
+  function startAiPrelearningEdit(record: AiPrelearningRecord) {
+    setEditingAiPrelearningId(record.id);
+    setAiPrelearningEditDraft({ type: record.type, direction: record.direction, priority: record.priority, title: record.title, source: record.source, url: record.url });
+  }
+
+  function saveAiPrelearningEdit(recordId: string) {
+    const title = aiPrelearningEditDraft.title.trim();
+    if (!title) return;
+    replaceAiPrelearningRecords(activeData.aiPrelearningRecords.map((record) => record.id === recordId && !record.transferred_at ? {
+      ...record,
+      ...aiPrelearningEditDraft,
+      title,
+      source: aiPrelearningEditDraft.source.trim(),
+      url: aiPrelearningEditDraft.url.trim(),
+      updated_at: nowStamp(),
+    } : record));
+    setEditingAiPrelearningId(null);
+    setAiPrelearningEditDraft(createBlankAiPrelearningDraft());
+  }
+
+  function deleteAiPrelearning(recordId: string) {
+    const record = activeData.aiPrelearningRecords.find((item) => item.id === recordId);
+    if (!record || record.transferred_at || !window.confirm(`确定删除“${record.title}”吗？`)) return;
+    replaceAiPrelearningRecords(activeData.aiPrelearningRecords.filter((item) => item.id !== recordId));
+    if (editingAiPrelearningId === recordId) {
+      setEditingAiPrelearningId(null);
+      setAiPrelearningEditDraft(createBlankAiPrelearningDraft());
+    }
+  }
+
+  function transferAiPrelearning(record: AiPrelearningRecord) {
+    if (record.transferred_at) return;
+    setAiLearningDraft({
+      type: record.type,
+      direction: record.direction,
+      title: record.title,
+      completed_on: dateKey(new Date()),
+      source: record.source,
+      url: record.url,
+      takeaway: "",
+    });
+    setPendingAiPrelearningTransferId(record.id);
+    setActiveView("aiLearning");
   }
 
   function addAiAnimeDrama(event: FormEvent) {
@@ -3457,6 +3577,36 @@ export function App() {
             onSaveEdit={saveAiLearningEdit}
             onCancelEdit={() => { setEditingAiLearningId(null); setAiLearningEditDraft(createBlankAiLearningDraft()); }}
             onDelete={deleteAiLearning}
+            transferSourceTitle={pendingAiPrelearningTransferId ? activeData.aiPrelearningRecords.find((record) => record.id === pendingAiPrelearningTransferId)?.title ?? null : null}
+            onCancelTransfer={() => setPendingAiPrelearningTransferId(null)}
+          />
+        ) : activeView === "aiPrelearning" ? (
+          <AiPrelearningPanel
+            records={visibleAiPrelearningRecords}
+            totalCount={activeData.aiPrelearningRecords.length}
+            stats={aiPrelearningStats}
+            draft={aiPrelearningDraft}
+            query={aiPrelearningQuery}
+            typeFilter={aiPrelearningTypeFilter}
+            directionFilter={aiPrelearningDirectionFilter}
+            priorityFilter={aiPrelearningPriorityFilter}
+            statusFilter={aiPrelearningStatusFilter}
+            editingRecordId={editingAiPrelearningId}
+            editingDraft={aiPrelearningEditDraft}
+            saveStatus={projectSaveStatus}
+            onDraftChange={setAiPrelearningDraft}
+            onAdd={addAiPrelearning}
+            onQueryChange={setAiPrelearningQuery}
+            onTypeFilterChange={setAiPrelearningTypeFilter}
+            onDirectionFilterChange={setAiPrelearningDirectionFilter}
+            onPriorityFilterChange={setAiPrelearningPriorityFilter}
+            onStatusFilterChange={setAiPrelearningStatusFilter}
+            onStartEdit={startAiPrelearningEdit}
+            onEditDraftChange={setAiPrelearningEditDraft}
+            onSaveEdit={saveAiPrelearningEdit}
+            onCancelEdit={() => { setEditingAiPrelearningId(null); setAiPrelearningEditDraft(createBlankAiPrelearningDraft()); }}
+            onDelete={deleteAiPrelearning}
+            onTransfer={transferAiPrelearning}
           />
         ) : activeView === "aiAnimeDramas" ? (
           <AiAnimeDramaPanel
@@ -3688,6 +3838,7 @@ const emptyData: TodoData = {
   rewardExpenses: [],
   learnedContents: [],
   aiLearnedContents: [],
+  aiPrelearningRecords: [],
   aiAnimeDramas: [],
   onlineExperiences: [],
   wardrobeItems: [],

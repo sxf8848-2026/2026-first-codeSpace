@@ -13,6 +13,7 @@ export type SidebarIconName =
   | "studyGrowth"
   | "skincare"
   | "reward"
+  | "aiPrelearning"
   | "aiLearning"
   | "aiAnimeDrama"
   | "learnedContents"
@@ -83,6 +84,7 @@ export const SIDEBAR_GROUPS = [
     items: [
       { view: "skincare", label: "个人护肤", icon: "skincare" },
       { view: "reward", label: "个人奖励", icon: "reward" },
+      { view: "aiPrelearning", label: "AI预学习", icon: "aiPrelearning" },
       { view: "aiLearning", label: "AI学习", icon: "aiLearning" },
       { view: "aiAnimeDramas", label: "AI漫剧", icon: "aiAnimeDrama" },
       { view: "learnedContents", label: "个人已学习", icon: "learnedContents" },

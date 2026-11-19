@@ -316,6 +316,23 @@ export type AiLearningDirection =
 
 export type AiLearningRecord = LearnedContentRecord & {
   direction: AiLearningDirection;
+  prelearning_id: string | null;
+};
+
+export type AiPrelearningType = "video" | "course";
+
+export type AiPrelearningRecord = {
+  id: string;
+  title: string;
+  type: AiPrelearningType;
+  direction: AiLearningDirection;
+  priority: Priority;
+  source: string;
+  url: string;
+  created_at: string;
+  updated_at: string;
+  transferred_at: string | null;
+  ai_learning_id: string | null;
 };
 
 export type AiAnimeDramaRating = "SSS" | "SS" | "S";
@@ -372,6 +389,7 @@ export type TodoData = {
   rewardExpenses: RewardExpenseRecord[];
   learnedContents: LearnedContentRecord[];
   aiLearnedContents: AiLearningRecord[];
+  aiPrelearningRecords: AiPrelearningRecord[];
   aiAnimeDramas: AiAnimeDramaRecord[];
   onlineExperiences: OnlineExperienceRecord[];
   wardrobeItems: WardrobeItemRecord[];
