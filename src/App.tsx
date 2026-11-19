@@ -3080,6 +3080,7 @@ export function App() {
             onStartTask={startTodayTask}
             onOpenDaily={openTodayDaily}
             onOpenHabits={openTodayHabits}
+            onNavigate={changeView}
           />
         ) : activeView === "habits" ? (
           <HabitPanel

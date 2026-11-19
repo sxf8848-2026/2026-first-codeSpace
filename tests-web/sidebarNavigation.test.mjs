@@ -42,6 +42,13 @@ test("keeps dashboard independent and sidebar views unique", () => {
   );
 });
 
+test("uses the complete sidebar configuration as the dashboard navigation source", () => {
+  const dashboardNavigation = [SIDEBAR_PRIMARY_ITEM, ...SIDEBAR_GROUPS.flatMap((group) => group.items)];
+  assert.equal(dashboardNavigation[0].view, "dashboard");
+  assert.equal(dashboardNavigation.length, 26);
+  assert.equal(new Set(dashboardNavigation.map((item) => item.view)).size, dashboardNavigation.length);
+});
+
 test("finds the group that should expand for the active view", () => {
   assert.equal(getSidebarGroupLabel("dashboard"), null);
   assert.equal(getSidebarGroupLabel("habits"), "日常计划");

@@ -3530,6 +3530,7 @@ export function DashboardPanel({
   onStartTask,
   onOpenDaily,
   onOpenHabits,
+  onNavigate,
 }: {
   today: Date;
   saveStatus: SaveStatus;
@@ -3548,7 +3549,10 @@ export function DashboardPanel({
   onStartTask: (taskId: string) => void;
   onOpenDaily: () => void;
   onOpenHabits: () => void;
+  onNavigate: (view: AppView) => void;
 }) {
+  const [collapsedNavigationGroups, setCollapsedNavigationGroups] = useState<SidebarGroupLabel[]>([]);
+  const DashboardIcon = sidebarIcons[SIDEBAR_PRIMARY_ITEM.icon];
   return (
     <>
       <header className="topbar dashboard-topbar">
@@ -3648,6 +3652,48 @@ export function DashboardPanel({
             )}
           </div>
         </section>
+      </section>
+
+      <section className="dashboard-panel dashboard-navigation" aria-label="功能导航">
+        <div className="dashboard-section-header">
+          <div>
+            <div className="eyebrow"><LayoutDashboard size={16} />功能导航</div>
+            <strong>一级分栏与二级页面</strong>
+          </div>
+        </div>
+        <button className="dashboard-navigation-root" type="button" aria-current="page" disabled>
+          <DashboardIcon size={17} />
+          <span>{SIDEBAR_PRIMARY_ITEM.label}</span>
+          <small>当前页</small>
+        </button>
+        <div className="dashboard-navigation-groups">
+          {SIDEBAR_GROUPS.map((group, index) => {
+            const expanded = !collapsedNavigationGroups.includes(group.label);
+            const groupId = `dashboard-navigation-group-${index}`;
+            return (
+              <section className="dashboard-navigation-group" key={group.label}>
+                <button
+                  className="dashboard-navigation-group-toggle"
+                  type="button"
+                  aria-expanded={expanded}
+                  aria-controls={groupId}
+                  onClick={() => setCollapsedNavigationGroups((groups) => expanded ? [...groups, group.label] : groups.filter((item) => item !== group.label))}
+                >
+                  <strong>{group.label}</strong>
+                  <ChevronDown className={expanded ? "expanded" : ""} size={16} />
+                </button>
+                {expanded ? (
+                  <div className="dashboard-navigation-items" id={groupId}>
+                    {group.items.map((item) => {
+                      const Icon = sidebarIcons[item.icon];
+                      return <button type="button" onClick={() => onNavigate(item.view)} key={item.view}><Icon size={16} /><span>{item.label}</span></button>;
+                    })}
+                  </div>
+                ) : null}
+              </section>
+            );
+          })}
+        </div>
       </section>
     </>
   );
