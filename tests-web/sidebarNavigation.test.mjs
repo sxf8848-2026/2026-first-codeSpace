@@ -50,6 +50,15 @@ test("uses the complete sidebar configuration as the dashboard navigation source
   assert.equal(new Set(dashboardNavigation.map((item) => item.view)).size, dashboardNavigation.length);
 });
 
+test("keeps every mind-map branch list tied to one first-level navigation group", () => {
+  assert.equal(new Set(SIDEBAR_GROUPS.map((group) => group.label)).size, SIDEBAR_GROUPS.length);
+  assert.ok(SIDEBAR_GROUPS.every((group) => group.items.length > 0));
+  assert.equal(
+    SIDEBAR_GROUPS.flatMap((group) => group.items).length,
+    SIDEBAR_GROUPS.flatMap((group) => group.items.map((item) => item.view)).length,
+  );
+});
+
 test("finds the group that should expand for the active view", () => {
   assert.equal(getSidebarGroupLabel("dashboard"), null);
   assert.equal(getSidebarGroupLabel("habits"), "日常计划");

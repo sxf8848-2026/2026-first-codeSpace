@@ -508,71 +508,83 @@ h1 {
 
 .dashboard-navigation-groups {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
 }
 
 .dashboard-navigation-group {
   --navigation-accent: var(--brand);
   --navigation-soft: var(--brand-soft);
-  position: relative;
-  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(156px, 210px) minmax(34px, 0.65fr) minmax(0, 4fr);
+  align-items: stretch;
   min-width: 0;
-  border: 1px solid color-mix(in srgb, var(--navigation-accent) 25%, var(--border));
-  background: linear-gradient(145deg, color-mix(in srgb, var(--navigation-soft) 38%, var(--panel)) 0%, var(--panel) 58%);
-  box-shadow: 0 10px 24px color-mix(in srgb, var(--navigation-accent) 9%, transparent);
-  animation: dashboard-navigation-enter 520ms cubic-bezier(.2, .82, .28, 1) both, dashboard-navigation-sheen 7s ease-in-out infinite;
+  padding: 4px 0;
+  animation: dashboard-navigation-enter 440ms cubic-bezier(.2, .82, .28, 1) both;
 }
 
 .dashboard-navigation-group::before {
-  position: absolute;
-  inset: 0;
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  height: 3px;
+  margin: 0 -1px;
   pointer-events: none;
   content: "";
-  background: linear-gradient(110deg, transparent 24%, color-mix(in srgb, #fff 40%, transparent) 48%, transparent 66%);
-  opacity: 0.28;
-  transform: translateX(-120%);
-  animation: dashboard-navigation-sweep 8s ease-in-out infinite;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--navigation-accent), color-mix(in srgb, var(--navigation-accent) 28%, transparent), var(--navigation-accent));
+  background-size: 180% 100%;
+  opacity: 0.64;
+  animation: dashboard-navigation-connector 6s ease-in-out infinite;
+}
+
+.dashboard-navigation-group.is-collapsed::before {
+  display: none;
 }
 
 .dashboard-navigation-group:nth-child(1) {
   --navigation-accent: #168d83;
   --navigation-soft: #daf5ef;
-  animation-delay: 40ms, 0ms;
+  animation-delay: 40ms;
 }
 
 .dashboard-navigation-group:nth-child(2) {
   --navigation-accent: #7b62bd;
   --navigation-soft: #eee8ff;
-  animation-delay: 110ms, 380ms;
+  animation-delay: 110ms;
 }
 
 .dashboard-navigation-group:nth-child(3) {
   --navigation-accent: #b27621;
   --navigation-soft: #fff0d3;
-  animation-delay: 180ms, 760ms;
+  animation-delay: 180ms;
 }
 
 .dashboard-navigation-group:nth-child(4) {
   --navigation-accent: #3973c7;
   --navigation-soft: #e1ecff;
-  animation-delay: 250ms, 1140ms;
+  animation-delay: 250ms;
 }
 
 .dashboard-navigation-group:nth-child(5) {
   --navigation-accent: #b25a7b;
   --navigation-soft: #ffe5ed;
-  animation-delay: 320ms, 1520ms;
+  animation-delay: 320ms;
 }
 
 .dashboard-navigation-group-toggle {
   position: relative;
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
   justify-content: space-between;
-  min-height: 42px;
-  padding: 10px 12px;
-  border: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--navigation-accent) 18%, var(--border));
-  background: color-mix(in srgb, var(--navigation-soft) 54%, var(--panel));
+  min-height: 54px;
+  padding: 11px 13px;
+  color: var(--navigation-accent);
+  border-color: color-mix(in srgb, var(--navigation-accent) 36%, var(--border));
+  border-radius: 12px;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--navigation-soft) 78%, var(--panel)), var(--panel));
+  box-shadow: inset 4px 0 0 var(--navigation-accent), 0 7px 16px color-mix(in srgb, var(--navigation-accent) 10%, transparent);
   cursor: pointer;
 }
 
@@ -587,20 +599,47 @@ h1 {
 .dashboard-navigation-items {
   position: relative;
   display: grid;
-  gap: 6px;
-  padding: 8px;
+  grid-column: 3;
+  grid-row: 1;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  padding: 2px 0 2px 22px;
   animation: dashboard-navigation-items-enter 280ms ease-out both;
+}
+
+.dashboard-navigation-items::before {
+  position: absolute;
+  top: 23px;
+  bottom: 23px;
+  left: 0;
+  width: 2px;
+  pointer-events: none;
+  content: "";
+  background: color-mix(in srgb, var(--navigation-accent) 48%, transparent);
 }
 
 .dashboard-navigation-items button {
   position: relative;
-  min-height: 38px;
+  width: 100%;
+  min-height: 42px;
   padding: 8px 10px;
   border-color: color-mix(in srgb, var(--navigation-accent) 16%, var(--border));
   background: color-mix(in srgb, var(--panel) 94%, var(--navigation-soft));
   box-shadow: 0 2px 0 color-mix(in srgb, var(--navigation-accent) 5%, transparent);
   transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
   cursor: pointer;
+}
+
+.dashboard-navigation-branch::before {
+  position: absolute;
+  top: 50%;
+  left: -22px;
+  width: 22px;
+  height: 2px;
+  pointer-events: none;
+  content: "";
+  background: color-mix(in srgb, var(--navigation-accent) 48%, transparent);
 }
 
 .dashboard-navigation-item-icon {
@@ -630,7 +669,7 @@ h1 {
 }
 
 .dashboard-navigation-items button:hover {
-  transform: translateX(4px) translateY(-1px);
+  transform: translateX(3px) translateY(-1px);
   box-shadow: 0 8px 16px color-mix(in srgb, var(--navigation-accent) 18%, transparent);
 }
 
@@ -655,14 +694,9 @@ h1 {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-@keyframes dashboard-navigation-sheen {
-  0%, 100% { box-shadow: 0 10px 24px color-mix(in srgb, var(--navigation-accent) 9%, transparent); }
-  50% { box-shadow: 0 16px 34px color-mix(in srgb, var(--navigation-accent) 18%, transparent); }
-}
-
-@keyframes dashboard-navigation-sweep {
-  0%, 62% { transform: translateX(-120%); }
-  88%, 100% { transform: translateX(140%); }
+@keyframes dashboard-navigation-connector {
+  0%, 100% { background-position: 0% 50%; opacity: 0.5; }
+  50% { background-position: 100% 50%; opacity: 0.82; }
 }
 
 @keyframes dashboard-navigation-root-glow {
@@ -5275,8 +5309,8 @@ textarea:focus {
     grid-template-columns: 1fr;
   }
 
-  .dashboard-navigation-groups {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .dashboard-navigation-group {
+    grid-template-columns: minmax(146px, 176px) minmax(26px, 0.4fr) minmax(0, 3fr);
   }
 
   .sidebar {
@@ -5349,8 +5383,38 @@ textarea:focus {
     grid-template-columns: 1fr;
   }
 
-  .dashboard-navigation-groups {
-    grid-template-columns: 1fr;
+  .dashboard-navigation-group {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 18px auto;
+    gap: 8px;
+    padding: 6px 0;
+  }
+
+  .dashboard-navigation-group::before {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+    width: 3px;
+    height: 18px;
+    margin: -2px 0;
+    background: linear-gradient(180deg, var(--navigation-accent), color-mix(in srgb, var(--navigation-accent) 28%, transparent), var(--navigation-accent));
+    background-size: 100% 180%;
+  }
+
+  .dashboard-navigation-items {
+    grid-column: 1;
+    grid-row: 3;
+    gap: 7px;
+    padding-left: 18px;
+  }
+
+  .dashboard-navigation-items::before {
+    left: 0;
+  }
+
+  .dashboard-navigation-branch::before {
+    left: -18px;
+    width: 18px;
   }
 
   .delivery-summary,

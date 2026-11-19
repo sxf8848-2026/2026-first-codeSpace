@@ -3671,7 +3671,7 @@ export function DashboardPanel({
             const expanded = !collapsedNavigationGroups.includes(group.label);
             const groupId = `dashboard-navigation-group-${index}`;
             return (
-              <section className="dashboard-navigation-group" key={group.label}>
+              <section className={`dashboard-navigation-group ${expanded ? "is-expanded" : "is-collapsed"}`} key={group.label}>
                 <button
                   className="dashboard-navigation-group-toggle"
                   type="button"
@@ -3686,7 +3686,7 @@ export function DashboardPanel({
                   <div className="dashboard-navigation-items" id={groupId}>
                     {group.items.map((item) => {
                       const Icon = sidebarIcons[item.icon];
-                      return <button type="button" onClick={() => onNavigate(item.view)} key={item.view}><span className="dashboard-navigation-item-icon"><Icon size={16} /></span><span>{item.label}</span><ChevronRight size={14} /></button>;
+                      return <button className="dashboard-navigation-branch" type="button" onClick={() => onNavigate(item.view)} key={item.view}><span className="dashboard-navigation-item-icon"><Icon size={16} /></span><span>{item.label}</span><ChevronRight size={14} /></button>;
                     })}
                   </div>
                 ) : null}
