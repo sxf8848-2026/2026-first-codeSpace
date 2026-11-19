@@ -84,6 +84,7 @@ export type ProjectSaveResult = {
   ok: boolean;
   fallback: "localStorage";
   message?: string;
+  conflict?: boolean;
 };
 
 const initialData: TodoData = {
@@ -164,6 +165,7 @@ async function saveDataRequest(data: TodoData): Promise<ProjectSaveResult> {
     if (todosEtag) headers["If-Match"] = todosEtag;
     const response = await fetch("/api/todos", {
       method: "PUT",
+      credentials: "same-origin",
       headers,
       body: JSON.stringify(data),
     });
@@ -171,7 +173,12 @@ async function saveDataRequest(data: TodoData): Promise<ProjectSaveResult> {
       return {
         ok: false,
         fallback: "localStorage",
-        message: `项目文件保存失败：${response.status} ${response.statusText || "接口异常"}`,
+        conflict: response.status === 412,
+        message: response.status === 412
+          ? "另一台设备已经更新数据，请刷新页面后再继续保存"
+          : response.status === 401
+            ? "登录已失效，请重新登录"
+            : `项目文件保存失败：${response.status} ${response.statusText || "接口异常"}`,
       };
     }
     todosEtag = response.headers.get("ETag") ?? todosEtag;
@@ -224,6 +231,7 @@ async function savePrefsRequest(prefs: AppPrefs): Promise<ProjectSaveResult> {
     if (prefsEtag) headers["If-Match"] = prefsEtag;
     const response = await fetch("/api/prefs", {
       method: "PUT",
+      credentials: "same-origin",
       headers,
       body: JSON.stringify(prefs),
     });
@@ -231,7 +239,12 @@ async function savePrefsRequest(prefs: AppPrefs): Promise<ProjectSaveResult> {
       return {
         ok: false,
         fallback: "localStorage",
-        message: `偏好设置保存失败：${response.status} ${response.statusText || "接口异常"}`,
+        conflict: response.status === 412,
+        message: response.status === 412
+          ? "另一台设备已经更新偏好，请刷新页面后再继续保存"
+          : response.status === 401
+            ? "登录已失效，请重新登录"
+            : `偏好设置保存失败：${response.status} ${response.statusText || "接口异常"}`,
       };
     }
     prefsEtag = response.headers.get("ETag") ?? prefsEtag;

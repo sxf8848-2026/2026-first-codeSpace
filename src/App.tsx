@@ -44,6 +44,7 @@ import { TaskRow } from "./components/TaskRow";
 import { DATA_VERSION } from "./constants";
 import { addDays, dateKey, formatWeekRange, fromDateKey, fromMonthKey, monthKey, nowStamp, weekKey } from "./date";
 import { useDataHistory } from "./hooks/useDataHistory";
+import { getAuthSession, loginWithPassword, logout } from "./services/auth";
 import {
   applyDefaultTasks,
   applyAutoCarryOverForDay,
@@ -431,6 +432,12 @@ function createBlankKindnessDraft(): KindnessDraft {
 }
 
 export function App() {
+  const [authReady, setAuthReady] = useState(false);
+  const [authenticationRequired, setAuthenticationRequired] = useState(false);
+  const [authenticated, setAuthenticated] = useState(false);
+  const [loginPassword, setLoginPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [loginSubmitting, setLoginSubmitting] = useState(false);
   const [data, setData] = useState<TodoData | null>(null);
   const [prefs, setPrefs] = useState<AppPrefs>(() => loadPrefs());
   const [storageReady, setStorageReady] = useState(false);
@@ -803,36 +810,44 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    if (!storageReady) return;
+    if (!storageReady || (authenticationRequired && !authenticated)) return;
     let cancelled = false;
     savePrefsToProject(prefs).then((result) => {
       if (cancelled) return;
+      if (!result.ok && result.conflict && window.confirm(`${result.message}。是否立即刷新页面？`)) {
+        window.location.reload();
+        return;
+      }
       setProjectSaveStatus(
         result.ok
           ? { state: "saved", message: "已保存到项目文件" }
-          : { state: "fallback", message: `${result.message}，当前仅暂存到浏览器本地` },
+          : { state: "fallback", message: result.conflict ? result.message || "保存冲突，请刷新页面" : `${result.message}，当前仅暂存到浏览器本地` },
       );
     });
     return () => {
       cancelled = true;
     };
-  }, [prefs, storageReady, theme]);
+  }, [authenticated, authenticationRequired, prefs, storageReady, theme]);
 
   useEffect(() => {
-    if (!storageReady || !data) return;
+    if (!storageReady || !data || (authenticationRequired && !authenticated)) return;
     let cancelled = false;
     saveDataToProject(data).then((result) => {
       if (cancelled) return;
+      if (!result.ok && result.conflict && window.confirm(`${result.message}。是否立即刷新页面？`)) {
+        window.location.reload();
+        return;
+      }
       setProjectSaveStatus(
         result.ok
           ? { state: "saved", message: "已保存到项目文件" }
-          : { state: "fallback", message: `${result.message}，当前仅暂存到浏览器本地` },
+          : { state: "fallback", message: result.conflict ? result.message || "保存冲突，请刷新页面" : `${result.message}，当前仅暂存到浏览器本地` },
       );
     });
     return () => {
       cancelled = true;
     };
-  }, [data, storageReady]);
+  }, [authenticated, authenticationRequired, data, storageReady]);
 
   useEffect(() => {
     if (canDragTasks) return;
@@ -867,6 +882,28 @@ export function App() {
 
   useEffect(() => {
     let cancelled = false;
+    getAuthSession()
+      .then((session) => {
+        if (cancelled) return;
+        setAuthenticationRequired(session.authenticationRequired);
+        setAuthenticated(session.authenticated);
+        setAuthReady(true);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        // 保留本地离线兜底：本机 API 尚未启动时，仍按既有逻辑读取浏览器缓存。
+        setAuthenticationRequired(false);
+        setAuthenticated(true);
+        setAuthReady(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!authReady || (authenticationRequired && !authenticated)) return;
+    let cancelled = false;
     Promise.all([loadDataFromProject(), loadPrefsFromProject()]).then(([projectData, projectPrefs]) => {
       if (cancelled) return;
       const today = dateKey(new Date());
@@ -878,7 +915,31 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [authReady, authenticated, authenticationRequired]);
+
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!loginPassword) return;
+    setLoginSubmitting(true);
+    setLoginError("");
+    try {
+      await loginWithPassword(loginPassword);
+      setLoginPassword("");
+      setAuthenticated(true);
+    } catch (error) {
+      setLoginError(error instanceof Error ? error.message : "登录失败，请稍后重试");
+    } finally {
+      setLoginSubmitting(false);
+    }
+  }
+
+  async function handleLogout() {
+    await logout();
+    setStorageReady(false);
+    setData(null);
+    setAuthenticated(false);
+    setLoginError("");
+  }
 
   function updateData(updater: (value: TodoData) => TodoData) {
     if (!data) return;
@@ -3044,6 +3105,29 @@ export function App() {
   const dailyHistoryEntries = useMemo(() => getDailyHistoryEntries(activeData), [activeData]);
   const monthlyHistoryEntries = useMemo(() => getMonthlyHistoryEntries(activeData), [activeData]);
 
+  if (!authReady) {
+    return <LoadingScreen />;
+  }
+
+  if (authenticationRequired && !authenticated) {
+    return (
+      <main className="app-shell login-shell">
+        <form className="login-panel" onSubmit={handleLogin}>
+          <div className="brand-mark">✓</div>
+          <div className="eyebrow">私人工作台</div>
+          <h1>登录每日待办</h1>
+          <p>登录后可在电脑和手机上查看同一份数据。</p>
+          <label>
+            账户密码
+            <input type="password" value={loginPassword} onChange={(event) => setLoginPassword(event.target.value)} autoComplete="current-password" autoFocus required />
+          </label>
+          {loginError ? <p className="login-error" role="alert">{loginError}</p> : null}
+          <button type="submit" disabled={loginSubmitting}>{loginSubmitting ? "正在登录…" : "登录"}</button>
+        </form>
+      </main>
+    );
+  }
+
   if (!storageReady || !data) {
     return <LoadingScreen />;
   }
@@ -3058,6 +3142,7 @@ export function App() {
         deliveryCount={deliveryTasks.length}
         onViewChange={changeView}
         onShowSettings={() => setShowSettings(true)}
+        onLogout={authenticationRequired ? handleLogout : undefined}
       />
 
       <section className="workspace">

@@ -1,16 +1,34 @@
 import { createServer } from "node:http";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isValidPrefsPayload, isValidTodosPayload } from "./schema.mjs";
 import { startDailyTodoReminder } from "./emailReminder.mjs";
+import {
+  clearSessionCookie,
+  createLoginRateLimiter,
+  createSessionCookie,
+  createSessionStore,
+  getAuthConfig,
+  readCookies,
+  verifyPassword,
+} from "./auth.mjs";
 
 const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
-const dataDir = join(rootDir, "todo-data");
+const dataDir = process.env.TODO_DATA_DIR ? resolve(process.env.TODO_DATA_DIR) : join(rootDir, "todo-data");
 const todosFile = join(dataDir, "todos.json");
 const prefsFile = join(dataDir, "prefs.json");
 const port = Number(process.env.TODO_API_PORT || 5174);
+const host = process.env.TODO_API_HOST || "127.0.0.1";
+const authConfig = getAuthConfig();
+
+if (authConfig.enabled && !authConfig.isConfigured) {
+  throw new Error("已启用 TODO_REQUIRE_AUTH，但缺少 TODO_AUTH_PASSWORD_HASH 或 TODO_SESSION_SECRET");
+}
+
+const sessionStore = authConfig.enabled ? createSessionStore({ secret: authConfig.sessionSecret }) : null;
+const loginRateLimiter = authConfig.enabled ? createLoginRateLimiter() : null;
 
 const defaultTodos = {
   version: 60,
@@ -71,6 +89,53 @@ const server = createServer(async (request, response) => {
       return;
     }
 
+    if (request.method === "GET" && url.pathname === "/api/auth/session") {
+      sendJson(response, 200, {
+        authenticationRequired: authConfig.enabled,
+        authenticated: isAuthenticated(request),
+      });
+      return;
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/auth/login") {
+      if (!authConfig.enabled || !sessionStore || !loginRateLimiter) {
+        sendJson(response, 404, { error: "Authentication is disabled" });
+        return;
+      }
+      const clientKey = request.socket.remoteAddress || "unknown";
+      if (!loginRateLimiter.allowed(clientKey)) {
+        sendJson(response, 429, { error: "登录失败次数过多，请 15 分钟后再试" });
+        return;
+      }
+      const payload = await parseJsonBody(request);
+      if (!payload || typeof payload.password !== "string" || !(await verifyPassword(payload.password, authConfig.passwordHash))) {
+        loginRateLimiter.recordFailure(clientKey);
+        sendJson(response, 401, { error: "账号密码不正确" });
+        return;
+      }
+      loginRateLimiter.clear(clientKey);
+      const token = sessionStore.createSession();
+      sendJson(response, 200, { authenticated: true }, {
+        "Set-Cookie": createSessionCookie(token, authConfig.secureCookie),
+      });
+      return;
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/auth/logout") {
+      if (sessionStore) {
+        sessionStore.removeSession(readCookies(request.headers.cookie).todo_session);
+      }
+      sendJson(response, 200, { authenticated: false }, {
+        "Set-Cookie": clearSessionCookie(authConfig.secureCookie),
+      });
+      return;
+    }
+
+    if (authConfig.enabled && !isAuthenticated(request)) {
+      sendJson(response, 401, { error: "请先登录" });
+      return;
+    }
+
     if (request.method === "GET" && url.pathname === "/api/todos") {
       const resource = await readJsonResource(todosFile, defaultTodos);
       sendJson(response, 200, resource.data, { ETag: resource.etag });
@@ -118,9 +183,10 @@ const server = createServer(async (request, response) => {
   }
 });
 
-server.listen(port, "127.0.0.1", () => {
-  console.log(`Todo API ready at http://127.0.0.1:${port}`);
+server.listen(port, host, () => {
+  console.log(`Todo API ready at http://${host}:${port}`);
   console.log(`Data directory: ${dataDir}`);
+  console.log(`Authentication: ${authConfig.enabled ? "enabled" : "disabled"}`);
 });
 
 startDailyTodoReminder({
@@ -130,6 +196,12 @@ startDailyTodoReminder({
 
 async function readJson(file, fallback) {
   return (await readJsonResource(file, fallback)).data;
+}
+
+function isAuthenticated(request) {
+  if (!authConfig.enabled) return true;
+  const token = readCookies(request.headers.cookie).todo_session;
+  return Boolean(sessionStore?.hasSession(token));
 }
 
 async function readJsonResource(file, fallback) {

@@ -58,6 +58,7 @@ npm-debug.log*
 # 数据备份
 data/backups/
 legacy/data/backups/
+backups/
 
 # Web 本地数据
 todo-data/*.json

@@ -1,0 +1,13 @@
+{
+  "name": "每日待办",
+  "short_name": "每日待办",
+  "description": "你的私人 Todo 工作台",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f7f8",
+  "theme_color": "#218c8a",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

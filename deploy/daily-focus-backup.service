@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily Focus data backup
+
+[Service]
+Type=oneshot
+User=daily-focus
+WorkingDirectory=/opt/daily-focus
+EnvironmentFile=/etc/daily-focus.env
+ExecStart=/usr/bin/npm run backup

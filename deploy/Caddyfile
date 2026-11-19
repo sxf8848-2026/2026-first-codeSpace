@@ -1,0 +1,14 @@
+# 将 todo.example.com 改成你的已备案域名；Caddy 会自动申请和续期 HTTPS 证书。
+todo.example.com {
+  encode zstd gzip
+
+  handle /api/* {
+    reverse_proxy 127.0.0.1:5174
+  }
+
+  handle {
+    root * /opt/daily-focus/dist
+    try_files {path} /index.html
+    file_server
+  }
+}

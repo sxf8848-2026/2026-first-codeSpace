@@ -115,3 +115,61 @@ todo-data/
 如果本地 API 没启动，前端会临时退回到浏览器 `localStorage`，避免页面不可用。正式使用时建议始终通过 `npm run dev` 启动。
 
 原 Python/tkinter 版本文件已统一移动到 `legacy/`，作为历史实现参考。
+
+## 手机访问与云端部署
+
+当前代码已支持部署到一台云服务器，通过手机浏览器访问，并可在浏览器菜单中选择“添加到主屏幕”作为轻量 App 使用。第一版不需要微信小程序或原生 App。
+
+### 部署边界
+
+- 这是单账户私人工作台：开启登录后，数据 API 只接受已登录会话。
+- 前端和 API 必须同域 HTTPS 部署；Node API 默认只监听 `127.0.0.1:5174`，由 Caddy 反向代理公开 HTTPS 页面。
+- `todos.json`、`prefs.json` 放在服务器持久化磁盘，不上传到 Git；每天 03:30 自动备份，默认保留 14 份。
+- 两台设备同时修改同一份数据时，后保存的一方会收到“请刷新后再保存”的提示，不会静默覆盖远端数据。
+- PWA 仅用于安装入口和应用壳；离线时不允许编辑或排队同步，避免把过期数据写回服务器。
+
+### 服务器准备
+
+1. 购买并完成备案的国内云服务器和域名，将域名 A 记录指向服务器公网 IP。
+2. 在服务器创建运行目录 `/opt/daily-focus`、持久化数据目录 `/var/lib/daily-focus/data` 和备份目录 `/var/lib/daily-focus/backups`，运行账户为 `daily-focus`。
+3. 将本项目上传到 `/opt/daily-focus`，执行：
+
+```bash
+npm ci
+npm run build
+```
+
+4. 首次迁移时，在服务停止状态下将本机 `todo-data/todos.json` 与 `todo-data/prefs.json` 复制到 `/var/lib/daily-focus/data/`。
+5. 在服务器创建权限为 `600` 的 `/etc/daily-focus.env`。可参考 `.env.example`，但绝不可提交真实密码、SMTP 授权码或会话密钥。
+
+```dotenv
+TODO_REQUIRE_AUTH=true
+TODO_AUTH_PASSWORD_HASH=使用下方命令生成的结果
+TODO_SESSION_SECRET=至少32个随机字符
+TODO_COOKIE_SECURE=true
+TODO_DATA_DIR=/var/lib/daily-focus/data
+TODO_BACKUP_DIR=/var/lib/daily-focus/backups
+TODO_BACKUP_KEEP=14
+TODO_SMTP_USER=你的QQ邮箱
+TODO_SMTP_PASS=QQ邮箱SMTP授权码
+TODO_MAIL_TO=手机收件邮箱
+```
+
+在安全终端内临时设置密码并生成哈希（不要把明文放入 `.env`）：
+
+```bash
+TODO_AUTH_PASSWORD='请替换成至少12位密码' npm run auth:hash
+```
+
+6. 将 `deploy/Caddyfile` 中的 `todo.example.com` 改成实际域名，安装 Caddy 并加载该配置；Caddy 会负责 HTTPS 证书和将 `/api/*` 代理到本机 API。
+7. 把 `deploy/daily-focus.service`、`deploy/daily-focus-backup.service`、`deploy/daily-focus-backup.timer` 安装到 systemd，执行：
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now daily-focus.service
+sudo systemctl enable --now daily-focus-backup.timer
+```
+
+8. 用手机访问 `https://你的域名`，登录后通过浏览器菜单选择“添加到主屏幕”。验证任务新增、刷新后仍存在、两台设备冲突提示以及备份是否生成。
+
+实际购买云服务器、域名、备案和把私有数据上传到你的云账户需要由你本人完成或明确授权后再执行。

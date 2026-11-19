@@ -41,6 +41,7 @@ import {
   Shirt,
   CircleDollarSign,
   GripVertical,
+  LogOut,
 } from "lucide-react";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { STATUSES, TAGS } from "../constants";
@@ -214,6 +215,7 @@ export function Sidebar({
   deliveryCount,
   onViewChange,
   onShowSettings,
+  onLogout,
 }: {
   activeView: AppView;
   dashboardCount: number;
@@ -222,6 +224,7 @@ export function Sidebar({
   deliveryCount: number;
   onViewChange: (view: AppView) => void;
   onShowSettings: () => void;
+  onLogout?: () => void;
 }) {
   const counts = { dashboardCount, dailyCount, monthlyCount, deliveryCount };
   const [expandedGroup, setExpandedGroup] = useState<SidebarGroupLabel | null>(() => getSidebarGroupLabel(activeView));
@@ -288,7 +291,13 @@ export function Sidebar({
         })}
       </nav>
 
-      <button className="side-action secondary" onClick={onShowSettings}>
+      {onLogout ? (
+        <button className="side-action auth-logout" onClick={onLogout}>
+          <LogOut size={17} />
+          退出登录
+        </button>
+      ) : null}
+      <button className={`side-action secondary${onLogout ? " with-logout" : ""}`} onClick={onShowSettings}>
         <Settings size={17} />
         设置
       </button>
