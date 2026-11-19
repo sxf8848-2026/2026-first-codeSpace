@@ -54,6 +54,20 @@ export const SIDEBAR_GROUPS = [
     ],
   },
   {
+    label: "个人管理",
+    items: [
+      { view: "skincare", label: "个人护肤", icon: "skincare" },
+      { view: "reward", label: "个人奖励", icon: "reward" },
+      { view: "aiPrelearning", label: "AI预学习", icon: "aiPrelearning" },
+      { view: "aiLearning", label: "AI学习", icon: "aiLearning" },
+      { view: "aiAnimeDramas", label: "AI漫剧", icon: "aiAnimeDrama" },
+      { view: "learnedContents", label: "个人已学习", icon: "learnedContents" },
+      { view: "onlineExperiences", label: "网友经验", icon: "onlineExperiences" },
+      { view: "wardrobe", label: "个人衣柜", icon: "wardrobe" },
+      { view: "pastMemories", label: "往日时光", icon: "pastMemories" },
+    ],
+  },
+  {
     label: "阅读灵感",
     items: [
       { view: "inspiration", label: "灵感记录", icon: "inspiration" },
@@ -77,20 +91,6 @@ export const SIDEBAR_GROUPS = [
     items: [
       { view: "argumentReflection", label: "吵架整理", icon: "reflection" },
       { view: "divorcePlan", label: "Divorce Plan", icon: "divorcePlan" },
-    ],
-  },
-  {
-    label: "个人管理",
-    items: [
-      { view: "skincare", label: "个人护肤", icon: "skincare" },
-      { view: "reward", label: "个人奖励", icon: "reward" },
-      { view: "aiPrelearning", label: "AI预学习", icon: "aiPrelearning" },
-      { view: "aiLearning", label: "AI学习", icon: "aiLearning" },
-      { view: "aiAnimeDramas", label: "AI漫剧", icon: "aiAnimeDrama" },
-      { view: "learnedContents", label: "个人已学习", icon: "learnedContents" },
-      { view: "onlineExperiences", label: "网友经验", icon: "onlineExperiences" },
-      { view: "wardrobe", label: "个人衣柜", icon: "wardrobe" },
-      { view: "pastMemories", label: "往日时光", icon: "pastMemories" },
     ],
   },
 ] as const satisfies readonly SidebarGroup[];

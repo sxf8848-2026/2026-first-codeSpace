@@ -14,10 +14,10 @@ test("groups sidebar views by user intent in the expected order", () => {
     })),
     [
       { label: "日常计划", views: ["habits", "daily", "monthly", "annualPlan", "delivery"] },
+      { label: "个人管理", views: ["skincare", "reward", "aiPrelearning", "aiLearning", "aiAnimeDramas", "learnedContents", "onlineExperiences", "wardrobe", "pastMemories"] },
       { label: "阅读灵感", views: ["inspiration", "videoInspiration", "videoNotes", "dailyReading", "books"] },
       { label: "成长经验", views: ["metaLearning", "workExperience", "kindnessRecords", "studyGrowth"] },
       { label: "私人复盘", views: ["argumentReflection", "divorcePlan"] },
-      { label: "个人管理", views: ["skincare", "reward", "aiPrelearning", "aiLearning", "aiAnimeDramas", "learnedContents", "onlineExperiences", "wardrobe", "pastMemories"] },
     ],
   );
   assert.equal(
