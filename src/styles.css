@@ -515,31 +515,41 @@ h1 {
 .dashboard-navigation-group {
   --navigation-accent: var(--brand);
   --navigation-soft: var(--brand-soft);
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(156px, 210px) minmax(34px, 0.65fr) minmax(0, 4fr);
+  grid-template-columns: minmax(156px, 210px) minmax(0, 1fr);
   align-items: stretch;
+  gap: 54px;
   min-width: 0;
   padding: 4px 0;
   animation: dashboard-navigation-enter 440ms cubic-bezier(.2, .82, .28, 1) both;
 }
 
-.dashboard-navigation-group::before {
-  grid-column: 2;
-  grid-row: 1;
-  align-self: center;
-  height: 3px;
-  margin: 0 -1px;
+.dashboard-navigation-connectors {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
   pointer-events: none;
-  content: "";
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--navigation-accent), color-mix(in srgb, var(--navigation-accent) 28%, transparent), var(--navigation-accent));
-  background-size: 180% 100%;
-  opacity: 0.64;
-  animation: dashboard-navigation-connector 6s ease-in-out infinite;
 }
 
-.dashboard-navigation-group.is-collapsed::before {
-  display: none;
+.dashboard-navigation-connectors path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--navigation-accent) 55%, transparent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: dashboard-navigation-connector 520ms ease-out both;
+  transition: stroke 180ms ease, stroke-width 180ms ease, opacity 180ms ease;
+}
+
+.dashboard-navigation-connectors path.is-highlighted {
+  stroke: var(--navigation-accent);
+  stroke-width: 3;
+  opacity: 1;
 }
 
 .dashboard-navigation-group:nth-child(1) {
@@ -574,6 +584,7 @@ h1 {
 
 .dashboard-navigation-group-toggle {
   position: relative;
+  z-index: 1;
   grid-column: 1;
   grid-row: 1;
   align-self: center;
@@ -598,25 +609,15 @@ h1 {
 
 .dashboard-navigation-items {
   position: relative;
+  z-index: 1;
   display: grid;
-  grid-column: 3;
+  grid-column: 2;
   grid-row: 1;
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   min-width: 0;
-  padding: 2px 0 2px 22px;
+  padding: 2px 0;
   animation: dashboard-navigation-items-enter 280ms ease-out both;
-}
-
-.dashboard-navigation-items::before {
-  position: absolute;
-  top: 23px;
-  bottom: 23px;
-  left: 0;
-  width: 2px;
-  pointer-events: none;
-  content: "";
-  background: color-mix(in srgb, var(--navigation-accent) 48%, transparent);
 }
 
 .dashboard-navigation-items button {
@@ -629,17 +630,6 @@ h1 {
   box-shadow: 0 2px 0 color-mix(in srgb, var(--navigation-accent) 5%, transparent);
   transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
   cursor: pointer;
-}
-
-.dashboard-navigation-branch::before {
-  position: absolute;
-  top: 50%;
-  left: -22px;
-  width: 22px;
-  height: 2px;
-  pointer-events: none;
-  content: "";
-  background: color-mix(in srgb, var(--navigation-accent) 48%, transparent);
 }
 
 .dashboard-navigation-item-icon {
@@ -695,8 +685,8 @@ h1 {
 }
 
 @keyframes dashboard-navigation-connector {
-  0%, 100% { background-position: 0% 50%; opacity: 0.5; }
-  50% { background-position: 100% 50%; opacity: 0.82; }
+  from { stroke-dashoffset: 1; opacity: 0; }
+  to { stroke-dashoffset: 0; opacity: 0.78; }
 }
 
 @keyframes dashboard-navigation-root-glow {
@@ -712,7 +702,7 @@ h1 {
 @media (prefers-reduced-motion: reduce) {
   .dashboard-navigation-root,
   .dashboard-navigation-group,
-  .dashboard-navigation-group::before,
+  .dashboard-navigation-connectors path,
   .dashboard-navigation-items,
   .dashboard-navigation-group-toggle svg,
   .dashboard-navigation-items button,
@@ -5310,7 +5300,8 @@ textarea:focus {
   }
 
   .dashboard-navigation-group {
-    grid-template-columns: minmax(146px, 176px) minmax(26px, 0.4fr) minmax(0, 3fr);
+    grid-template-columns: minmax(146px, 176px) minmax(0, 1fr);
+    gap: 36px;
   }
 
   .sidebar {
@@ -5385,36 +5376,15 @@ textarea:focus {
 
   .dashboard-navigation-group {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 18px auto;
-    gap: 8px;
+    grid-template-rows: auto auto;
+    gap: 18px;
     padding: 6px 0;
-  }
-
-  .dashboard-navigation-group::before {
-    grid-column: 1;
-    grid-row: 2;
-    justify-self: start;
-    width: 3px;
-    height: 18px;
-    margin: -2px 0;
-    background: linear-gradient(180deg, var(--navigation-accent), color-mix(in srgb, var(--navigation-accent) 28%, transparent), var(--navigation-accent));
-    background-size: 100% 180%;
   }
 
   .dashboard-navigation-items {
     grid-column: 1;
-    grid-row: 3;
+    grid-row: 2;
     gap: 7px;
-    padding-left: 18px;
-  }
-
-  .dashboard-navigation-items::before {
-    left: 0;
-  }
-
-  .dashboard-navigation-branch::before {
-    left: -18px;
-    width: 18px;
   }
 
   .delivery-summary,

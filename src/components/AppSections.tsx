@@ -42,13 +42,14 @@ import {
   CircleDollarSign,
   GripVertical,
 } from "lucide-react";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { STATUSES, TAGS } from "../constants";
 import { addDays, dateKey, dayLabel, formatDisplayDate, formatMonthTitle, formatWeekRange, fromDateKey, fromMonthKey } from "../date";
 import { isWakeUpHabitAutoManaged, type HabitView } from "../services/habits";
 import { META_LEARNING_MASTERY_OPTIONS, MetaLearningMasteryFilter, metaLearningMasteryLabel } from "../services/metaLearning";
 import { VideoInspirationChannelFilter } from "../services/videoInspirations";
 import { WorkExperienceMonthFilter } from "../services/workExperiences";
+import { buildMindMapCurve } from "../services/dashboardMindMap";
 import {
   getSidebarGroupLabel,
   SIDEBAR_GROUPS,
@@ -3671,31 +3672,147 @@ export function DashboardPanel({
             const expanded = !collapsedNavigationGroups.includes(group.label);
             const groupId = `dashboard-navigation-group-${index}`;
             return (
-              <section className={`dashboard-navigation-group ${expanded ? "is-expanded" : "is-collapsed"}`} key={group.label}>
-                <button
-                  className="dashboard-navigation-group-toggle"
-                  type="button"
-                  aria-expanded={expanded}
-                  aria-controls={groupId}
-                  onClick={() => setCollapsedNavigationGroups((groups) => expanded ? [...groups, group.label] : groups.filter((item) => item !== group.label))}
-                >
-                  <strong>{group.label}</strong>
-                  <ChevronDown className={expanded ? "expanded" : ""} size={16} />
-                </button>
-                {expanded ? (
-                  <div className="dashboard-navigation-items" id={groupId}>
-                    {group.items.map((item) => {
-                      const Icon = sidebarIcons[item.icon];
-                      return <button className="dashboard-navigation-branch" type="button" onClick={() => onNavigate(item.view)} key={item.view}><span className="dashboard-navigation-item-icon"><Icon size={16} /></span><span>{item.label}</span><ChevronRight size={14} /></button>;
-                    })}
-                  </div>
-                ) : null}
-              </section>
+              <DashboardNavigationGroup
+                key={group.label}
+                group={group}
+                groupId={groupId}
+                expanded={expanded}
+                onToggle={() => setCollapsedNavigationGroups((groups) => expanded ? [...groups, group.label] : groups.filter((item) => item !== group.label))}
+                onNavigate={onNavigate}
+              />
             );
           })}
         </div>
       </section>
     </>
+  );
+}
+
+type DashboardNavigationGroupConfig = (typeof SIDEBAR_GROUPS)[number];
+
+type DashboardNavigationPath = {
+  view: AppView;
+  path: string;
+};
+
+function DashboardNavigationGroup({
+  group,
+  groupId,
+  expanded,
+  onToggle,
+  onNavigate,
+}: {
+  group: DashboardNavigationGroupConfig;
+  groupId: string;
+  expanded: boolean;
+  onToggle: () => void;
+  onNavigate: (view: AppView) => void;
+}) {
+  const groupRef = useRef<HTMLElement | null>(null);
+  const primaryRef = useRef<HTMLButtonElement | null>(null);
+  const branchRefs = useRef(new Map<AppView, HTMLButtonElement>());
+  const [connectorPaths, setConnectorPaths] = useState<DashboardNavigationPath[]>([]);
+  const [hoveredView, setHoveredView] = useState<AppView | null>(null);
+
+  useEffect(() => {
+    if (!expanded) {
+      setConnectorPaths([]);
+      return;
+    }
+
+    const groupElement = groupRef.current;
+    const primaryElement = primaryRef.current;
+    if (!groupElement || !primaryElement) return;
+
+    const updatePaths = () => {
+      const groupRect = groupElement.getBoundingClientRect();
+      const primaryRect = primaryElement.getBoundingClientRect();
+      const stacked = window.matchMedia("(max-width: 720px)").matches;
+      const start = stacked
+        ? { x: primaryRect.left - groupRect.left + primaryRect.width / 2, y: primaryRect.bottom - groupRect.top }
+        : { x: primaryRect.right - groupRect.left, y: primaryRect.top - groupRect.top + primaryRect.height / 2 };
+      const direction = stacked ? "vertical" : "horizontal";
+
+      setConnectorPaths(group.items.flatMap((item) => {
+        const branchElement = branchRefs.current.get(item.view);
+        if (!branchElement) return [];
+        const branchRect = branchElement.getBoundingClientRect();
+        const end = {
+          x: branchRect.left - groupRect.left,
+          y: branchRect.top - groupRect.top + branchRect.height / 2,
+        };
+        return [{ view: item.view, path: buildMindMapCurve(start, end, direction) }];
+      }));
+    };
+
+    const frame = window.requestAnimationFrame(updatePaths);
+    const observer = new ResizeObserver(updatePaths);
+    observer.observe(groupElement);
+    observer.observe(primaryElement);
+    branchRefs.current.forEach((branchElement) => observer.observe(branchElement));
+    window.addEventListener("resize", updatePaths);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener("resize", updatePaths);
+    };
+  }, [expanded, group]);
+
+  return (
+    <section className={`dashboard-navigation-group ${expanded ? "is-expanded" : "is-collapsed"}`} ref={groupRef}>
+      {expanded && connectorPaths.length > 0 ? (
+        <svg className="dashboard-navigation-connectors" aria-hidden="true" focusable="false">
+          {connectorPaths.map((connector, index) => (
+            <path
+              className={connector.view === hoveredView ? "is-highlighted" : ""}
+              d={connector.path}
+              key={connector.view}
+              pathLength="1"
+              style={{ animationDelay: `${index * 70}ms` }}
+            />
+          ))}
+        </svg>
+      ) : null}
+      <button
+        className="dashboard-navigation-group-toggle"
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={groupId}
+        onClick={onToggle}
+        ref={primaryRef}
+      >
+        <strong>{group.label}</strong>
+        <ChevronDown className={expanded ? "expanded" : ""} size={16} />
+      </button>
+      {expanded ? (
+        <div className="dashboard-navigation-items" id={groupId}>
+          {group.items.map((item) => {
+            const Icon = sidebarIcons[item.icon];
+            return (
+              <button
+                className="dashboard-navigation-branch"
+                type="button"
+                onBlur={() => setHoveredView(null)}
+                onClick={() => onNavigate(item.view)}
+                onFocus={() => setHoveredView(item.view)}
+                onMouseEnter={() => setHoveredView(item.view)}
+                onMouseLeave={() => setHoveredView(null)}
+                key={item.view}
+                ref={(element) => {
+                  if (element) branchRefs.current.set(item.view, element);
+                  else branchRefs.current.delete(item.view);
+                }}
+              >
+                <span className="dashboard-navigation-item-icon"><Icon size={16} /></span>
+                <span>{item.label}</span>
+                <ChevronRight size={14} />
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </section>
   );
 }
 
