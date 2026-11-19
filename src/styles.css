@@ -447,7 +447,13 @@ h1 {
 }
 
 .dashboard-navigation {
+  position: relative;
+  overflow: hidden;
   margin-top: 14px;
+  border-color: color-mix(in srgb, var(--brand) 24%, var(--border));
+  background:
+    radial-gradient(circle at 92% 0%, color-mix(in srgb, var(--brand-soft) 82%, transparent), transparent 30%),
+    var(--panel);
 }
 
 .dashboard-navigation-root,
@@ -459,47 +465,119 @@ h1 {
   width: 100%;
   color: var(--text);
   border: 1px solid var(--border);
-  background: var(--panel-subtle);
   font: inherit;
   text-align: left;
 }
 
 .dashboard-navigation-root {
+  position: relative;
+  overflow: hidden;
   min-height: 42px;
-  padding: 10px 12px;
+  padding: 13px 15px;
   color: var(--brand-strong);
-  border-color: var(--border-strong);
-  cursor: default;
+  border-color: color-mix(in srgb, var(--brand) 32%, var(--border));
+  background: linear-gradient(115deg, color-mix(in srgb, var(--brand-soft) 78%, var(--panel)) 0%, var(--panel-subtle) 48%, color-mix(in srgb, var(--blue-soft) 52%, var(--panel)) 100%);
+  background-size: 180% 180%;
+  box-shadow: inset 3px 0 0 var(--brand);
+  animation: dashboard-navigation-root-glow 5s ease-in-out infinite;
 }
 
-.dashboard-navigation-root small {
-  margin-left: auto;
+.dashboard-navigation-root > svg {
+  flex: 0 0 auto;
+}
+
+.dashboard-navigation-root div {
+  display: grid;
+  gap: 2px;
+}
+
+.dashboard-navigation-root small,
+.dashboard-navigation-root > span {
   color: var(--muted);
+  font-size: 12px;
   font-weight: 700;
+}
+
+.dashboard-navigation-root > span {
+  margin-left: auto;
+  padding: 4px 8px;
+  color: var(--brand-strong);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--brand-soft) 88%, transparent);
 }
 
 .dashboard-navigation-groups {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 14px;
 }
 
 .dashboard-navigation-group {
+  --navigation-accent: var(--brand);
+  --navigation-soft: var(--brand-soft);
+  position: relative;
+  overflow: hidden;
   min-width: 0;
-  border: 1px solid var(--border);
+  border: 1px solid color-mix(in srgb, var(--navigation-accent) 25%, var(--border));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--navigation-soft) 38%, var(--panel)) 0%, var(--panel) 58%);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--navigation-accent) 9%, transparent);
+  animation: dashboard-navigation-enter 520ms cubic-bezier(.2, .82, .28, 1) both, dashboard-navigation-sheen 7s ease-in-out infinite;
+}
+
+.dashboard-navigation-group::before {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+  background: linear-gradient(110deg, transparent 24%, color-mix(in srgb, #fff 40%, transparent) 48%, transparent 66%);
+  opacity: 0.28;
+  transform: translateX(-120%);
+  animation: dashboard-navigation-sweep 8s ease-in-out infinite;
+}
+
+.dashboard-navigation-group:nth-child(1) {
+  --navigation-accent: #168d83;
+  --navigation-soft: #daf5ef;
+  animation-delay: 40ms, 0ms;
+}
+
+.dashboard-navigation-group:nth-child(2) {
+  --navigation-accent: #7b62bd;
+  --navigation-soft: #eee8ff;
+  animation-delay: 110ms, 380ms;
+}
+
+.dashboard-navigation-group:nth-child(3) {
+  --navigation-accent: #b27621;
+  --navigation-soft: #fff0d3;
+  animation-delay: 180ms, 760ms;
+}
+
+.dashboard-navigation-group:nth-child(4) {
+  --navigation-accent: #3973c7;
+  --navigation-soft: #e1ecff;
+  animation-delay: 250ms, 1140ms;
+}
+
+.dashboard-navigation-group:nth-child(5) {
+  --navigation-accent: #b25a7b;
+  --navigation-soft: #ffe5ed;
+  animation-delay: 320ms, 1520ms;
 }
 
 .dashboard-navigation-group-toggle {
+  position: relative;
   justify-content: space-between;
   min-height: 42px;
   padding: 10px 12px;
   border: 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid color-mix(in srgb, var(--navigation-accent) 18%, var(--border));
+  background: color-mix(in srgb, var(--navigation-soft) 54%, var(--panel));
   cursor: pointer;
 }
 
 .dashboard-navigation-group-toggle svg {
-  transition: transform 160ms ease;
+  transition: transform 220ms ease;
 }
 
 .dashboard-navigation-group-toggle svg.expanded {
@@ -507,21 +585,108 @@ h1 {
 }
 
 .dashboard-navigation-items {
+  position: relative;
   display: grid;
   gap: 6px;
   padding: 8px;
+  animation: dashboard-navigation-items-enter 280ms ease-out both;
 }
 
 .dashboard-navigation-items button {
+  position: relative;
   min-height: 38px;
   padding: 8px 10px;
+  border-color: color-mix(in srgb, var(--navigation-accent) 16%, var(--border));
+  background: color-mix(in srgb, var(--panel) 94%, var(--navigation-soft));
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--navigation-accent) 5%, transparent);
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
   cursor: pointer;
+}
+
+.dashboard-navigation-item-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: var(--navigation-accent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--navigation-soft) 78%, var(--panel));
+  transition: transform 180ms ease, background 180ms ease;
+}
+
+.dashboard-navigation-items button > svg {
+  margin-left: auto;
+  color: var(--muted);
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity 180ms ease, transform 180ms ease;
 }
 
 .dashboard-navigation-items button:hover,
 .dashboard-navigation-group-toggle:hover {
-  border-color: var(--brand);
-  background: var(--brand-soft);
+  border-color: var(--navigation-accent);
+  background: color-mix(in srgb, var(--navigation-soft) 68%, var(--panel));
+}
+
+.dashboard-navigation-items button:hover {
+  transform: translateX(4px) translateY(-1px);
+  box-shadow: 0 8px 16px color-mix(in srgb, var(--navigation-accent) 18%, transparent);
+}
+
+.dashboard-navigation-items button:hover .dashboard-navigation-item-icon {
+  background: var(--navigation-soft);
+  transform: scale(1.1) rotate(-5deg);
+}
+
+.dashboard-navigation-items button:hover > svg {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.dashboard-navigation-group-toggle:focus-visible,
+.dashboard-navigation-items button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--navigation-accent) 45%, transparent);
+  outline-offset: 2px;
+}
+
+@keyframes dashboard-navigation-enter {
+  from { opacity: 0; transform: translateY(18px) scale(0.975); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes dashboard-navigation-sheen {
+  0%, 100% { box-shadow: 0 10px 24px color-mix(in srgb, var(--navigation-accent) 9%, transparent); }
+  50% { box-shadow: 0 16px 34px color-mix(in srgb, var(--navigation-accent) 18%, transparent); }
+}
+
+@keyframes dashboard-navigation-sweep {
+  0%, 62% { transform: translateX(-120%); }
+  88%, 100% { transform: translateX(140%); }
+}
+
+@keyframes dashboard-navigation-root-glow {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes dashboard-navigation-items-enter {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-navigation-root,
+  .dashboard-navigation-group,
+  .dashboard-navigation-group::before,
+  .dashboard-navigation-items,
+  .dashboard-navigation-group-toggle svg,
+  .dashboard-navigation-items button,
+  .dashboard-navigation-item-icon,
+  .dashboard-navigation-items button > svg {
+    animation: none;
+    transition: none;
+  }
 }
 
 .dashboard-panel {

@@ -46,6 +46,7 @@ test("uses the complete sidebar configuration as the dashboard navigation source
   const dashboardNavigation = [SIDEBAR_PRIMARY_ITEM, ...SIDEBAR_GROUPS.flatMap((group) => group.items)];
   assert.equal(dashboardNavigation[0].view, "dashboard");
   assert.equal(dashboardNavigation.length, 26);
+  assert.deepEqual(SIDEBAR_GROUPS.map((group) => group.items.length), [5, 9, 5, 4, 2]);
   assert.equal(new Set(dashboardNavigation.map((item) => item.view)).size, dashboardNavigation.length);
 });
 

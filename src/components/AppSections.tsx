@@ -3658,14 +3658,14 @@ export function DashboardPanel({
         <div className="dashboard-section-header">
           <div>
             <div className="eyebrow"><LayoutDashboard size={16} />功能导航</div>
-            <strong>一级分栏与二级页面</strong>
+            <strong>探索全部功能</strong>
           </div>
         </div>
-        <button className="dashboard-navigation-root" type="button" aria-current="page" disabled>
+        <div className="dashboard-navigation-root" aria-current="page">
           <DashboardIcon size={17} />
-          <span>{SIDEBAR_PRIMARY_ITEM.label}</span>
-          <small>当前页</small>
-        </button>
+          <div><strong>{SIDEBAR_PRIMARY_ITEM.label}</strong><small>你的今日工作总览</small></div>
+          <span>当前页</span>
+        </div>
         <div className="dashboard-navigation-groups">
           {SIDEBAR_GROUPS.map((group, index) => {
             const expanded = !collapsedNavigationGroups.includes(group.label);
@@ -3686,7 +3686,7 @@ export function DashboardPanel({
                   <div className="dashboard-navigation-items" id={groupId}>
                     {group.items.map((item) => {
                       const Icon = sidebarIcons[item.icon];
-                      return <button type="button" onClick={() => onNavigate(item.view)} key={item.view}><Icon size={16} /><span>{item.label}</span></button>;
+                      return <button type="button" onClick={() => onNavigate(item.view)} key={item.view}><span className="dashboard-navigation-item-icon"><Icon size={16} /></span><span>{item.label}</span><ChevronRight size={14} /></button>;
                     })}
                   </div>
                 ) : null}
