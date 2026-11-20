@@ -13,7 +13,7 @@ import {
 } from "./types";
 import { DEFAULT_DELIVERY_PLATFORMS } from "./services/deliveryPlatforms";
 
-export const DATA_VERSION = 60;
+export const DATA_VERSION = 61;
 
 export const BACKGROUND_THEMES: Array<{ value: BackgroundTheme; label: string }> = [
   { value: "default", label: "默认工作台" },

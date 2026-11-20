@@ -629,6 +629,7 @@ export function createAiPrelearningRecord(
   title: string,
   source: string,
   url: string,
+  note: string,
 ): AiPrelearningRecord {
   const stamp = nowStamp();
   return {
@@ -639,6 +640,7 @@ export function createAiPrelearningRecord(
     priority,
     source: source.trim(),
     url: url.trim(),
+    note: note.trim(),
     created_at: stamp,
     updated_at: stamp,
     transferred_at: null,

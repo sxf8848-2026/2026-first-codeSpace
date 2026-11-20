@@ -53,6 +53,7 @@ export function normalizeAiPrelearningRecords(
         priority: isPriority(item.priority) ? item.priority : "medium",
         source: typeof item.source === "string" ? item.source.trim() : "",
         url: typeof item.url === "string" ? item.url.trim() : "",
+        note: typeof item.note === "string" ? item.note.trim() : "",
         created_at: createdAt,
         updated_at: typeof item.updated_at === "string" && item.updated_at ? item.updated_at : createdAt,
         transferred_at: linkedLearningId && transferredAt ? transferredAt : null,
@@ -82,7 +83,7 @@ export function getVisibleAiPrelearningRecords(
     if (priorityFilter !== "all" && record.priority !== priorityFilter) return false;
     if (statusFilter === "pending" && record.transferred_at) return false;
     if (statusFilter === "transferred" && !record.transferred_at) return false;
-    return !keyword || [record.title, record.source].some((value) => value.toLocaleLowerCase().includes(keyword));
+    return !keyword || [record.title, record.source, record.note].some((value) => value.toLocaleLowerCase().includes(keyword));
   });
 }
 

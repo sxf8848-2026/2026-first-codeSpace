@@ -2683,6 +2683,7 @@ export type AiPrelearningDraft = {
   title: string;
   source: string;
   url: string;
+  note: string;
 };
 
 export function AiPrelearningPanel({
@@ -2731,6 +2732,7 @@ export function AiPrelearningPanel({
     </select>
     <input value={value.source} onChange={(event) => onChange({ ...value, source: event.target.value })} placeholder="来源，可不填" />
     <input className="ai-prelearning-url" value={value.url} onChange={(event) => onChange({ ...value, url: event.target.value })} placeholder="视频或课程链接，可不填" />
+    <textarea className="ai-prelearning-note" value={value.note} onChange={(event) => onChange({ ...value, note: event.target.value })} placeholder="备注，可不填" rows={3} />
   </>;
   return (
     <>
@@ -2750,7 +2752,7 @@ export function AiPrelearningPanel({
           <button className="primary-button" type="submit"><Plus size={18} />添加待学内容</button>
         </form>
         <div className="personal-toolbar learned-toolbar">
-          <div className="search-box"><Search size={16} /><input value={query} onChange={(event) => onQueryChange(event.target.value)} placeholder="搜索标题或来源" /></div>
+          <div className="search-box"><Search size={16} /><input value={query} onChange={(event) => onQueryChange(event.target.value)} placeholder="搜索标题、来源或备注" /></div>
           <select value={typeFilter} onChange={(event) => onTypeFilterChange(event.target.value as AiPrelearningTypeFilter)} aria-label="按类型筛选"><option value="all">全部类型</option>{AI_PRELEARNING_TYPE_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
           <select value={directionFilter} onChange={(event) => onDirectionFilterChange(event.target.value as "all" | AiLearningDirection)} aria-label="按 AI 方向筛选"><option value="all">全部方向</option>{AI_LEARNING_DIRECTION_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
           <select value={priorityFilter} onChange={(event) => onPriorityFilterChange(event.target.value as AiPrelearningPriorityFilter)} aria-label="按优先级筛选"><option value="all">全部优先级</option><option value="high">高优先级</option><option value="medium">中优先级</option><option value="low">低优先级</option></select>
@@ -2764,6 +2766,7 @@ export function AiPrelearningPanel({
               {editingRecordId === record.id ? <div className="ai-prelearning-edit">{renderFields(editingDraft, onEditDraftChange, true)}</div> : <div className="personal-content learned-content">
                 <div className="personal-heading"><strong>{record.title}</strong><span>{aiPrelearningTypeLabel(record.type)}</span><span>{aiLearningDirectionLabel(record.direction)}</span><span>{record.priority === "high" ? "高优先级" : record.priority === "medium" ? "中优先级" : "低优先级"}</span>{transferred ? <span>已转入 AI学习</span> : null}</div>
                 <div className="learned-meta"><time>{transferred ? `转入于 ${record.transferred_at?.slice(0, 10)}` : `更新于 ${record.updated_at.slice(0, 10)}`}</time>{record.source ? <span>来源：{record.source}</span> : null}</div>
+                {record.note ? <p>备注：{record.note}</p> : null}
                 {record.url ? <a href={normalizeExternalHref(record.url)} target="_blank" rel="noreferrer"><ExternalLink size={15} />查看视频或课程</a> : null}
               </div>}
               <div className="personal-actions learned-actions">

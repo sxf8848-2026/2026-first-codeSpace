@@ -3332,6 +3332,7 @@ h1 {
 }
 
 .ai-prelearning-url,
+.ai-prelearning-note,
 .ai-prelearning-composer .primary-button {
   grid-column: 1 / -1;
 }
@@ -5872,6 +5873,7 @@ textarea:focus {
   }
 
   .ai-prelearning-url,
+  .ai-prelearning-note,
   .ai-prelearning-composer .primary-button {
     grid-column: auto;
   }

@@ -329,6 +329,7 @@ export type AiPrelearningRecord = {
   priority: Priority;
   source: string;
   url: string;
+  note: string;
   created_at: string;
   updated_at: string;
   transferred_at: string | null;

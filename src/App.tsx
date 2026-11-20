@@ -360,7 +360,7 @@ type RewardRuleDraft = { sequence: string; name: string; mode: RewardRuleMode; p
 type RewardExpenseDraft = { purpose: string; amount: string; consumed_on: string; note: string };
 type LearnedContentDraft = { type: LearnedContentType; title: string; completed_on: string; source: string; url: string; takeaway: string };
 type AiLearningDraft = LearnedContentDraft & { direction: AiLearningDirection };
-type AiPrelearningDraft = { type: AiPrelearningType; direction: AiLearningDirection; priority: "high" | "medium" | "low"; title: string; source: string; url: string };
+type AiPrelearningDraft = { type: AiPrelearningType; direction: AiLearningDirection; priority: "high" | "medium" | "low"; title: string; source: string; url: string; note: string };
 type AiAnimeDramaDraft = {
   sequence: string;
   rating: AiAnimeDramaRating | "";
@@ -396,7 +396,7 @@ function createBlankAiLearningDraft(): AiLearningDraft {
 }
 
 function createBlankAiPrelearningDraft(): AiPrelearningDraft {
-  return { type: "video", direction: "llm", priority: "medium", title: "", source: "", url: "" };
+  return { type: "video", direction: "llm", priority: "medium", title: "", source: "", url: "", note: "" };
 }
 
 function createBlankAiAnimeDramaDraft(): AiAnimeDramaDraft {
@@ -1911,7 +1911,7 @@ export function App() {
     const title = aiPrelearningDraft.title.trim();
     if (!title) return;
     replaceAiPrelearningRecords([
-      createAiPrelearningRecord(aiPrelearningDraft.type, aiPrelearningDraft.direction, aiPrelearningDraft.priority, title, aiPrelearningDraft.source, aiPrelearningDraft.url),
+      createAiPrelearningRecord(aiPrelearningDraft.type, aiPrelearningDraft.direction, aiPrelearningDraft.priority, title, aiPrelearningDraft.source, aiPrelearningDraft.url, aiPrelearningDraft.note),
       ...activeData.aiPrelearningRecords,
     ]);
     setAiPrelearningDraft(createBlankAiPrelearningDraft());
@@ -1919,7 +1919,7 @@ export function App() {
 
   function startAiPrelearningEdit(record: AiPrelearningRecord) {
     setEditingAiPrelearningId(record.id);
-    setAiPrelearningEditDraft({ type: record.type, direction: record.direction, priority: record.priority, title: record.title, source: record.source, url: record.url });
+    setAiPrelearningEditDraft({ type: record.type, direction: record.direction, priority: record.priority, title: record.title, source: record.source, url: record.url, note: record.note });
   }
 
   function saveAiPrelearningEdit(recordId: string) {
@@ -1931,6 +1931,7 @@ export function App() {
       title,
       source: aiPrelearningEditDraft.source.trim(),
       url: aiPrelearningEditDraft.url.trim(),
+      note: aiPrelearningEditDraft.note.trim(),
       updated_at: nowStamp(),
     } : record));
     setEditingAiPrelearningId(null);
@@ -1956,7 +1957,7 @@ export function App() {
       completed_on: dateKey(new Date()),
       source: record.source,
       url: record.url,
-      takeaway: "",
+      takeaway: record.note,
     });
     setPendingAiPrelearningTransferId(record.id);
     setActiveView("aiLearning");

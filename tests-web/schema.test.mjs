@@ -279,6 +279,7 @@ const validAiPrelearningRecord = {
   priority: "high",
   source: "课程平台",
   url: "https://example.com/course",
+  note: "先学习智能体流程。",
   created_at: "2026-11-19T08:00:00.000Z",
   updated_at: "2026-11-19T08:00:00.000Z",
   transferred_at: null,
@@ -490,6 +491,10 @@ test("validates AI预学习 records and their transfer association", () => {
   assert.equal(isValidTodosPayload(missing), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ aiPrelearningRecords: [{ ...validAiPrelearningRecord, type: "article" }] })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ aiPrelearningRecords: [{ ...validAiPrelearningRecord, priority: "urgent" }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiPrelearningRecords: [{ ...validAiPrelearningRecord, note: 1 }] })), false);
+  const missingNote = { ...validAiPrelearningRecord };
+  delete missingNote.note;
+  assert.equal(isValidTodosPayload(makeTodosPayload({ aiPrelearningRecords: [missingNote] })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ aiPrelearningRecords: [{ ...validAiPrelearningRecord, transferred_at: "invalid" }] })), false);
 
   const linkedLearning = { ...validAiLearnedContent, id: "ai-learning-linked", prelearning_id: validAiPrelearningRecord.id };

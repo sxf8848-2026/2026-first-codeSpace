@@ -481,7 +481,7 @@ function isValidAiPrelearningRecord(record) {
   if (!isNonEmptyString(record.id) || !isNonEmptyString(record.title)) return false;
   if (!allowedAiPrelearningTypes.has(record.type) || !allowedAiLearningDirections.has(record.direction)) return false;
   if (!allowedPriorities.has(record.priority)) return false;
-  if (typeof record.source !== "string" || typeof record.url !== "string") return false;
+  if (typeof record.source !== "string" || typeof record.url !== "string" || typeof record.note !== "string") return false;
   if (!isDateTimeStamp(record.created_at) || !isDateTimeStamp(record.updated_at)) return false;
   if (record.transferred_at !== null && !isDateTimeStamp(record.transferred_at)) return false;
   return record.ai_learning_id === null || isNonEmptyString(record.ai_learning_id);
