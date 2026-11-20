@@ -598,6 +598,7 @@ export function App() {
   const dataHistory = useDataHistory();
 
   const theme = prefs.theme;
+  const backgroundTheme = prefs.backgroundTheme;
   const tags = prefs.tags;
   const defaultTasks = prefs.defaultTasks;
   const deliveryPlatforms = prefs.deliveryPlatforms;
@@ -810,6 +811,7 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.backgroundTheme = backgroundTheme;
     if (!storageReady || (authenticationRequired && !authenticated)) return;
     let cancelled = false;
     savePrefsToProject(prefs).then((result) => {
@@ -827,7 +829,7 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, [authenticated, authenticationRequired, prefs, storageReady, theme]);
+  }, [authenticated, authenticationRequired, backgroundTheme, prefs, storageReady, theme]);
 
   useEffect(() => {
     if (!storageReady || !data || (authenticationRequired && !authenticated)) return;
@@ -3881,6 +3883,7 @@ export function App() {
           tags={tags}
           defaultTasks={defaultTasks}
           deliveryPlatforms={deliveryPlatforms}
+          backgroundTheme={backgroundTheme}
           onClose={() => setShowSettings(false)}
           onAddTag={addTag}
           onUpdateTag={updateTag}
@@ -3891,6 +3894,7 @@ export function App() {
           onAddDeliveryPlatform={addDeliveryPlatform}
           onUpdateDeliveryPlatform={updateDeliveryPlatform}
           onDeleteDeliveryPlatform={deleteDeliveryPlatform}
+          onBackgroundThemeChange={(nextBackgroundTheme) => updatePrefs((value) => ({ ...value, backgroundTheme: nextBackgroundTheme }))}
         />
       )}
     </main>

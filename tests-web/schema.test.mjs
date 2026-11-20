@@ -1303,6 +1303,7 @@ test("validates prefs payload", () => {
   assert.equal(
     isValidPrefsPayload({
       theme: "light",
+      backgroundTheme: "mint",
       tags: [{ id: 0, name: "未分类", tone: "neutral" }],
       defaultTasks: [{ text: "喝水", tag: 1, priority: "medium" }],
       deliveryPlatforms: ["淘宝", "京东"],
@@ -1330,6 +1331,7 @@ test("validates wake-up task options and their completion state", () => {
 test("validates the wake-up marker on default tasks", () => {
   const basePrefs = {
     theme: "light",
+    backgroundTheme: "default",
     tags: [{ id: 0, name: "未分类", tone: "neutral" }],
     deliveryPlatforms: ["淘宝"],
   };
@@ -1341,6 +1343,7 @@ test("rejects invalid prefs theme", () => {
   assert.equal(
     isValidPrefsPayload({
       theme: "blue",
+      backgroundTheme: "default",
       tags: [{ id: 0, name: "未分类", tone: "neutral" }],
       defaultTasks: [{ text: "喝水", tag: 1, priority: "medium" }],
       deliveryPlatforms: ["淘宝"],
@@ -1353,6 +1356,7 @@ test("rejects prefs without delivery platforms", () => {
   assert.equal(
     isValidPrefsPayload({
       theme: "light",
+      backgroundTheme: "default",
       tags: [{ id: 0, name: "未分类", tone: "neutral" }],
       defaultTasks: [{ text: "喝水", tag: 1, priority: "medium" }],
     }),
@@ -1364,10 +1368,23 @@ test("rejects prefs with empty delivery platform", () => {
   assert.equal(
     isValidPrefsPayload({
       theme: "light",
+      backgroundTheme: "default",
       tags: [{ id: 0, name: "未分类", tone: "neutral" }],
       defaultTasks: [{ text: "喝水", tag: 1, priority: "medium" }],
       deliveryPlatforms: ["淘宝", " "],
     }),
     false,
   );
+});
+
+test("rejects missing or invalid background theme preferences", () => {
+  const basePrefs = {
+    theme: "light",
+    tags: [{ id: 0, name: "未分类", tone: "neutral" }],
+    defaultTasks: [{ text: "喝水", tag: 1, priority: "medium" }],
+    deliveryPlatforms: ["淘宝"],
+  };
+  assert.equal(isValidPrefsPayload({ ...basePrefs, backgroundTheme: "lavender" }), true);
+  assert.equal(isValidPrefsPayload({ ...basePrefs, backgroundTheme: "rainbow" }), false);
+  assert.equal(isValidPrefsPayload(basePrefs), false);
 });

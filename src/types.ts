@@ -399,8 +399,11 @@ export type TodoData = {
   auto_carry_applied: string[];
 };
 
+export type BackgroundTheme = "default" | "mint" | "sky" | "apricot" | "lavender" | "midnight";
+
 export type AppPrefs = {
   theme: "light" | "dark";
+  backgroundTheme: BackgroundTheme;
   tags: TodoTag[];
   defaultTasks: DefaultTask[];
   deliveryPlatforms: string[];

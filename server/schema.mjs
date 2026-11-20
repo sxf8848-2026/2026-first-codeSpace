@@ -3,6 +3,7 @@ const allowedWakeUpOptions = new Set(["before_0710", "before_0720", "before_0730
 const allowedPriorities = new Set(["high", "medium", "low"]);
 const allowedTagTones = new Set(["neutral", "green", "blue", "amber"]);
 const allowedThemes = new Set(["light", "dark"]);
+const allowedBackgroundThemes = new Set(["default", "mint", "sky", "apricot", "lavender", "midnight"]);
 const allowedMetaLearningMasteries = new Set(["todo", "learning", "mastered", "skilled"]);
 const allowedStudyGrowthTypes = new Set(["method", "habit", "mental_model"]);
 const allowedStudyGrowthTitleSizes = new Set([18, 22, 26, 30]);
@@ -135,6 +136,7 @@ export function isValidTodosPayload(payload) {
 export function isValidPrefsPayload(payload) {
   if (!isPlainObject(payload)) return false;
   if (!allowedThemes.has(payload.theme)) return false;
+  if (!allowedBackgroundThemes.has(payload.backgroundTheme)) return false;
   if (!Array.isArray(payload.tags)) return false;
   if (!Array.isArray(payload.defaultTasks)) return false;
   if (!Array.isArray(payload.deliveryPlatforms)) return false;

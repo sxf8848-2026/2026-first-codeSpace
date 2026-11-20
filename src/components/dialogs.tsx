@@ -1,6 +1,6 @@
 import { Plus, X } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
-import { PRIORITIES, TAG_TONES } from "../constants";
+import { BACKGROUND_THEMES, PRIORITIES, TAG_TONES } from "../constants";
 import { addMonths, dateKey, formatDisplayDate, formatMonthTitle, fromDateKey, fromMonthKey, monthKey } from "../date";
 import {
   DailyHistoryEntry,
@@ -8,7 +8,7 @@ import {
   getDailyHistoryDetail,
   MonthlyHistoryEntry,
 } from "../services/history";
-import { DefaultTask, Priority, TagId, TodoData, TodoTag, TodoTask } from "../types";
+import { BackgroundTheme, DefaultTask, Priority, TagId, TodoData, TodoTag, TodoTask } from "../types";
 
 export function EditDialog({
   task,
@@ -276,6 +276,7 @@ export function SettingsDialog({
   tags,
   defaultTasks,
   deliveryPlatforms,
+  backgroundTheme,
   onClose,
   onAddTag,
   onUpdateTag,
@@ -286,10 +287,12 @@ export function SettingsDialog({
   onAddDeliveryPlatform,
   onUpdateDeliveryPlatform,
   onDeleteDeliveryPlatform,
+  onBackgroundThemeChange,
 }: {
   tags: TodoTag[];
   defaultTasks: DefaultTask[];
   deliveryPlatforms: string[];
+  backgroundTheme: BackgroundTheme;
   onClose: () => void;
   onAddTag: (name: string, tone: TodoTag["tone"]) => void;
   onUpdateTag: (tag: TodoTag) => void;
@@ -300,6 +303,7 @@ export function SettingsDialog({
   onAddDeliveryPlatform: (platform: string) => void;
   onUpdateDeliveryPlatform: (index: number, platform: string) => void;
   onDeleteDeliveryPlatform: (index: number) => void;
+  onBackgroundThemeChange: (backgroundTheme: BackgroundTheme) => void;
 }) {
   const firstTagId = tags[1]?.id ?? tags[0]?.id ?? 0;
   const [tagDraft, setTagDraft] = useState({ name: "", tone: "blue" as TodoTag["tone"] });
@@ -325,6 +329,18 @@ export function SettingsDialog({
             <X size={18} />
           </button>
         </header>
+
+        <SettingsSection title="外观">
+          <label className="settings-row appearance-settings-row">
+            <span>页面背景</span>
+            <select value={backgroundTheme} onChange={(event) => onBackgroundThemeChange(event.target.value as BackgroundTheme)}>
+              {BACKGROUND_THEMES.map((background) => (
+                <option key={background.value} value={background.value}>{background.label}</option>
+              ))}
+            </select>
+          </label>
+          <p className="settings-hint">背景会应用到侧栏、工作区和卡片，并自动适配浅色／深色模式。</p>
+        </SettingsSection>
 
         <SettingsSection title="标签">
           <div className="settings-list">

@@ -23,6 +23,7 @@ import { normalizeWardrobeItems } from "./wardrobeItems";
 import { normalizePastMemories } from "./pastMemories";
 import { normalizeAnnualPlans } from "./annualPlans";
 import { normalizeDeliveryPlatforms } from "./deliveryPlatforms";
+import { normalizeBackgroundTheme } from "./backgroundThemes";
 import { migrateLegacyWeeklyDeliveries, normalizeDeliverySequence, normalizeDeliveryStatus } from "./deliveries";
 import { getDefaultTaskType, normalizeWakeUpState, shouldMigrateWakeUpTask } from "./wakeUpTasks.ts";
 import { getCarryOverTaskDrafts } from "./dailyTasks";
@@ -1110,6 +1111,7 @@ function getSaveErrorMessage(error: unknown): string {
 
 const initialPrefs: AppPrefs = {
   theme: "light",
+  backgroundTheme: "default",
   tags: TAGS,
   defaultTasks: DEFAULT_TASKS,
   deliveryPlatforms: DELIVERY_PLATFORMS,
@@ -1120,6 +1122,7 @@ export function normalizePrefs(raw: unknown): AppPrefs {
   const value = raw as Partial<AppPrefs>;
   return {
     theme: value.theme === "dark" ? "dark" : "light",
+    backgroundTheme: normalizeBackgroundTheme(value.backgroundTheme),
     tags: normalizeTags(value.tags),
     defaultTasks: normalizeDefaultTasks(value.defaultTasks),
     deliveryPlatforms: normalizeDeliveryPlatforms(value.deliveryPlatforms),

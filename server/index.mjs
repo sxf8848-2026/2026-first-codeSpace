@@ -69,6 +69,7 @@ const defaultTodos = {
 
 const defaultPrefs = {
   theme: "light",
+  backgroundTheme: "default",
   deliveryPlatforms: ["抖音", "拼夕夕", "淘宝", "京东", "小红书", "快手", "咸鱼", "其他"],
 };
 
