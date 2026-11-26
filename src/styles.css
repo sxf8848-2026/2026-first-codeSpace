@@ -221,7 +221,7 @@ button:disabled {
 
 .app-shell {
   display: grid;
-  grid-template-columns: 238px minmax(0, 1fr);
+  grid-template-columns: 252px minmax(0, 1fr);
   gap: 18px;
   min-height: 100vh;
   padding: 18px;
@@ -238,23 +238,26 @@ button:disabled {
 .sidebar {
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  padding: 18px;
+  gap: 18px;
+  padding: 16px;
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 12px;
+  padding: 2px 4px 4px;
 }
 
 .brand-mark {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   color: #fff;
   background: var(--brand);
+  border-radius: 12px;
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--brand) 22%, transparent);
 }
 
 .brand strong,
@@ -263,7 +266,8 @@ button:disabled {
 }
 
 .brand strong {
-  font-size: 16px;
+  font-size: 15px;
+  letter-spacing: 0.01em;
 }
 
 .brand span {
@@ -274,20 +278,23 @@ button:disabled {
 
 .view-nav {
   display: grid;
-  gap: 6px;
+  gap: 14px;
 }
 
 .view-nav-group,
 .view-nav-items {
   display: grid;
-  gap: 6px;
+  gap: 3px;
 }
 
 .view-nav .view-nav-group-toggle {
   grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 28px;
+  padding: 0 10px;
   color: var(--faint);
   font-size: 12px;
   font-weight: 600;
+  letter-spacing: 0.05em;
 }
 
 .view-nav-group-toggle svg {
@@ -299,7 +306,7 @@ button:disabled {
 }
 
 .view-nav-items button {
-  padding-left: 24px;
+  padding-left: 10px;
 }
 
 .view-nav button {
@@ -307,22 +314,69 @@ button:disabled {
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 9px;
-  min-height: 42px;
+  min-height: 40px;
   padding: 0 12px;
   color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
   text-align: left;
-  border-left: 3px solid transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.view-nav-primary {
+  min-height: 44px !important;
+  margin-bottom: -4px;
+}
+
+.view-nav button > svg {
+  color: var(--faint);
+  transition: color 160ms ease;
+}
+
+.view-nav button:hover:not(.active) {
+  color: var(--text);
+  background: var(--panel-subtle);
+}
+
+.view-nav .view-nav-group-toggle:hover {
+  color: var(--muted);
+  background: transparent;
 }
 
 .view-nav button.active {
-  color: var(--text);
-  background: var(--panel-subtle);
-  border-left-color: var(--brand);
+  color: var(--brand-strong);
+  background: color-mix(in srgb, var(--brand-soft) 72%, var(--panel));
+  border-color: color-mix(in srgb, var(--brand) 22%, var(--border));
+}
+
+.view-nav button.active > svg {
+  color: var(--brand);
 }
 
 .view-nav strong {
-  color: var(--faint);
-  font-size: 13px;
+  display: grid;
+  place-items: center;
+  min-width: 23px;
+  height: 22px;
+  padding: 0 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  background: var(--panel-subtle);
+  border-radius: 999px;
+}
+
+.view-nav button.active strong {
+  color: #fff;
+  background: var(--brand);
+}
+
+.view-nav button:focus-visible,
+.side-action:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--brand) 42%, transparent);
+  outline-offset: 2px;
 }
 
 .tag-nav {
@@ -374,29 +428,40 @@ button:disabled {
   font-size: 13px;
 }
 
+.sidebar-actions {
+  display: grid;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
 .side-action {
   display: flex;
   align-items: center;
   gap: 9px;
-  margin-top: auto;
-  min-height: 40px;
-  padding: 0 12px;
-  color: var(--brand);
-  background: var(--brand-soft);
-}
-
-.side-action.secondary {
-  margin-top: -16px;
-}
-
-.side-action.auth-logout {
-  margin-top: auto;
+  min-height: 38px;
+  padding: 0 10px;
   color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.side-action:hover {
+  color: var(--text);
   background: var(--panel-subtle);
 }
 
-.side-action.secondary.with-logout {
-  margin-top: 8px;
+.side-action.secondary {
+  color: var(--brand-strong);
+}
+
+.side-action.secondary:hover {
+  color: var(--brand-strong);
+  background: color-mix(in srgb, var(--brand-soft) 66%, var(--panel));
+  border-color: color-mix(in srgb, var(--brand) 18%, var(--border));
 }
 
 .workspace {
@@ -5514,7 +5579,6 @@ textarea:focus {
   }
 
   .side-action {
-    margin-top: 0;
     width: fit-content;
   }
 

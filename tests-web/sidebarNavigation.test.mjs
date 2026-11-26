@@ -79,3 +79,11 @@ test("finds the group that should expand for the active view", () => {
   assert.equal(getSidebarGroupLabel("wardrobe"), "个人管理");
   assert.equal(getSidebarGroupLabel("pastMemories"), "个人管理");
 });
+
+test("keeps every grouped view mapped to its own navigation section", () => {
+  for (const group of SIDEBAR_GROUPS) {
+    for (const item of group.items) {
+      assert.equal(getSidebarGroupLabel(item.view), group.label);
+    }
+  }
+});

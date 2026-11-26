@@ -291,16 +291,18 @@ export function Sidebar({
         })}
       </nav>
 
-      {onLogout ? (
-        <button className="side-action auth-logout" onClick={onLogout}>
-          <LogOut size={17} />
-          退出登录
+      <div className="sidebar-actions">
+        {onLogout ? (
+          <button className="side-action auth-logout" onClick={onLogout}>
+            <LogOut size={17} />
+            退出登录
+          </button>
+        ) : null}
+        <button className="side-action secondary" onClick={onShowSettings}>
+          <Settings size={17} />
+          设置
         </button>
-      ) : null}
-      <button className={`side-action secondary${onLogout ? " with-logout" : ""}`} onClick={onShowSettings}>
-        <Settings size={17} />
-        设置
-      </button>
+      </div>
     </aside>
   );
 }
