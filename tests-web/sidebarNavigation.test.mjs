@@ -16,7 +16,7 @@ test("groups sidebar views by user intent in the expected order", () => {
       { label: "日常计划", views: ["habits", "daily", "monthly", "annualPlan", "delivery"] },
       { label: "个人管理", views: ["skincare", "reward", "aiPrelearning", "aiLearning", "aiAnimeDramas", "learnedContents", "onlineExperiences", "wardrobe", "pastMemories"] },
       { label: "阅读灵感", views: ["inspiration", "videoInspiration", "videoNotes", "dailyReading", "books"] },
-      { label: "成长经验", views: ["metaLearning", "workExperience", "kindnessRecords", "studyGrowth"] },
+      { label: "成长经验", views: ["metaLearning", "workExperience", "kindnessRecords", "studyGrowth", "marriagePrinciples"] },
       { label: "私人复盘", views: ["argumentReflection", "divorcePlan"] },
     ],
   );
@@ -45,8 +45,8 @@ test("keeps dashboard independent and sidebar views unique", () => {
 test("uses the complete sidebar configuration as the dashboard navigation source", () => {
   const dashboardNavigation = [SIDEBAR_PRIMARY_ITEM, ...SIDEBAR_GROUPS.flatMap((group) => group.items)];
   assert.equal(dashboardNavigation[0].view, "dashboard");
-  assert.equal(dashboardNavigation.length, 26);
-  assert.deepEqual(SIDEBAR_GROUPS.map((group) => group.items.length), [5, 9, 5, 4, 2]);
+  assert.equal(dashboardNavigation.length, 27);
+  assert.deepEqual(SIDEBAR_GROUPS.map((group) => group.items.length), [5, 9, 5, 5, 2]);
   assert.equal(new Set(dashboardNavigation.map((item) => item.view)).size, dashboardNavigation.length);
 });
 
@@ -68,6 +68,7 @@ test("finds the group that should expand for the active view", () => {
   assert.equal(getSidebarGroupLabel("workExperience"), "成长经验");
   assert.equal(getSidebarGroupLabel("kindnessRecords"), "成长经验");
   assert.equal(getSidebarGroupLabel("studyGrowth"), "成长经验");
+  assert.equal(getSidebarGroupLabel("marriagePrinciples"), "成长经验");
   assert.equal(getSidebarGroupLabel("divorcePlan"), "私人复盘");
   assert.equal(getSidebarGroupLabel("skincare"), "个人管理");
   assert.equal(getSidebarGroupLabel("reward"), "个人管理");

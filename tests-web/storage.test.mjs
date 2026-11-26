@@ -15,6 +15,7 @@ import { DEFAULT_DELIVERY_PLATFORMS, normalizeDeliveryPlatforms } from "../src/s
 import { normalizeBooks } from "../src/services/books.ts";
 import { normalizeKindnessRecords } from "../src/services/kindnessRecords.ts";
 import { normalizeStudyGrowthRecords } from "../src/services/studyGrowthRecords.ts";
+import { normalizeMarriagePrinciples } from "../src/services/marriagePrinciples.ts";
 import { normalizeSkincareCategories, normalizeSkincareProducts } from "../src/services/skincareProducts.ts";
 import { normalizeRewardClaims, normalizeRewardExpenses, normalizeRewardRules } from "../src/services/rewards.ts";
 import { normalizeLearnedContents } from "../src/services/learnedContents.ts";
@@ -68,6 +69,10 @@ test("normalizes old todo data without video notes", () => {
 
 test("normalizes old todo data without work experiences", () => {
   assert.deepEqual(normalizeWorkExperiences(undefined), []);
+});
+
+test("normalizes old todo data without marriage principles", () => {
+  assert.deepEqual(normalizeMarriagePrinciples(undefined), []);
 });
 
 test("normalizes old todo data without online experiences", () => {

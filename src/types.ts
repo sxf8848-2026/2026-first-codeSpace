@@ -138,6 +138,16 @@ export type WorkExperienceRecord = {
   archived_at?: string | null;
 };
 
+export type MarriagePrincipleRecord = {
+  id: string;
+  category: string;
+  title: string;
+  content: string;
+  pinned: boolean;
+  created_at: string;
+  archived_at?: string | null;
+};
+
 export type OnlineExperienceRecord = {
   id: string;
   title: string;
@@ -377,6 +387,7 @@ export type TodoData = {
   videoInspirations: VideoInspirationRecord[];
   videoNotes: VideoNoteRecord[];
   workExperiences: WorkExperienceRecord[];
+  marriagePrinciples: MarriagePrincipleRecord[];
   dailyReadings: DailyReadingRecord[];
   argumentReflections: ArgumentReflectionRecord[];
   divorcePlans: DivorcePlanRecord[];

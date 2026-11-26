@@ -44,6 +44,7 @@ const defaultTodos = {
   videoInspirations: [],
   videoNotes: [],
   workExperiences: [],
+  marriagePrinciples: [],
   dailyReadings: [],
   argumentReflections: [],
   divorcePlans: [],

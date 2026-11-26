@@ -13,6 +13,7 @@ import {
   Flame,
   History,
   HandHeart,
+  HeartHandshake,
   LayoutDashboard,
   Lightbulb,
   MessagesSquare,
@@ -84,6 +85,7 @@ import {
   DeliveryStatus,
   WeeklyTask,
   WorkExperienceRecord,
+  MarriagePrincipleRecord,
   OnlineExperienceRecord,
   PastMemoryRecord,
   DailyReadingRecord,
@@ -171,6 +173,7 @@ const sidebarIcons: Record<SidebarIconName, typeof LayoutDashboard> = {
   learning: GraduationCap,
   experience: BriefcaseBusiness,
   kindness: HandHeart,
+  marriagePrinciples: HeartHandshake,
   studyGrowth: BrainCircuit,
   skincare: Droplets,
   reward: Gift,
@@ -635,6 +638,121 @@ export function OnlineExperiencePanel({
               </div>
             </article>
           )) : <div className="inspiration-empty">{query.trim() || hasFilter ? "没有匹配的网友经验" : "还没有网友经验"}</div>}
+        </div>
+      </section>
+    </>
+  );
+}
+
+export type MarriagePrincipleDraft = {
+  category: string;
+  title: string;
+  content: string;
+};
+
+export function MarriagePrinciplesPanel({
+  records,
+  categories,
+  draft,
+  query,
+  categoryFilter,
+  editingRecordId,
+  editingDraft,
+  saveStatus,
+  onDraftChange,
+  onAdd,
+  onQueryChange,
+  onCategoryFilterChange,
+  onTogglePinned,
+  onStartEdit,
+  onEditDraftChange,
+  onSaveEdit,
+  onCancelEdit,
+  onArchive,
+}: {
+  records: MarriagePrincipleRecord[];
+  categories: string[];
+  draft: MarriagePrincipleDraft;
+  query: string;
+  categoryFilter: string;
+  editingRecordId: string | null;
+  editingDraft: MarriagePrincipleDraft;
+  saveStatus: SaveStatus;
+  onDraftChange: (draft: MarriagePrincipleDraft) => void;
+  onAdd: (event: FormEvent) => void;
+  onQueryChange: (query: string) => void;
+  onCategoryFilterChange: (filter: string) => void;
+  onTogglePinned: (recordId: string) => void;
+  onStartEdit: (record: MarriagePrincipleRecord) => void;
+  onEditDraftChange: (draft: MarriagePrincipleDraft) => void;
+  onSaveEdit: (recordId: string) => void;
+  onCancelEdit: () => void;
+  onArchive: (recordId: string) => void;
+}) {
+  const hasFilter = categoryFilter !== "all";
+  return (
+    <>
+      <header className="topbar inspiration-topbar">
+        <div>
+          <div className="eyebrow"><HeartHandshake size={16} />成长经验</div>
+          <h1>婚姻经营</h1>
+          <p className="marriage-principle-subtitle">沉淀共同生活中值得长期遵守的准则</p>
+        </div>
+        <div className={`storage-status ${saveStatus.state}`} role="status">{saveStatus.message}</div>
+      </header>
+
+      <section className="marriage-principle-summary" aria-label="婚姻准则概览">
+        <span>当前展示</span><strong>{records.length} 条</strong>
+      </section>
+
+      <section className="inspiration-panel marriage-principle-panel" aria-label="婚姻经营准则">
+        <form className="marriage-principle-composer" onSubmit={onAdd}>
+          <input list="marriage-principle-categories" value={draft.category} onChange={(event) => onDraftChange({ ...draft, category: event.target.value })} placeholder="分类，必填" required />
+          <input value={draft.title} onChange={(event) => onDraftChange({ ...draft, title: event.target.value })} placeholder="准则标题，必填" required />
+          <textarea value={draft.content} onChange={(event) => onDraftChange({ ...draft, content: event.target.value })} placeholder="具体说明，必填" required />
+          <button className="primary-button" type="submit"><Plus size={18} />添加准则</button>
+        </form>
+        <datalist id="marriage-principle-categories">{categories.map((item) => <option value={item} key={item} />)}</datalist>
+
+        <div className="inspiration-toolbar marriage-principle-toolbar">
+          <div className="search-box"><Search size={16} /><input value={query} onChange={(event) => onQueryChange(event.target.value)} placeholder="搜索分类、标题或说明" /></div>
+          <select value={categoryFilter} onChange={(event) => onCategoryFilterChange(event.target.value)} aria-label="筛选准则分类">
+            <option value="all">全部分类</option>
+            {categories.map((category) => <option value={category} key={category}>{category}</option>)}
+          </select>
+          {hasFilter ? <button type="button" onClick={() => onCategoryFilterChange("all")}>清除筛选</button> : null}
+        </div>
+
+        <div className="inspiration-list marriage-principle-list">
+          {records.length ? records.map((record) => (
+            <article className={`inspiration-item marriage-principle-item ${record.pinned ? "pinned" : ""}`} key={record.id}>
+              {editingRecordId === record.id ? (
+                <div className="inspiration-edit marriage-principle-edit">
+                  <input list="marriage-principle-categories" value={editingDraft.category} onChange={(event) => onEditDraftChange({ ...editingDraft, category: event.target.value })} placeholder="分类，必填" required autoFocus />
+                  <input value={editingDraft.title} onChange={(event) => onEditDraftChange({ ...editingDraft, title: event.target.value })} placeholder="准则标题，必填" required />
+                  <textarea value={editingDraft.content} onChange={(event) => onEditDraftChange({ ...editingDraft, content: event.target.value })} placeholder="具体说明，必填" required />
+                </div>
+              ) : (
+                <div className="inspiration-content marriage-principle-content">
+                  <div className="inspiration-title-line">{record.pinned && <Pin size={15} />}<strong title={record.title}>{record.title}</strong></div>
+                  <span className="marriage-principle-category">{record.category}</span>
+                  <p>{record.content}</p>
+                  <small>{formatRecordStamp(record.created_at)}</small>
+                </div>
+              )}
+              <div className="inspiration-actions">
+                {editingRecordId === record.id ? (
+                  <><button onClick={() => onSaveEdit(record.id)}>保存</button><button onClick={onCancelEdit} title="取消编辑"><X size={16} /></button></>
+                ) : (
+                  <>
+                    <button onClick={() => onTogglePinned(record.id)} title={record.pinned ? "取消置顶" : "置顶准则"}>{record.pinned ? <PinOff size={16} /> : <Pin size={16} />}</button>
+                    <button onClick={() => onStartEdit(record)} title="编辑准则"><Pencil size={16} /></button>
+                    <button className="danger" onClick={() => onArchive(record.id)} title="归档准则"><Archive size={16} /></button>
+                  </>
+                )}
+              </div>
+            </article>
+          )) : <div className="inspiration-empty">{query.trim() || hasFilter ? "没有匹配的婚姻准则" : "还没有婚姻准则"}</div>}
         </div>
       </section>
     </>

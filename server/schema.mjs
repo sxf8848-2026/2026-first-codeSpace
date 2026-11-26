@@ -33,6 +33,7 @@ export function isValidTodosPayload(payload) {
   if (!Array.isArray(payload.videoInspirations)) return false;
   if (!Array.isArray(payload.videoNotes)) return false;
   if (!Array.isArray(payload.workExperiences)) return false;
+  if (!Array.isArray(payload.marriagePrinciples)) return false;
   if (!Array.isArray(payload.dailyReadings)) return false;
   if (!Array.isArray(payload.argumentReflections)) return false;
   if (!Array.isArray(payload.divorcePlans)) return false;
@@ -63,6 +64,7 @@ export function isValidTodosPayload(payload) {
   if (!payload.videoInspirations.every(isValidVideoInspiration)) return false;
   if (!payload.videoNotes.every(isValidVideoNote)) return false;
   if (!payload.workExperiences.every(isValidWorkExperience)) return false;
+  if (!payload.marriagePrinciples.every(isValidMarriagePrinciple)) return false;
   if (!payload.dailyReadings.every(isValidDailyReading)) return false;
   if (!payload.argumentReflections.every(isValidArgumentReflection)) return false;
   if (!payload.divorcePlans.every(isValidDivorcePlan)) return false;
@@ -274,6 +276,18 @@ function isValidWorkExperience(record) {
   if (!isNonEmptyString(record.title)) return false;
   if (!isNonEmptyString(record.body)) return false;
   if (!isMonthKey(record.month)) return false;
+  if (typeof record.pinned !== "boolean") return false;
+  if (typeof record.created_at !== "string") return false;
+  if (typeof record.archived_at !== "string" && record.archived_at !== null && record.archived_at !== undefined) return false;
+  return true;
+}
+
+function isValidMarriagePrinciple(record) {
+  if (!isPlainObject(record)) return false;
+  if (!isNonEmptyString(record.id)) return false;
+  if (!isNonEmptyString(record.category)) return false;
+  if (!isNonEmptyString(record.title)) return false;
+  if (!isNonEmptyString(record.content)) return false;
   if (typeof record.pinned !== "boolean") return false;
   if (typeof record.created_at !== "string") return false;
   if (typeof record.archived_at !== "string" && record.archived_at !== null && record.archived_at !== undefined) return false;

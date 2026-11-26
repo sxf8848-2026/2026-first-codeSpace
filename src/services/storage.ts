@@ -6,6 +6,7 @@ import { normalizeMetaLearningAbilities } from "./metaLearning";
 import { normalizeVideoInspirations } from "./videoInspirations";
 import { normalizeVideoNotes } from "./videoNotes";
 import { normalizeWorkExperiences } from "./workExperiences";
+import { normalizeMarriagePrinciples } from "./marriagePrinciples";
 import { normalizeDailyReadings } from "./dailyReadings";
 import { normalizeArgumentReflections } from "./argumentReflections";
 import { normalizeDivorcePlans } from "./divorcePlans";
@@ -72,6 +73,7 @@ import {
   DeliveryRecord,
   WeeklyTask,
   WorkExperienceRecord,
+  MarriagePrincipleRecord,
 } from "../types";
 
 const TODOS_KEY = "daily-todo.todos.v1";
@@ -102,6 +104,7 @@ const initialData: TodoData = {
   videoInspirations: [],
   videoNotes: [],
   workExperiences: [],
+  marriagePrinciples: [],
   dailyReadings: [],
   argumentReflections: [],
   divorcePlans: [],
@@ -394,6 +397,18 @@ export function createWorkExperience(title: string, body: string, month: string)
     title: title.trim(),
     body: body.trim(),
     month,
+    pinned: false,
+    created_at: nowStamp(),
+    archived_at: null,
+  };
+}
+
+export function createMarriagePrinciple(category: string, title: string, content: string): MarriagePrincipleRecord {
+  return {
+    id: crypto.randomUUID(),
+    category: category.trim(),
+    title: title.trim(),
+    content: content.trim(),
     pinned: false,
     created_at: nowStamp(),
     archived_at: null,
@@ -782,6 +797,11 @@ export function normalizeData(raw: unknown): TodoData {
     () => crypto.randomUUID(),
     nowStamp,
   );
+  const marriagePrinciples: TodoData["marriagePrinciples"] = normalizeMarriagePrinciples(
+    value.marriagePrinciples,
+    () => crypto.randomUUID(),
+    nowStamp,
+  );
   const dailyReadings: TodoData["dailyReadings"] = normalizeDailyReadings(
     value.dailyReadings,
     () => crypto.randomUUID(),
@@ -965,6 +985,7 @@ export function normalizeData(raw: unknown): TodoData {
     videoInspirations,
     videoNotes,
     workExperiences,
+    marriagePrinciples,
     dailyReadings,
     argumentReflections,
     divorcePlans,
@@ -1007,6 +1028,7 @@ function hasTasks(data: TodoData): boolean {
     data.videoInspirations.length > 0 ||
     data.videoNotes.length > 0 ||
     data.workExperiences.length > 0 ||
+    data.marriagePrinciples.length > 0 ||
     data.dailyReadings.length > 0 ||
     data.argumentReflections.length > 0 ||
     data.divorcePlans.length > 0 ||

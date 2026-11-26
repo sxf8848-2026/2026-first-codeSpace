@@ -110,6 +110,16 @@ const validWorkExperience = {
   archived_at: null,
 };
 
+const validMarriagePrinciple = {
+  id: "marriage-principle-1",
+  category: "沟通",
+  title: "先倾听再回应",
+  content: "先复述对方的感受，再表达自己的需要。",
+  pinned: false,
+  created_at: "2026-11-26T08:00:00.000Z",
+  archived_at: null,
+};
+
 const validOnlineExperience = {
   id: "online-experience-1",
   title: "先明确验收标准",
@@ -351,6 +361,7 @@ function makeTodosPayload(overrides = {}) {
     videoInspirations: [validVideoInspiration],
     videoNotes: [validVideoNote],
     workExperiences: [validWorkExperience],
+    marriagePrinciples: [validMarriagePrinciple],
     dailyReadings: [validDailyReading],
     argumentReflections: [validArgumentReflection],
     divorcePlans: [validDivorcePlan],
@@ -1082,6 +1093,20 @@ test("rejects work experience with invalid archived_at type", () => {
     ),
     false,
   );
+});
+
+test("validates marriage principles and rejects invalid required fields", () => {
+  assert.equal(isValidTodosPayload(makeTodosPayload({ marriagePrinciples: [validMarriagePrinciple] })), true);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ marriagePrinciples: [{ ...validMarriagePrinciple, category: " " }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ marriagePrinciples: [{ ...validMarriagePrinciple, title: " " }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ marriagePrinciples: [{ ...validMarriagePrinciple, content: " " }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ marriagePrinciples: [{ ...validMarriagePrinciple, pinned: "yes" }] })), false);
+});
+
+test("rejects todos payload without marriagePrinciples", () => {
+  const payload = makeTodosPayload();
+  delete payload.marriagePrinciples;
+  assert.equal(isValidTodosPayload(payload), false);
 });
 
 test("rejects todos payload without daily readings", () => {

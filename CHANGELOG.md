@@ -15,6 +15,36 @@
 
 ## 2026-11-26
 
+### 婚姻经营准则库
+
+- 在“成长经验”新增“婚姻经营”页面，用于沉淀长期准则；支持自定义必填分类、标题和具体说明。
+- 准则支持搜索、分类筛选、置顶、编辑和归档，并接入统一撤销/重做与项目文件保存。
+- 数据版本升级至 `62`；旧数据会自动补充空的 `marriagePrinciples` 列表，后端拒绝缺失或字段非法的准则记录。
+
+### 涉及文件
+
+- `src/App.tsx`
+- `src/components/AppSections.tsx`
+- `src/services/marriagePrinciples.ts`
+- `src/services/storage.ts`
+- `server/schema.mjs`
+- `tests-web/marriagePrinciples.test.mjs`
+
+### 验证结果
+
+- `npm run test`：327 项通过。
+- `npm run build`：通过（保留现有产物体积提示）。
+- `node --check server/index.mjs`、`node --check server/schema.mjs`、`git diff --check`：通过。
+- 本地开发服务重启后，前端与 API 健康检查均返回 `200`。
+
+### 注意事项
+
+- 本次不包含打卡、事件关联、来源字段或总控台统计；归档准则默认不在列表显示，但保留于项目数据中。
+
+---
+
+## 2026-11-26
+
 ### 全局背景选择
 
 - 工作区右上角新增带调色板图标的背景主题下拉框，可在所有页面直接切换六套既有背景并立即保存。

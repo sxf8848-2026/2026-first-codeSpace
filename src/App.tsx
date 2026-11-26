@@ -35,6 +35,8 @@ import {
   VideoInspirationPanel,
   VideoNotesPanel,
   WorkExperiencePanel,
+  MarriagePrinciplesPanel,
+  type MarriagePrincipleDraft,
   DeliveryPanel,
   WeeklyPanel,
   BackgroundThemePicker,
@@ -77,6 +79,7 @@ import {
   createDelivery,
   createWeeklyTask,
   createWorkExperience,
+  createMarriagePrinciple,
   loadDataFromProject,
   loadPrefs,
   loadPrefsFromProject,
@@ -99,6 +102,7 @@ import {
 } from "./services/videoInspirations";
 import { getVisibleVideoNotes } from "./services/videoNotes";
 import { getVisibleWorkExperiences, getWorkExperienceMonths, WorkExperienceMonthFilter } from "./services/workExperiences";
+import { getMarriagePrincipleCategories, getVisibleMarriagePrinciples, MarriagePrincipleCategoryFilter } from "./services/marriagePrinciples";
 import { getVisibleArgumentReflections } from "./services/argumentReflections";
 import { getVisibleDivorcePlans } from "./services/divorcePlans";
 import { BookStatusFilter, getVisibleBooks } from "./services/books";
@@ -210,6 +214,7 @@ import {
   MetaLearningAbility,
   MetaLearningMastery,
   WorkExperienceRecord,
+  MarriagePrincipleRecord,
   DailyReadingRecord,
   ArgumentReflectionRecord,
   DivorcePlanRecord,
@@ -333,6 +338,8 @@ type DivorcePlanDraft = {
   occurred_at: string;
   content: string;
 };
+
+const blankMarriagePrincipleDraft: MarriagePrincipleDraft = { category: "", title: "", content: "" };
 
 type KindnessDraft = {
   title: string;
@@ -592,6 +599,11 @@ export function App() {
   const [workExperienceMonthFilter, setWorkExperienceMonthFilter] = useState<WorkExperienceMonthFilter>("all");
   const [editingWorkExperienceId, setEditingWorkExperienceId] = useState<string | null>(null);
   const [workExperienceEditDraft, setWorkExperienceEditDraft] = useState(() => ({ title: "", body: "", month: monthKey(new Date()) }));
+  const [marriagePrincipleDraft, setMarriagePrincipleDraft] = useState<MarriagePrincipleDraft>(blankMarriagePrincipleDraft);
+  const [marriagePrincipleQuery, setMarriagePrincipleQuery] = useState("");
+  const [marriagePrincipleCategoryFilter, setMarriagePrincipleCategoryFilter] = useState<MarriagePrincipleCategoryFilter>("all");
+  const [editingMarriagePrincipleId, setEditingMarriagePrincipleId] = useState<string | null>(null);
+  const [marriagePrincipleEditDraft, setMarriagePrincipleEditDraft] = useState<MarriagePrincipleDraft>(blankMarriagePrincipleDraft);
   const [editingTask, setEditingTask] = useState<EditingTaskState | null>(null);
   const [showDailyHistory, setShowDailyHistory] = useState(false);
   const [showMonthlyHistory, setShowMonthlyHistory] = useState(false);
@@ -806,6 +818,14 @@ export function App() {
     () => getVisibleWorkExperiences(activeData.workExperiences, workExperienceQuery, workExperienceMonthFilter),
     [activeData.workExperiences, workExperienceMonthFilter, workExperienceQuery],
   );
+  const marriagePrincipleCategories = useMemo(
+    () => getMarriagePrincipleCategories(activeData.marriagePrinciples),
+    [activeData.marriagePrinciples],
+  );
+  const visibleMarriagePrinciples = useMemo(
+    () => getVisibleMarriagePrinciples(activeData.marriagePrinciples, marriagePrincipleQuery, marriagePrincipleCategoryFilter),
+    [activeData.marriagePrinciples, marriagePrincipleCategoryFilter, marriagePrincipleQuery],
+  );
   const canUndo = dataHistory.canUndo;
   const canRedo = dataHistory.canRedo;
   const canDragTasks = isUnfilteredTaskView(filters);
@@ -994,6 +1014,8 @@ export function App() {
       setSkincareEditDraft(blankSkincareDraft);
       setEditingRewardRuleId(null);
       setRewardRuleEditDraft(createBlankRewardRuleDraft());
+      setEditingMarriagePrincipleId(null);
+      setMarriagePrincipleEditDraft(blankMarriagePrincipleDraft);
     });
   }
 
@@ -1035,6 +1057,8 @@ export function App() {
       setSkincareEditDraft(blankSkincareDraft);
       setEditingRewardRuleId(null);
       setRewardRuleEditDraft(createBlankRewardRuleDraft());
+      setEditingMarriagePrincipleId(null);
+      setMarriagePrincipleEditDraft(blankMarriagePrincipleDraft);
     });
   }
 
@@ -1266,6 +1290,10 @@ export function App() {
 
   function replaceWorkExperiences(workExperiences: WorkExperienceRecord[]) {
     updateData((value) => ({ ...value, workExperiences }));
+  }
+
+  function replaceMarriagePrinciples(marriagePrinciples: MarriagePrincipleRecord[]) {
+    updateData((value) => ({ ...value, marriagePrinciples }));
   }
 
   function handleAdd(event: FormEvent) {
@@ -2718,6 +2746,54 @@ export function App() {
     }
   }
 
+  function addMarriagePrinciple(event: FormEvent) {
+    event.preventDefault();
+    const draft = marriagePrincipleDraft;
+    if (![draft.category, draft.title, draft.content].every((value) => value.trim())) return;
+    replaceMarriagePrinciples([
+      createMarriagePrinciple(draft.category, draft.title, draft.content),
+      ...activeData.marriagePrinciples,
+    ]);
+    setMarriagePrincipleDraft(blankMarriagePrincipleDraft);
+  }
+
+  function startMarriagePrincipleEdit(record: MarriagePrincipleRecord) {
+    setEditingMarriagePrincipleId(record.id);
+    setMarriagePrincipleEditDraft({ category: record.category, title: record.title, content: record.content });
+  }
+
+  function saveMarriagePrincipleEdit(recordId: string) {
+    const draft = marriagePrincipleEditDraft;
+    if (![draft.category, draft.title, draft.content].every((value) => value.trim())) return;
+    replaceMarriagePrinciples(activeData.marriagePrinciples.map((record) => record.id === recordId ? {
+      ...record,
+      category: draft.category.trim(),
+      title: draft.title.trim(),
+      content: draft.content.trim(),
+    } : record));
+    setEditingMarriagePrincipleId(null);
+    setMarriagePrincipleEditDraft(blankMarriagePrincipleDraft);
+  }
+
+  function toggleMarriagePrinciplePinned(recordId: string) {
+    replaceMarriagePrinciples(activeData.marriagePrinciples.map((record) => (
+      record.id === recordId ? { ...record, pinned: !record.pinned } : record
+    )));
+  }
+
+  function archiveMarriagePrinciple(recordId: string) {
+    const record = activeData.marriagePrinciples.find((item) => item.id === recordId);
+    if (!record) return;
+    if (!window.confirm(`确定归档婚姻准则“${record.title}”吗？归档后列表不再显示，但数据会保留。`)) return;
+    replaceMarriagePrinciples(activeData.marriagePrinciples.map((item) => (
+      item.id === recordId ? { ...item, archived_at: nowStamp() } : item
+    )));
+    if (editingMarriagePrincipleId === recordId) {
+      setEditingMarriagePrincipleId(null);
+      setMarriagePrincipleEditDraft(blankMarriagePrincipleDraft);
+    }
+  }
+
   function startDeliveryEdit(delivery: DeliveryRecord) {
     setEditingDeliveryId(delivery.id);
     setDeliveryEditDraft({ sequence: delivery.sequence === null ? "" : String(delivery.sequence), name: delivery.name, platform: delivery.platform, note: delivery.note, purchased_at: delivery.purchased_at });
@@ -3541,6 +3617,30 @@ export function App() {
             }}
             onArchive={archiveWorkExperience}
           />
+        ) : activeView === "marriagePrinciples" ? (
+          <MarriagePrinciplesPanel
+            records={visibleMarriagePrinciples}
+            categories={marriagePrincipleCategories}
+            draft={marriagePrincipleDraft}
+            query={marriagePrincipleQuery}
+            categoryFilter={marriagePrincipleCategoryFilter}
+            editingRecordId={editingMarriagePrincipleId}
+            editingDraft={marriagePrincipleEditDraft}
+            saveStatus={projectSaveStatus}
+            onDraftChange={setMarriagePrincipleDraft}
+            onAdd={addMarriagePrinciple}
+            onQueryChange={setMarriagePrincipleQuery}
+            onCategoryFilterChange={setMarriagePrincipleCategoryFilter}
+            onTogglePinned={toggleMarriagePrinciplePinned}
+            onStartEdit={startMarriagePrincipleEdit}
+            onEditDraftChange={setMarriagePrincipleEditDraft}
+            onSaveEdit={saveMarriagePrincipleEdit}
+            onCancelEdit={() => {
+              setEditingMarriagePrincipleId(null);
+              setMarriagePrincipleEditDraft(blankMarriagePrincipleDraft);
+            }}
+            onArchive={archiveMarriagePrinciple}
+          />
         ) : activeView === "kindnessRecords" ? (
           <KindnessRecordsPanel
             records={visibleKindnessRecords}
@@ -3921,6 +4021,7 @@ const emptyData: TodoData = {
   videoInspirations: [],
   videoNotes: [],
   workExperiences: [],
+  marriagePrinciples: [],
   dailyReadings: [],
   argumentReflections: [],
   divorcePlans: [],

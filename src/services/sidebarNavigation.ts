@@ -11,6 +11,7 @@ export type SidebarIconName =
   | "experience"
   | "kindness"
   | "studyGrowth"
+  | "marriagePrinciples"
   | "skincare"
   | "reward"
   | "aiPrelearning"
@@ -84,6 +85,7 @@ export const SIDEBAR_GROUPS = [
       { view: "workExperience", label: "工作经验", icon: "experience" },
       { view: "kindnessRecords", label: "善意足迹", icon: "kindness" },
       { view: "studyGrowth", label: "学会当学霸", icon: "studyGrowth" },
+      { view: "marriagePrinciples", label: "婚姻经营", icon: "marriagePrinciples" },
     ],
   },
   {
