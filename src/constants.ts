@@ -1,6 +1,5 @@
 import {
   DefaultTask,
-  BackgroundTheme,
   Priority,
   STATUS_DONE,
   STATUS_IN_PROGRESS,
@@ -14,15 +13,6 @@ import {
 import { DEFAULT_DELIVERY_PLATFORMS } from "./services/deliveryPlatforms";
 
 export const DATA_VERSION = 61;
-
-export const BACKGROUND_THEMES: Array<{ value: BackgroundTheme; label: string }> = [
-  { value: "default", label: "默认工作台" },
-  { value: "mint", label: "薄荷绿" },
-  { value: "sky", label: "天空蓝" },
-  { value: "apricot", label: "暖杏" },
-  { value: "lavender", label: "薰衣草" },
-  { value: "midnight", label: "深夜" },
-];
 
 export const TAG_TONES: Array<{ value: TagTone; label: string }> = [
   { value: "neutral", label: "灰" },

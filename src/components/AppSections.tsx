@@ -42,6 +42,7 @@ import {
   CircleDollarSign,
   GripVertical,
   LogOut,
+  Palette,
 } from "lucide-react";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { STATUSES, TAGS } from "../constants";
@@ -51,6 +52,7 @@ import { META_LEARNING_MASTERY_OPTIONS, MetaLearningMasteryFilter, metaLearningM
 import { VideoInspirationChannelFilter } from "../services/videoInspirations";
 import { WorkExperienceMonthFilter } from "../services/workExperiences";
 import { buildMindMapCurve } from "../services/dashboardMindMap";
+import { BACKGROUND_THEME_OPTIONS } from "../services/backgroundThemes";
 import {
   getSidebarGroupLabel,
   SIDEBAR_GROUPS,
@@ -109,6 +111,7 @@ import {
   AiAnimeDramaRating,
   WardrobeItemRecord,
   AnnualPlanRecord,
+  BackgroundTheme,
 } from "../types";
 import { BookStatusFilter } from "../services/books";
 import { SkincareCategoryFilter, skincareCategoryLabel } from "../services/skincareProducts";
@@ -3871,6 +3874,26 @@ export function DailyCategoryPanel({
         ))}
       </nav>
     </aside>
+  );
+}
+
+export function BackgroundThemePicker({
+  backgroundTheme,
+  onChange,
+}: {
+  backgroundTheme: BackgroundTheme;
+  onChange: (backgroundTheme: BackgroundTheme) => void;
+}) {
+  return (
+    <label className="background-theme-picker">
+      <Palette size={16} aria-hidden="true" />
+      <span>背景</span>
+      <select value={backgroundTheme} onChange={(event) => onChange(event.target.value as BackgroundTheme)} aria-label="选择页面背景">
+        {BACKGROUND_THEME_OPTIONS.map((background) => (
+          <option key={background.value} value={background.value}>{background.label}</option>
+        ))}
+      </select>
+    </label>
   );
 }
 

@@ -37,6 +37,7 @@ import {
   WorkExperiencePanel,
   DeliveryPanel,
   WeeklyPanel,
+  BackgroundThemePicker,
   WorkspaceHeader,
 } from "./components/AppSections";
 import { EditDialog, HistoryDialog, SettingsDialog } from "./components/dialogs";
@@ -3149,6 +3150,12 @@ export function App() {
       />
 
       <section className="workspace">
+        <div className="workspace-global-actions">
+          <BackgroundThemePicker
+            backgroundTheme={backgroundTheme}
+            onChange={(nextBackgroundTheme) => updatePrefs((value) => ({ ...value, backgroundTheme: nextBackgroundTheme }))}
+          />
+        </div>
         {activeView === "dashboard" ? (
           <DashboardPanel
             today={todayDate}
@@ -3884,7 +3891,6 @@ export function App() {
           tags={tags}
           defaultTasks={defaultTasks}
           deliveryPlatforms={deliveryPlatforms}
-          backgroundTheme={backgroundTheme}
           onClose={() => setShowSettings(false)}
           onAddTag={addTag}
           onUpdateTag={updateTag}
@@ -3895,7 +3901,6 @@ export function App() {
           onAddDeliveryPlatform={addDeliveryPlatform}
           onUpdateDeliveryPlatform={updateDeliveryPlatform}
           onDeleteDeliveryPlatform={deleteDeliveryPlatform}
-          onBackgroundThemeChange={(nextBackgroundTheme) => updatePrefs((value) => ({ ...value, backgroundTheme: nextBackgroundTheme }))}
         />
       )}
     </main>
