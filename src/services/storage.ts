@@ -1,5 +1,5 @@
 import { DATA_VERSION, DEFAULT_TASKS, DELIVERY_PLATFORMS, TAGS } from "../constants";
-import { addDays, dateKey, fromDateKey, nowStamp } from "../date";
+import { dateKey, nowStamp } from "../date";
 import { normalizeHabit, reconcileWakeUpHabitChecks } from "./habits";
 import { normalizeInspirations } from "./inspirations";
 import { normalizeMetaLearningAbilities } from "./metaLearning";
@@ -27,7 +27,7 @@ import { normalizeDeliveryPlatforms } from "./deliveryPlatforms";
 import { normalizeBackgroundTheme } from "./backgroundThemes";
 import { migrateLegacyWeeklyDeliveries, normalizeDeliverySequence, normalizeDeliveryStatus } from "./deliveries";
 import { getDefaultTaskType, normalizeWakeUpState, shouldMigrateWakeUpTask } from "./wakeUpTasks.ts";
-import { getCarryOverTaskDrafts } from "./dailyTasks";
+import { getAutoCarrySourceDay, getCarryOverTaskDrafts } from "./dailyTasks";
 import {
   AppPrefs,
   AwesomeRecord,
@@ -750,8 +750,8 @@ export function carryOverUnfinishedTasks(data: TodoData, sourceDay: string, targ
 
 export function applyAutoCarryOverForDay(data: TodoData, todayDay: string): TodoData {
   if (data.auto_carry_applied.includes(todayDay)) return data;
-  const yesterdayDay = dateKey(addDays(fromDateKey(todayDay), -1));
-  const carried = carryOverUnfinishedTasks(data, yesterdayDay, todayDay);
+  const sourceDay = getAutoCarrySourceDay(data.auto_carry_applied, todayDay);
+  const carried = sourceDay ? carryOverUnfinishedTasks(data, sourceDay, todayDay) : data;
   return {
     ...carried,
     auto_carry_applied: [...carried.auto_carry_applied, todayDay],

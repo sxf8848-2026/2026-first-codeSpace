@@ -37,6 +37,10 @@ export function getCarryOverTaskDrafts(sourceTasks: TodoTask[], targetTasks: Tod
     }));
 }
 
+export function getAutoCarrySourceDay(appliedDays: string[], targetDay: string): string | undefined {
+  return appliedDays.filter((day) => day < targetDay).sort().pop();
+}
+
 export function canReorderDailyTasks(source: TodoTask | undefined, target: TodoTask | undefined): boolean {
   return Boolean(source && target && source.id !== target.id && source.status === target.status && source.is_must_do === target.is_must_do);
 }

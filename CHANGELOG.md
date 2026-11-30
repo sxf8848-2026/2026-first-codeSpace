@@ -13,6 +13,32 @@
 
 ---
 
+## 2026-11-30
+
+### 每日待办跨天自动继承
+
+- 自动继承不再固定读取昨天，而是读取最近一次成功进入工作台当天的未完成待办；间隔多日再次进入时也能继承。
+- 复用既有自动继承日期记录，不新增数据字段或接口；同一天再次进入不会重复创建任务。
+- 保留手动“继承昨日”按钮的原有行为。
+
+### 涉及文件
+
+- `src/services/storage.ts`
+- `src/services/dailyTasks.ts`
+- `tests-web/dailyTasks.test.mjs`
+
+### 验证结果
+
+- `npm run test`：328 项通过。
+- `npm run build`：通过（保留现有产物体积提示）。
+- `node --check server/index.mjs`、`node --check server/schema.mjs`、`git diff --check`：通过。
+
+### 注意事项
+
+- 首次使用新版但没有历史自动进入记录时，只会记录当天，不会猜测来源日期。
+
+---
+
 ## 2026-11-26
 
 ### 婚姻经营准则库

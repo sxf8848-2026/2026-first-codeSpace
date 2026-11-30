@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   canReorderDailyTasks,
+  getAutoCarrySourceDay,
   getCarryOverTaskDrafts,
   moveDailyTaskBeforeWithinStatus,
   moveDailyTaskWithinStatus,
@@ -108,4 +109,10 @@ test("carries unfinished regular tasks as todo while trimming duplicate titles a
   assert.deepEqual(getCarryOverTaskDrafts(source, target), [
     { text: "进行中任务", description: "", tag: 0, priority: "medium", is_must_do: false, status: 1 },
   ]);
+});
+
+test("finds the most recent earlier app entry for automatic carry-over", () => {
+  assert.equal(getAutoCarrySourceDay(["2026-11-26", "2026-11-27"], "2026-11-30"), "2026-11-27");
+  assert.equal(getAutoCarrySourceDay(["2026-11-26", "2026-11-30"], "2026-11-30"), "2026-11-26");
+  assert.equal(getAutoCarrySourceDay([], "2026-11-30"), undefined);
 });
