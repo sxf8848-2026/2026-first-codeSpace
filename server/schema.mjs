@@ -326,6 +326,7 @@ function isValidAnnualPlan(record) {
   if (!isNonEmptyString(record.id)) return false;
   if (!isNonEmptyString(record.title)) return false;
   if (!isNonEmptyString(record.category)) return false;
+  if (record.difficulty !== null && !allowedPriorities.has(record.difficulty)) return false;
   if (typeof record.description !== "string") return false;
   if (!Number.isInteger(record.progress) || record.progress < 0 || record.progress > 100) return false;
   if (typeof record.created_at !== "string") return false;

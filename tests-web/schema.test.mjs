@@ -327,6 +327,7 @@ const validAnnualPlan = {
   id: "annual-plan-1",
   title: "完成年度学习目标",
   category: "学习",
+  difficulty: "medium",
   description: "完成三门课程",
   progress: 60,
   created_at: "2026-01-01T08:00:00.000Z",
@@ -444,6 +445,11 @@ test("validates annual plan records", () => {
   for (const field of ["title", "category"]) {
     assert.equal(isValidTodosPayload(makeTodosPayload({ annualPlans: { "2026": [{ ...validAnnualPlan, [field]: " " }] } })), false);
   }
+  assert.equal(isValidTodosPayload(makeTodosPayload({ annualPlans: { "2026": [{ ...validAnnualPlan, difficulty: null }] } })), true);
+  const missingDifficulty = { ...validAnnualPlan };
+  delete missingDifficulty.difficulty;
+  assert.equal(isValidTodosPayload(makeTodosPayload({ annualPlans: { "2026": [missingDifficulty] } })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ annualPlans: { "2026": [{ ...validAnnualPlan, difficulty: "urgent" }] } })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ annualPlans: { "2026": [{ ...validAnnualPlan, progress: 101 }] } })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ annualPlans: { "2026": [{ ...validAnnualPlan, progress: 1.5 }] } })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ annualPlans: { "2026": [{ ...validAnnualPlan, description: false }] } })), false);

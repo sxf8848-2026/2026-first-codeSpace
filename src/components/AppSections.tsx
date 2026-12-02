@@ -157,7 +157,13 @@ import {
 import type { AiAnimeDramaGenreFilter, AiAnimeDramaRatingFilter } from "../services/aiAnimeDramas";
 import type { OnlineExperienceFilter, OnlineExperienceStats } from "../services/onlineExperiences";
 import type { PastMemoryGroup, PastMemoryStageFilter } from "../services/pastMemories";
-import type { AnnualPlanStats, AnnualPlanStatusFilter } from "../services/annualPlans";
+import {
+  ANNUAL_PLAN_DIFFICULTY_OPTIONS,
+  annualPlanDifficultyLabel,
+  type AnnualPlanDifficultyFilter,
+  type AnnualPlanStats,
+  type AnnualPlanStatusFilter,
+} from "../services/annualPlans";
 
 export type { AppView } from "../services/sidebarNavigation";
 
@@ -490,6 +496,7 @@ export type PastMemoryDraft = {
 export type AnnualPlanDraft = {
   title: string;
   category: string;
+  difficulty: "" | Priority;
   description: string;
   progress: string;
 };
@@ -768,6 +775,7 @@ export function AnnualPlanPanel({
   query,
   categoryFilter,
   statusFilter,
+  difficultyFilter,
   editingRecordId,
   editingDraft,
   saveStatus,
@@ -777,6 +785,7 @@ export function AnnualPlanPanel({
   onQueryChange,
   onCategoryFilterChange,
   onStatusFilterChange,
+  onDifficultyFilterChange,
   onStartEdit,
   onEditDraftChange,
   onSaveEdit,
@@ -792,6 +801,7 @@ export function AnnualPlanPanel({
   query: string;
   categoryFilter: string;
   statusFilter: AnnualPlanStatusFilter;
+  difficultyFilter: AnnualPlanDifficultyFilter;
   editingRecordId: string | null;
   editingDraft: AnnualPlanDraft;
   saveStatus: SaveStatus;
@@ -801,6 +811,7 @@ export function AnnualPlanPanel({
   onQueryChange: (query: string) => void;
   onCategoryFilterChange: (filter: string) => void;
   onStatusFilterChange: (filter: AnnualPlanStatusFilter) => void;
+  onDifficultyFilterChange: (filter: AnnualPlanDifficultyFilter) => void;
   onStartEdit: (record: AnnualPlanRecord) => void;
   onEditDraftChange: (draft: AnnualPlanDraft) => void;
   onSaveEdit: (recordId: string) => void;
@@ -831,6 +842,7 @@ export function AnnualPlanPanel({
         <form className="annual-plan-composer" onSubmit={onAdd}>
           <input value={draft.title} onChange={(event) => onDraftChange({ ...draft, title: event.target.value })} placeholder="年度目标，必填" required />
           <input list="annual-plan-categories" value={draft.category} onChange={(event) => onDraftChange({ ...draft, category: event.target.value })} placeholder="目标分类，必填" required />
+          <select value={draft.difficulty} onChange={(event) => onDraftChange({ ...draft, difficulty: event.target.value as Priority })} required aria-label="难度评估"><option value="" disabled>难度评估，必填</option>{ANNUAL_PLAN_DIFFICULTY_OPTIONS.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select>
           <input type="number" min="0" max="100" step="1" value={draft.progress} onChange={(event) => onDraftChange({ ...draft, progress: event.target.value })} placeholder="进度 0-100" required />
           <textarea value={draft.description} onChange={(event) => onDraftChange({ ...draft, description: event.target.value })} placeholder="目标说明，可不填" />
           <button className="primary-button" type="submit"><Plus size={18} />添加年度目标</button>
@@ -840,6 +852,7 @@ export function AnnualPlanPanel({
         <div className="inspiration-toolbar annual-plan-toolbar">
           <div className="search-box"><Search size={16} /><input value={query} onChange={(event) => onQueryChange(event.target.value)} placeholder="搜索目标或说明" /></div>
           <select value={categoryFilter} onChange={(event) => onCategoryFilterChange(event.target.value)}><option value="all">全部分类</option>{categories.map((category) => <option value={category} key={category}>{category}</option>)}</select>
+          <select value={difficultyFilter} onChange={(event) => onDifficultyFilterChange(event.target.value as AnnualPlanDifficultyFilter)}><option value="all">全部难度</option><option value="unassessed">待评估</option>{ANNUAL_PLAN_DIFFICULTY_OPTIONS.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select>
           <Segmented value={statusFilter} onChange={(value) => onStatusFilterChange(value as AnnualPlanStatusFilter)} options={[["in_progress", "进行中"], ["completed", "已完成"], ["archived", "已归档"]]} />
         </div>
 
@@ -849,10 +862,11 @@ export function AnnualPlanPanel({
               {editingRecordId === record.id ? <div className="annual-plan-edit">
                 <input value={editingDraft.title} onChange={(event) => onEditDraftChange({ ...editingDraft, title: event.target.value })} placeholder="年度目标，必填" required autoFocus />
                 <input list="annual-plan-categories" value={editingDraft.category} onChange={(event) => onEditDraftChange({ ...editingDraft, category: event.target.value })} placeholder="目标分类，必填" required />
+                <select value={editingDraft.difficulty} onChange={(event) => onEditDraftChange({ ...editingDraft, difficulty: event.target.value as Priority })} required aria-label="难度评估"><option value="" disabled>难度评估，必填</option>{ANNUAL_PLAN_DIFFICULTY_OPTIONS.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select>
                 <input type="number" min="0" max="100" step="1" value={editingDraft.progress} onChange={(event) => onEditDraftChange({ ...editingDraft, progress: event.target.value })} placeholder="进度 0-100" required />
                 <textarea value={editingDraft.description} onChange={(event) => onEditDraftChange({ ...editingDraft, description: event.target.value })} placeholder="目标说明，可不填" />
               </div> : <div className="annual-plan-content">
-                <div className="annual-plan-title"><strong>{record.title}</strong><span>{record.category}</span>{record.progress === 100 ? <em>已完成</em> : null}</div>
+                <div className="annual-plan-title"><strong>{record.title}</strong><span>{record.category}</span><span className={`annual-plan-difficulty ${record.difficulty ?? "unassessed"}`}>{annualPlanDifficultyLabel(record.difficulty)}</span>{record.progress === 100 ? <em>已完成</em> : null}</div>
                 {record.description ? <p>{record.description}</p> : null}
                 <div className="annual-plan-progress"><progress value={record.progress} max="100" /><b>{record.progress}%</b></div>
                 <small>更新于 {formatRecordStamp(record.updated_at)}</small>
@@ -861,7 +875,7 @@ export function AnnualPlanPanel({
                 {editingRecordId === record.id ? <><button onClick={() => onSaveEdit(record.id)}>保存</button><button onClick={onCancelEdit} title="取消编辑"><X size={16} /></button></> : record.archived_at ? <button onClick={() => onRestore(record.id)}>恢复</button> : <><button onClick={() => onStartEdit(record)} title="编辑年度目标"><Pencil size={16} /></button><button className="danger" onClick={() => onArchive(record.id)} title="归档年度目标"><Archive size={16} /></button></>}
               </div>
             </article>
-          )) : <div className="inspiration-empty">{query.trim() || categoryFilter !== "all" ? "没有匹配的年度目标" : statusFilter === "archived" ? "还没有已归档目标" : "还没有年度目标"}</div>}
+          )) : <div className="inspiration-empty">{query.trim() || categoryFilter !== "all" || difficultyFilter !== "all" ? "没有匹配的年度目标" : statusFilter === "archived" ? "还没有已归档目标" : "还没有年度目标"}</div>}
         </div>
       </section>
     </>

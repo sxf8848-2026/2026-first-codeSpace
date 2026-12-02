@@ -366,6 +366,7 @@ export type AnnualPlanRecord = {
   id: string;
   title: string;
   category: string;
+  difficulty: Priority | null;
   description: string;
   progress: number;
   created_at: string;

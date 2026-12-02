@@ -177,6 +177,7 @@ import {
   getAnnualPlanCategories,
   getAnnualPlanStats,
   getVisibleAnnualPlans,
+  type AnnualPlanDifficultyFilter,
   type AnnualPlanStatusFilter,
 } from "./services/annualPlans";
 import { getActiveWardrobeItems, getArchivedWardrobeItems, getWardrobeCategories, getWardrobeMonths, WardrobeCategoryFilter, WardrobeMonthFilter } from "./services/wardrobeItems";
@@ -383,7 +384,7 @@ type WardrobeDraft = { name: string; category: string; purchased_on: string; pri
 
 const blankOnlineExperienceDraft: OnlineExperienceDraft = { title: "", content: "", scenario: "", source: "", url: "", category: "" };
 const blankPastMemoryDraft: PastMemoryDraft = { title: "", content: "", life_stage: "" };
-const blankAnnualPlanDraft: AnnualPlanDraft = { title: "", category: "", description: "", progress: "0" };
+const blankAnnualPlanDraft: AnnualPlanDraft = { title: "", category: "", difficulty: "", description: "", progress: "0" };
 
 const blankSkincareDraft: SkincareDraft = { name: "", brand: "", category: "", description: "" };
 
@@ -577,6 +578,7 @@ export function App() {
   const [annualPlanDraft, setAnnualPlanDraft] = useState<AnnualPlanDraft>(blankAnnualPlanDraft);
   const [annualPlanQuery, setAnnualPlanQuery] = useState("");
   const [annualPlanCategoryFilter, setAnnualPlanCategoryFilter] = useState("all");
+  const [annualPlanDifficultyFilter, setAnnualPlanDifficultyFilter] = useState<AnnualPlanDifficultyFilter>("all");
   const [annualPlanStatusFilter, setAnnualPlanStatusFilter] = useState<AnnualPlanStatusFilter>("in_progress");
   const [editingAnnualPlanId, setEditingAnnualPlanId] = useState<string | null>(null);
   const [annualPlanEditDraft, setAnnualPlanEditDraft] = useState<AnnualPlanDraft>(blankAnnualPlanDraft);
@@ -784,8 +786,8 @@ export function App() {
     [annualPlansForYear],
   );
   const visibleAnnualPlans = useMemo(
-    () => getVisibleAnnualPlans(annualPlansForYear, annualPlanQuery, annualPlanCategoryFilter, annualPlanStatusFilter),
-    [annualPlanCategoryFilter, annualPlanQuery, annualPlanStatusFilter, annualPlansForYear],
+    () => getVisibleAnnualPlans(annualPlansForYear, annualPlanQuery, annualPlanCategoryFilter, annualPlanStatusFilter, annualPlanDifficultyFilter),
+    [annualPlanCategoryFilter, annualPlanDifficultyFilter, annualPlanQuery, annualPlanStatusFilter, annualPlansForYear],
   );
   const visibleWardrobeItems = useMemo(
     () => getActiveWardrobeItems(activeData.wardrobeItems, wardrobeQuery, wardrobeCategoryFilter, wardrobeMonthFilter),
@@ -2185,36 +2187,39 @@ export function App() {
     event.preventDefault();
     const title = annualPlanDraft.title.trim();
     const category = annualPlanDraft.category.trim();
+    const difficulty = annualPlanDraft.difficulty;
     const progress = parseAnnualPlanProgress(annualPlanDraft.progress);
     if (!isAnnualPlanYear(annualPlanYear)) {
       window.alert("请输入四位年份。");
       return;
     }
-    if (!title || !category || progress === undefined) {
-      window.alert("请填写目标、分类和 0 到 100 的整数进度。");
+    if (!title || !category || !difficulty || progress === undefined) {
+      window.alert("请填写目标、分类、难度和 0 到 100 的整数进度。");
       return;
     }
-    replaceAnnualPlans(annualPlanYear, [createAnnualPlan(title, category, annualPlanDraft.description, progress), ...annualPlansForYear]);
+    replaceAnnualPlans(annualPlanYear, [createAnnualPlan(title, category, annualPlanDraft.description, progress, difficulty), ...annualPlansForYear]);
     setAnnualPlanDraft(blankAnnualPlanDraft);
   }
 
   function startAnnualPlanEdit(record: AnnualPlanRecord) {
     setEditingAnnualPlanId(record.id);
-    setAnnualPlanEditDraft({ title: record.title, category: record.category, description: record.description, progress: String(record.progress) });
+    setAnnualPlanEditDraft({ title: record.title, category: record.category, difficulty: record.difficulty ?? "", description: record.description, progress: String(record.progress) });
   }
 
   function saveAnnualPlanEdit(recordId: string) {
     const title = annualPlanEditDraft.title.trim();
     const category = annualPlanEditDraft.category.trim();
+    const difficulty = annualPlanEditDraft.difficulty;
     const progress = parseAnnualPlanProgress(annualPlanEditDraft.progress);
-    if (!title || !category || progress === undefined) {
-      window.alert("请填写目标、分类和 0 到 100 的整数进度。");
+    if (!title || !category || !difficulty || progress === undefined) {
+      window.alert("请填写目标、分类、难度和 0 到 100 的整数进度。");
       return;
     }
     replaceAnnualPlans(annualPlanYear, annualPlansForYear.map((record) => record.id === recordId ? {
       ...record,
       title,
       category,
+      difficulty,
       description: annualPlanEditDraft.description.trim(),
       progress,
       updated_at: nowStamp(),
@@ -3402,12 +3407,14 @@ export function App() {
             query={annualPlanQuery}
             categoryFilter={annualPlanCategoryFilter}
             statusFilter={annualPlanStatusFilter}
+            difficultyFilter={annualPlanDifficultyFilter}
             editingRecordId={editingAnnualPlanId}
             editingDraft={annualPlanEditDraft}
             saveStatus={projectSaveStatus}
             onYearChange={(year) => {
               setAnnualPlanYear(year);
               setAnnualPlanCategoryFilter("all");
+              setAnnualPlanDifficultyFilter("all");
               setEditingAnnualPlanId(null);
               setAnnualPlanEditDraft(blankAnnualPlanDraft);
             }}
@@ -3416,6 +3423,7 @@ export function App() {
             onQueryChange={setAnnualPlanQuery}
             onCategoryFilterChange={setAnnualPlanCategoryFilter}
             onStatusFilterChange={setAnnualPlanStatusFilter}
+            onDifficultyFilterChange={setAnnualPlanDifficultyFilter}
             onStartEdit={startAnnualPlanEdit}
             onEditDraftChange={setAnnualPlanEditDraft}
             onSaveEdit={saveAnnualPlanEdit}

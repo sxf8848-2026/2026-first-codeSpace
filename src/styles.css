@@ -6235,7 +6235,7 @@ textarea:focus {
 .annual-plan-composer,
 .annual-plan-edit {
   display: grid;
-  grid-template-columns: minmax(180px, 1fr) minmax(130px, .6fr) 130px auto;
+  grid-template-columns: minmax(180px, 1fr) minmax(130px, .6fr) 110px 130px auto;
   gap: 10px;
 }
 
@@ -6292,6 +6292,26 @@ textarea:focus {
 .annual-plan-title em {
   background: var(--soft-green);
   color: var(--green);
+}
+
+.annual-plan-title .annual-plan-difficulty.high {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.annual-plan-title .annual-plan-difficulty.medium {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.annual-plan-title .annual-plan-difficulty.low {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.annual-plan-title .annual-plan-difficulty.unassessed {
+  background: var(--panel-subtle);
+  color: var(--muted);
 }
 
 .annual-plan-content p {

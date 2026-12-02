@@ -13,6 +13,36 @@
 
 ---
 
+## 2026-12-02
+
+### 年度目标难度评估
+
+- 年度目标新增高、中、低难度评估；新增和编辑保存时必须选择。
+- 历史目标不会自动推断难度，统一显示“待评估”，可在编辑时手动补齐。
+- 年度目标卡片展示难度标签，并支持按全部、待评估、高、中、低筛选。
+
+### 涉及文件
+
+- `src/App.tsx`
+- `src/components/AppSections.tsx`
+- `src/services/annualPlans.ts`
+- `src/services/storage.ts`
+- `server/schema.mjs`
+- `tests-web/annualPlans.test.mjs`
+- `tests-web/schema.test.mjs`
+
+### 验证结果
+
+- `npm run test`：328 项通过。
+- `npm run build`：通过（保留现有产物体积提示）。
+- `node --check server/index.mjs`、`node --check server/schema.mjs`、`git diff --check`：通过。
+
+### 注意事项
+
+- 数据版本升级至 `63`；后端允许历史目标使用 `null` 难度，但拒绝缺失或非法值。
+
+---
+
 ## 2026-11-30
 
 ### 每日待办跨天自动继承

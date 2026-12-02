@@ -1,8 +1,15 @@
-import type { AnnualPlanRecord } from "../types";
+import type { AnnualPlanRecord, Priority } from "../types";
 
 export const DEFAULT_ANNUAL_PLAN_CATEGORIES = ["工作", "学习", "健康", "财务", "生活", "其他"];
 
 export type AnnualPlanStatusFilter = "in_progress" | "completed" | "archived";
+export type AnnualPlanDifficultyFilter = "all" | "unassessed" | Priority;
+
+export const ANNUAL_PLAN_DIFFICULTY_OPTIONS: Array<{ value: Priority; label: string }> = [
+  { value: "high", label: "高难度" },
+  { value: "medium", label: "中难度" },
+  { value: "low", label: "低难度" },
+];
 
 export type AnnualPlanCategoryStat = {
   category: string;
@@ -35,10 +42,14 @@ export function normalizeAnnualPlans(
           const progress = typeof record.progress === "number" && Number.isInteger(record.progress) && record.progress >= 0 && record.progress <= 100
             ? record.progress
             : 0;
+          const difficulty: Priority | null = record.difficulty === "high" || record.difficulty === "medium" || record.difficulty === "low"
+            ? record.difficulty
+            : null;
           return {
             id: typeof record.id === "string" ? record.id : createId(),
             title: typeof record.title === "string" ? record.title.trim() : "",
             category: typeof record.category === "string" ? record.category.trim() : "",
+            difficulty,
             description: typeof record.description === "string" ? record.description.trim() : "",
             progress,
             created_at: createdAt,
@@ -66,6 +77,7 @@ export function getVisibleAnnualPlans(
   query = "",
   categoryFilter = "all",
   statusFilter: AnnualPlanStatusFilter = "in_progress",
+  difficultyFilter: AnnualPlanDifficultyFilter = "all",
 ): AnnualPlanRecord[] {
   const keyword = query.trim().toLocaleLowerCase("zh-CN");
   return records
@@ -73,9 +85,14 @@ export function getVisibleAnnualPlans(
     .filter((record) => statusFilter !== "in_progress" || record.progress < 100)
     .filter((record) => statusFilter !== "completed" || record.progress === 100)
     .filter((record) => categoryFilter === "all" || sameText(record.category, categoryFilter))
+    .filter((record) => difficultyFilter === "all" || (difficultyFilter === "unassessed" ? record.difficulty === null : record.difficulty === difficultyFilter))
     .filter((record) => !keyword || `${record.title} ${record.description}`.toLocaleLowerCase("zh-CN").includes(keyword))
     .slice()
     .sort((first, second) => Number(first.progress === 100) - Number(second.progress === 100) || timestamp(second.updated_at) - timestamp(first.updated_at));
+}
+
+export function annualPlanDifficultyLabel(difficulty: Priority | null): string {
+  return difficulty === "high" ? "高难度" : difficulty === "medium" ? "中难度" : difficulty === "low" ? "低难度" : "待评估";
 }
 
 export function getAnnualPlanStats(records: AnnualPlanRecord[]): AnnualPlanStats {
