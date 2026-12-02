@@ -324,6 +324,7 @@ function isValidPastMemory(record) {
 function isValidAnnualPlan(record) {
   if (!isPlainObject(record)) return false;
   if (!isNonEmptyString(record.id)) return false;
+  if (record.sequence !== null && (!Number.isSafeInteger(record.sequence) || record.sequence <= 0)) return false;
   if (!isNonEmptyString(record.title)) return false;
   if (!isNonEmptyString(record.category)) return false;
   if (record.difficulty !== null && !allowedPriorities.has(record.difficulty)) return false;

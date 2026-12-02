@@ -364,6 +364,7 @@ export type AiAnimeDramaRecord = {
 
 export type AnnualPlanRecord = {
   id: string;
+  sequence: number | null;
   title: string;
   category: string;
   difficulty: Priority | null;

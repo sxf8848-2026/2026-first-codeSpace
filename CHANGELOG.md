@@ -15,6 +15,36 @@
 
 ## 2026-12-02
 
+### 年度目标自定义序号排序
+
+- 年度目标新增必填正整数序号，同一年内唯一，并按序号从小到大显示。
+- 历史目标保留为“未编号”，统一排在已编号目标后；编辑保存时需要手动补齐序号。
+- 已归档目标也会占用年度序号，避免恢复时发生冲突。
+
+### 涉及文件
+
+- `src/App.tsx`
+- `src/components/AppSections.tsx`
+- `src/services/annualPlans.ts`
+- `src/services/storage.ts`
+- `server/schema.mjs`
+- `tests-web/annualPlans.test.mjs`
+- `tests-web/schema.test.mjs`
+
+### 验证结果
+
+- `npm run test`：329 项通过。
+- `npm run build`：通过（保留既有产物体积提示）。
+- `node --check server/index.mjs`、`node --check server/schema.mjs`、`git diff --check`：通过。
+
+### 注意事项
+
+- 数据版本升级至 `64`；后端允许历史目标使用 `null` 序号，但拒绝缺失或非法值。
+
+---
+
+## 2026-12-02
+
 ### 年度目标难度评估
 
 - 年度目标新增高、中、低难度评估；新增和编辑保存时必须选择。

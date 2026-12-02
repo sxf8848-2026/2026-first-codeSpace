@@ -325,6 +325,7 @@ const validWardrobeItem = {
 
 const validAnnualPlan = {
   id: "annual-plan-1",
+  sequence: 1,
   title: "完成年度学习目标",
   category: "学习",
   difficulty: "medium",
@@ -446,6 +447,13 @@ test("validates annual plan records", () => {
     assert.equal(isValidTodosPayload(makeTodosPayload({ annualPlans: { "2026": [{ ...validAnnualPlan, [field]: " " }] } })), false);
   }
   assert.equal(isValidTodosPayload(makeTodosPayload({ annualPlans: { "2026": [{ ...validAnnualPlan, difficulty: null }] } })), true);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ annualPlans: { "2026": [{ ...validAnnualPlan, sequence: null }] } })), true);
+  const missingSequence = { ...validAnnualPlan };
+  delete missingSequence.sequence;
+  assert.equal(isValidTodosPayload(makeTodosPayload({ annualPlans: { "2026": [missingSequence] } })), false);
+  for (const sequence of [0, -1, 1.5]) {
+    assert.equal(isValidTodosPayload(makeTodosPayload({ annualPlans: { "2026": [{ ...validAnnualPlan, sequence }] } })), false);
+  }
   const missingDifficulty = { ...validAnnualPlan };
   delete missingDifficulty.difficulty;
   assert.equal(isValidTodosPayload(makeTodosPayload({ annualPlans: { "2026": [missingDifficulty] } })), false);

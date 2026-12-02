@@ -45,8 +45,12 @@ export function normalizeAnnualPlans(
           const difficulty: Priority | null = record.difficulty === "high" || record.difficulty === "medium" || record.difficulty === "low"
             ? record.difficulty
             : null;
+          const sequence = typeof record.sequence === "number" && Number.isSafeInteger(record.sequence) && record.sequence > 0
+            ? record.sequence
+            : null;
           return {
             id: typeof record.id === "string" ? record.id : createId(),
+            sequence,
             title: typeof record.title === "string" ? record.title.trim() : "",
             category: typeof record.category === "string" ? record.category.trim() : "",
             difficulty,
@@ -88,7 +92,15 @@ export function getVisibleAnnualPlans(
     .filter((record) => difficultyFilter === "all" || (difficultyFilter === "unassessed" ? record.difficulty === null : record.difficulty === difficultyFilter))
     .filter((record) => !keyword || `${record.title} ${record.description}`.toLocaleLowerCase("zh-CN").includes(keyword))
     .slice()
-    .sort((first, second) => Number(first.progress === 100) - Number(second.progress === 100) || timestamp(second.updated_at) - timestamp(first.updated_at));
+    .sort((first, second) => (
+      (first.sequence ?? Number.MAX_SAFE_INTEGER) - (second.sequence ?? Number.MAX_SAFE_INTEGER)
+      || Number(first.progress === 100) - Number(second.progress === 100)
+      || timestamp(second.updated_at) - timestamp(first.updated_at)
+    ));
+}
+
+export function findAnnualPlanBySequence(records: AnnualPlanRecord[], sequence: number, excludedId?: string): AnnualPlanRecord | undefined {
+  return records.find((record) => record.id !== excludedId && record.sequence === sequence);
 }
 
 export function annualPlanDifficultyLabel(difficulty: Priority | null): string {

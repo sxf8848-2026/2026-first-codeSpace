@@ -177,6 +177,7 @@ import {
   getAnnualPlanCategories,
   getAnnualPlanStats,
   getVisibleAnnualPlans,
+  findAnnualPlanBySequence,
   type AnnualPlanDifficultyFilter,
   type AnnualPlanStatusFilter,
 } from "./services/annualPlans";
@@ -384,7 +385,7 @@ type WardrobeDraft = { name: string; category: string; purchased_on: string; pri
 
 const blankOnlineExperienceDraft: OnlineExperienceDraft = { title: "", content: "", scenario: "", source: "", url: "", category: "" };
 const blankPastMemoryDraft: PastMemoryDraft = { title: "", content: "", life_stage: "" };
-const blankAnnualPlanDraft: AnnualPlanDraft = { title: "", category: "", difficulty: "", description: "", progress: "0" };
+const blankAnnualPlanDraft: AnnualPlanDraft = { sequence: "", title: "", category: "", difficulty: "", description: "", progress: "0" };
 
 const blankSkincareDraft: SkincareDraft = { name: "", brand: "", category: "", description: "" };
 
@@ -2185,6 +2186,7 @@ export function App() {
 
   function addAnnualPlan(event: FormEvent) {
     event.preventDefault();
+    const sequence = parseAnnualPlanSequence(annualPlanDraft.sequence);
     const title = annualPlanDraft.title.trim();
     const category = annualPlanDraft.category.trim();
     const difficulty = annualPlanDraft.difficulty;
@@ -2193,30 +2195,48 @@ export function App() {
       window.alert("请输入四位年份。");
       return;
     }
+    if (sequence === null) {
+      window.alert("序号必须是正整数。");
+      return;
+    }
+    if (findAnnualPlanBySequence(annualPlansForYear, sequence)) {
+      window.alert(`序号 #${sequence} 已被本年度其他目标占用。`);
+      return;
+    }
     if (!title || !category || !difficulty || progress === undefined) {
       window.alert("请填写目标、分类、难度和 0 到 100 的整数进度。");
       return;
     }
-    replaceAnnualPlans(annualPlanYear, [createAnnualPlan(title, category, annualPlanDraft.description, progress, difficulty), ...annualPlansForYear]);
+    replaceAnnualPlans(annualPlanYear, [createAnnualPlan(title, category, annualPlanDraft.description, progress, difficulty, sequence), ...annualPlansForYear]);
     setAnnualPlanDraft(blankAnnualPlanDraft);
   }
 
   function startAnnualPlanEdit(record: AnnualPlanRecord) {
     setEditingAnnualPlanId(record.id);
-    setAnnualPlanEditDraft({ title: record.title, category: record.category, difficulty: record.difficulty ?? "", description: record.description, progress: String(record.progress) });
+    setAnnualPlanEditDraft({ sequence: record.sequence === null ? "" : String(record.sequence), title: record.title, category: record.category, difficulty: record.difficulty ?? "", description: record.description, progress: String(record.progress) });
   }
 
   function saveAnnualPlanEdit(recordId: string) {
+    const sequence = parseAnnualPlanSequence(annualPlanEditDraft.sequence);
     const title = annualPlanEditDraft.title.trim();
     const category = annualPlanEditDraft.category.trim();
     const difficulty = annualPlanEditDraft.difficulty;
     const progress = parseAnnualPlanProgress(annualPlanEditDraft.progress);
+    if (sequence === null) {
+      window.alert("序号必须是正整数。");
+      return;
+    }
+    if (findAnnualPlanBySequence(annualPlansForYear, sequence, recordId)) {
+      window.alert(`序号 #${sequence} 已被本年度其他目标占用。`);
+      return;
+    }
     if (!title || !category || !difficulty || progress === undefined) {
       window.alert("请填写目标、分类、难度和 0 到 100 的整数进度。");
       return;
     }
     replaceAnnualPlans(annualPlanYear, annualPlansForYear.map((record) => record.id === recordId ? {
       ...record,
+      sequence,
       title,
       category,
       difficulty,
@@ -4061,6 +4081,12 @@ function parseAiAnimeDramaSequence(value: string): number | null {
 
 function isAnnualPlanYear(value: string): boolean {
   return /^\d{4}$/.test(value);
+}
+
+function parseAnnualPlanSequence(value: string): number | null {
+  if (!/^[1-9]\d*$/.test(value.trim())) return null;
+  const sequence = Number(value);
+  return Number.isSafeInteger(sequence) ? sequence : null;
 }
 
 function parseAnnualPlanProgress(value: string): number | undefined {

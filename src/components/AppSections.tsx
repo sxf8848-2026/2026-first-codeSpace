@@ -494,6 +494,7 @@ export type PastMemoryDraft = {
 };
 
 export type AnnualPlanDraft = {
+  sequence: string;
   title: string;
   category: string;
   difficulty: "" | Priority;
@@ -840,6 +841,7 @@ export function AnnualPlanPanel({
         {stats.categories.length ? <div className="annual-plan-category-stats">{stats.categories.map((item) => <div key={item.category}><span>{item.category}</span><b>{item.count} 项</b><small>平均 {item.averageProgress}%</small></div>)}</div> : null}
 
         <form className="annual-plan-composer" onSubmit={onAdd}>
+          <input type="number" min="1" step="1" value={draft.sequence} onChange={(event) => onDraftChange({ ...draft, sequence: event.target.value })} placeholder="序号，必填" required />
           <input value={draft.title} onChange={(event) => onDraftChange({ ...draft, title: event.target.value })} placeholder="年度目标，必填" required />
           <input list="annual-plan-categories" value={draft.category} onChange={(event) => onDraftChange({ ...draft, category: event.target.value })} placeholder="目标分类，必填" required />
           <select value={draft.difficulty} onChange={(event) => onDraftChange({ ...draft, difficulty: event.target.value as Priority })} required aria-label="难度评估"><option value="" disabled>难度评估，必填</option>{ANNUAL_PLAN_DIFFICULTY_OPTIONS.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select>
@@ -860,13 +862,14 @@ export function AnnualPlanPanel({
           {records.length ? records.map((record) => (
             <article className={`annual-plan-item ${record.progress === 100 ? "completed" : ""}`} key={record.id}>
               {editingRecordId === record.id ? <div className="annual-plan-edit">
-                <input value={editingDraft.title} onChange={(event) => onEditDraftChange({ ...editingDraft, title: event.target.value })} placeholder="年度目标，必填" required autoFocus />
+                <input type="number" min="1" step="1" value={editingDraft.sequence} onChange={(event) => onEditDraftChange({ ...editingDraft, sequence: event.target.value })} placeholder="序号，必填" required autoFocus />
+                <input value={editingDraft.title} onChange={(event) => onEditDraftChange({ ...editingDraft, title: event.target.value })} placeholder="年度目标，必填" required />
                 <input list="annual-plan-categories" value={editingDraft.category} onChange={(event) => onEditDraftChange({ ...editingDraft, category: event.target.value })} placeholder="目标分类，必填" required />
                 <select value={editingDraft.difficulty} onChange={(event) => onEditDraftChange({ ...editingDraft, difficulty: event.target.value as Priority })} required aria-label="难度评估"><option value="" disabled>难度评估，必填</option>{ANNUAL_PLAN_DIFFICULTY_OPTIONS.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select>
                 <input type="number" min="0" max="100" step="1" value={editingDraft.progress} onChange={(event) => onEditDraftChange({ ...editingDraft, progress: event.target.value })} placeholder="进度 0-100" required />
                 <textarea value={editingDraft.description} onChange={(event) => onEditDraftChange({ ...editingDraft, description: event.target.value })} placeholder="目标说明，可不填" />
               </div> : <div className="annual-plan-content">
-                <div className="annual-plan-title"><strong>{record.title}</strong><span>{record.category}</span><span className={`annual-plan-difficulty ${record.difficulty ?? "unassessed"}`}>{annualPlanDifficultyLabel(record.difficulty)}</span>{record.progress === 100 ? <em>已完成</em> : null}</div>
+                <div className="annual-plan-title"><strong>{record.title}</strong><span className={record.sequence === null ? "annual-plan-sequence unnumbered" : "annual-plan-sequence"}>{record.sequence === null ? "未编号" : `#${record.sequence}`}</span><span>{record.category}</span><span className={`annual-plan-difficulty ${record.difficulty ?? "unassessed"}`}>{annualPlanDifficultyLabel(record.difficulty)}</span>{record.progress === 100 ? <em>已完成</em> : null}</div>
                 {record.description ? <p>{record.description}</p> : null}
                 <div className="annual-plan-progress"><progress value={record.progress} max="100" /><b>{record.progress}%</b></div>
                 <small>更新于 {formatRecordStamp(record.updated_at)}</small>

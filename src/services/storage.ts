@@ -449,10 +449,11 @@ export function createPastMemory(title: string, content: string, lifeStage: stri
   };
 }
 
-export function createAnnualPlan(title: string, category: string, description: string, progress: number, difficulty: Priority): AnnualPlanRecord {
+export function createAnnualPlan(title: string, category: string, description: string, progress: number, difficulty: Priority, sequence: number): AnnualPlanRecord {
   const stamp = nowStamp();
   return {
     id: crypto.randomUUID(),
+    sequence,
     title: title.trim(),
     category: category.trim(),
     difficulty,
