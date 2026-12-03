@@ -16,6 +16,7 @@ export type SortableRewardRule = {
   period: RewardRulePeriod | null;
   amount_cents: number | null;
   tiers: SortableRewardTier[];
+  requires_content: boolean;
   description: string;
   active: boolean;
   sort_order?: number;
@@ -32,6 +33,7 @@ export type SortableRewardClaim = {
   period: RewardRulePeriod;
   reward_date: string;
   claimed_at: string;
+  content: string;
 };
 
 export type SortableRewardExpense = {
@@ -64,8 +66,9 @@ export function normalizeRewardRules(
     .map((record) => {
       const createdAt = isDateTimeStamp(record.created_at) ? record.created_at : createStamp();
       const mode: SortableRewardRule["mode"] = record.mode === "tiered" ? "tiered" : "fixed";
-      const period = mode === "fixed"
-        ? "daily"
+      const requires_content = mode === "fixed" && record.requires_content === true;
+      const period: RewardRulePeriod | null = mode === "fixed"
+        ? requires_content ? "instant" : "daily"
         : record.period === "daily" || record.period === "weekly" ? record.period : null;
       return {
         id: typeof record.id === "string" ? record.id : createId(),
@@ -75,6 +78,7 @@ export function normalizeRewardRules(
         period,
         amount_cents: mode === "fixed" && isPositiveCents(record.amount_cents) ? record.amount_cents : null,
         tiers: mode === "tiered" ? normalizeRewardTiers(record.tiers) : [],
+        requires_content,
         description: typeof record.description === "string" ? record.description.trim() : "",
         active: typeof record.active === "boolean" ? record.active : true,
         sort_order: isSortOrder(record.sort_order) ? record.sort_order : undefined,
@@ -159,7 +163,7 @@ export function normalizeRewardClaims(
     .filter((record): record is Partial<SortableRewardClaim> => Boolean(record) && typeof record === "object")
     .map((record) => {
       const claimedAt = typeof record.claimed_at === "string" ? record.claimed_at : "";
-      const period: RewardRulePeriod = record.period === "weekly" ? "weekly" : "daily";
+      const period: RewardRulePeriod = record.period === "weekly" ? "weekly" : record.period === "instant" ? "instant" : "daily";
       return {
         id: typeof record.id === "string" ? record.id : createId(),
         rule_id: typeof record.rule_id === "string" ? record.rule_id : "",
@@ -171,6 +175,7 @@ export function normalizeRewardClaims(
         period,
         reward_date: isDateKey(record.reward_date) ? record.reward_date : claimedAt.slice(0, 10),
         claimed_at: claimedAt,
+        content: typeof record.content === "string" ? record.content.trim() : "",
       };
     })
     .filter((record) => record.rule_id && record.rule_name && record.amount_cents > 0 && record.tier_name !== "" && isDateKey(record.reward_date) && isLocalDateTime(record.claimed_at));
@@ -182,10 +187,12 @@ export function buildRewardClaim(
   claimedAt: string,
   tier: SortableRewardTier | null = null,
   createId: () => string = () => crypto.randomUUID(),
+  content = "",
 ): SortableRewardClaim {
   if (!isDateKey(rewardDate)) throw new Error("奖励归属日期无效");
   if (rule.mode === "tiered" && (!tier || !hasTier(rule, tier))) throw new Error("阶梯奖励必须选择有效档位");
   if (rule.mode === "fixed" && !isPositiveCents(rule.amount_cents)) throw new Error("固定奖励金额无效");
+  if (rule.requires_content && !content.trim()) throw new Error("即时奖励必须填写整理内容");
   return {
     id: createId(),
     rule_id: rule.id,
@@ -195,6 +202,7 @@ export function buildRewardClaim(
     period: getEffectiveRewardPeriod(rule),
     reward_date: rewardDate,
     claimed_at: claimedAt,
+    content: content.trim(),
   };
 }
 
@@ -205,11 +213,12 @@ export function applyRewardClaim<T extends SortableRewardClaim>(
   claimedAt: string,
   tier: SortableRewardTier | null = null,
   createId: () => string = () => crypto.randomUUID(),
+  content = "",
 ): { claims: Array<T | SortableRewardClaim>; added_cents: number } | null {
   if (!canClaimReward(rule, claims, rewardDate, tier)) return null;
   const existing = getRewardClaimForDay(claims, rule.id, rewardDate);
-  if (!existing) {
-    const claim = buildRewardClaim(rule, rewardDate, claimedAt, tier, createId);
+  if (!existing || getEffectiveRewardPeriod(rule) === "instant") {
+    const claim = buildRewardClaim(rule, rewardDate, claimedAt, tier, createId, content);
     return { claims: [claim, ...claims], added_cents: claim.amount_cents };
   }
   const updated = {
@@ -328,6 +337,7 @@ export function getRewardClaimForDay<T extends SortableRewardClaim>(claims: T[],
 }
 
 export function getEffectiveRewardPeriod(rule: SortableRewardRule): RewardRulePeriod {
+  if (rule.requires_content) return "instant";
   return rule.mode === "tiered" && rule.period === "weekly" ? "weekly" : "daily";
 }
 
@@ -364,6 +374,7 @@ export function canClaimReward(
   tier: SortableRewardTier | null = null,
 ): boolean {
   if (!rule.active) return false;
+  if (getEffectiveRewardPeriod(rule) === "instant") return true;
   const existing = getRewardClaimForDay(claims, rule.id, localDay);
   if (rule.mode === "fixed") return !existing;
   if (!tier || !hasTier(rule, tier)) return false;

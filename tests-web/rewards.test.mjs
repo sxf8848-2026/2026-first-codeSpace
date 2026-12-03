@@ -28,8 +28,8 @@ import {
 } from "../src/services/rewards.ts";
 
 const rules = [
-  { id: "rule-1", sequence: 1, name: "早起早睡", mode: "fixed", period: "daily", amount_cents: 200, tiers: [], description: "当天按计划作息", active: true, sort_order: 1, created_at: "2026-10-25T08:00:00.000Z", updated_at: "2026-10-25T08:00:00.000Z" },
-  { id: "rule-2", sequence: 2, name: "完成学习计划", mode: "fixed", period: "daily", amount_cents: 500, tiers: [], description: "完成今日学习", active: false, sort_order: 1, created_at: "2026-10-26T08:00:00.000Z", updated_at: "2026-10-26T08:00:00.000Z" },
+  { id: "rule-1", sequence: 1, name: "早起早睡", mode: "fixed", period: "daily", amount_cents: 200, tiers: [], requires_content: false, description: "当天按计划作息", active: true, sort_order: 1, created_at: "2026-10-25T08:00:00.000Z", updated_at: "2026-10-25T08:00:00.000Z" },
+  { id: "rule-2", sequence: 2, name: "完成学习计划", mode: "fixed", period: "daily", amount_cents: 500, tiers: [], requires_content: false, description: "完成今日学习", active: false, sort_order: 1, created_at: "2026-10-26T08:00:00.000Z", updated_at: "2026-10-26T08:00:00.000Z" },
 ];
 
 const tieredRule = {
@@ -43,6 +43,7 @@ const tieredRule = {
     { name: "读书20分钟", amount_cents: 200 },
     { name: "读书30分钟", amount_cents: 300 },
   ],
+  requires_content: false,
   description: "按当天阅读时长领取",
   active: true,
   sequence: 3,
@@ -52,9 +53,9 @@ const tieredRule = {
 };
 
 const claims = [
-  { id: "claim-1", rule_id: "rule-1", rule_name: "早起早睡", amount_cents: 200, tier_name: null, period: "daily", reward_date: "2026-10-27", claimed_at: "2026-10-27T07:30" },
-  { id: "claim-2", rule_id: "rule-2", rule_name: "完成学习计划", amount_cents: 500, tier_name: null, period: "daily", reward_date: "2026-09-30", claimed_at: "2026-10-01T08:00" },
-  { id: "claim-3", rule_id: "rule-1", rule_name: "早起早睡", amount_cents: 200, tier_name: null, period: "daily", reward_date: "2026-10-26", claimed_at: "2026-10-26T07:20" },
+  { id: "claim-1", rule_id: "rule-1", rule_name: "早起早睡", amount_cents: 200, tier_name: null, period: "daily", reward_date: "2026-10-27", claimed_at: "2026-10-27T07:30", content: "" },
+  { id: "claim-2", rule_id: "rule-2", rule_name: "完成学习计划", amount_cents: 500, tier_name: null, period: "daily", reward_date: "2026-09-30", claimed_at: "2026-10-01T08:00", content: "" },
+  { id: "claim-3", rule_id: "rule-1", rule_name: "早起早睡", amount_cents: 200, tier_name: null, period: "daily", reward_date: "2026-10-26", claimed_at: "2026-10-26T07:20", content: "" },
 ];
 
 const weeklyTieredRule = { ...tieredRule, id: "rule-weekly", name: "每周跑步", period: "weekly" };
@@ -156,6 +157,16 @@ test("prevents duplicate same-day claims and disabled rule claims", () => {
   assert.equal(canClaimReward(tieredRule, [], "2026-10-28"), false);
 });
 
+test("allows instant content rewards to be claimed repeatedly on the same day", () => {
+  const instantRule = { ...rules[0], id: "instant-rule", name: "整理内容", period: "instant", requires_content: true };
+  assert.equal(canClaimReward(instantRule, [], "2026-10-28"), true);
+  const first = applyRewardClaim(instantRule, [], "2026-10-28", "2026-10-28T08:00", null, () => "instant-1", "整理了一篇关于沟通的文章");
+  const second = applyRewardClaim(instantRule, first.claims, "2026-10-28", "2026-10-28T09:00", null, () => "instant-2", "整理了一个 AI 视频");
+  assert.equal(second.claims.length, 2);
+  assert.deepEqual(second.claims.map((claim) => claim.content), ["整理了一个 AI 视频", "整理了一篇关于沟通的文章"]);
+  assert.throws(() => buildRewardClaim(instantRule, "2026-10-28", "2026-10-28T10:00", null, () => "instant-3"), /必须填写整理内容/);
+});
+
 test("builds reward claims with rule name and amount snapshots", () => {
   const claim = buildRewardClaim(rules[0], "2026-10-27", "2026-10-28T07:30", null, () => "claim-new");
   assert.deepEqual(claim, {
@@ -167,6 +178,7 @@ test("builds reward claims with rule name and amount snapshots", () => {
     period: "daily",
     reward_date: "2026-10-27",
     claimed_at: "2026-10-28T07:30",
+    content: "",
   });
   assert.deepEqual(buildRewardClaim(tieredRule, "2026-10-28", "2026-10-28T08:00", tieredRule.tiers[1], () => "claim-tiered"), {
     id: "claim-tiered",
@@ -177,6 +189,7 @@ test("builds reward claims with rule name and amount snapshots", () => {
     period: "daily",
     reward_date: "2026-10-28",
     claimed_at: "2026-10-28T08:00",
+    content: "",
   });
 });
 
@@ -195,6 +208,7 @@ test("upgrades a tiered reward by the difference while keeping one daily claim",
     period: "daily",
     reward_date: "2026-10-27",
     claimed_at: "2026-10-28T09:30",
+    content: "",
   });
   assert.equal(applyRewardClaim(tieredRule, upgraded.claims, "2026-10-27", "2026-10-28T10:00", tieredRule.tiers[1]), null);
   assert.equal(applyRewardClaim(tieredRule, upgraded.claims, "2026-10-27", "2026-10-28T10:00", tieredRule.tiers[2]), null);

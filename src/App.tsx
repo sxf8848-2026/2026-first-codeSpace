@@ -366,7 +366,7 @@ const blankStudyGrowthEditDraft: StudyGrowthEditDraft = { ...blankStudyGrowthDra
 
 type SkincareDraft = { name: string; brand: string; category: SkincareCategory; description: string };
 type RewardTierDraft = { name: string; amount: string };
-type RewardRuleDraft = { sequence: string; name: string; mode: RewardRuleMode; period: RewardRulePeriod; amount: string; tiers: RewardTierDraft[]; description: string };
+type RewardRuleDraft = { sequence: string; name: string; mode: RewardRuleMode; period: RewardRulePeriod; amount: string; tiers: RewardTierDraft[]; requires_content: boolean; description: string };
 type RewardExpenseDraft = { purpose: string; amount: string; consumed_on: string; note: string };
 type LearnedContentDraft = { type: LearnedContentType; title: string; completed_on: string; source: string; url: string; takeaway: string };
 type AiLearningDraft = LearnedContentDraft & { direction: AiLearningDirection };
@@ -390,7 +390,7 @@ const blankAnnualPlanDraft: AnnualPlanDraft = { sequence: "", title: "", categor
 const blankSkincareDraft: SkincareDraft = { name: "", brand: "", category: "", description: "" };
 
 function createBlankRewardRuleDraft(): RewardRuleDraft {
-  return { sequence: "", name: "", mode: "fixed", period: "daily", amount: "", tiers: [{ name: "", amount: "" }, { name: "", amount: "" }], description: "" };
+  return { sequence: "", name: "", mode: "fixed", period: "daily", amount: "", tiers: [{ name: "", amount: "" }, { name: "", amount: "" }], requires_content: false, description: "" };
 }
 
 function createBlankRewardExpenseDraft(day = dateKey(new Date())): RewardExpenseDraft {
@@ -722,6 +722,7 @@ export function App() {
   const currentRewardClaims = useMemo(() => {
     const claims = new Map<string, RewardClaimRecord>();
     activeData.rewardRules.forEach((rule) => {
+      if (getEffectiveRewardPeriod(rule) === "instant") return;
       const periodKey = getRewardPeriodKey(rule, todayDay);
       const claim = activeData.rewardClaims.find((item) => item.rule_id === rule.id && item.reward_date === periodKey);
       if (claim) claims.set(rule.id, claim);
@@ -1789,7 +1790,7 @@ export function App() {
     }
     replaceRewardRules(prependRewardRule(
       activeData.rewardRules,
-      createRewardRule(sequence, name, rewardRuleDraft.mode, rewardRuleDraft.period, values.amountCents, values.tiers, rewardRuleDraft.description),
+      createRewardRule(sequence, name, rewardRuleDraft.mode, rewardRuleDraft.period, values.amountCents, values.tiers, rewardRuleDraft.requires_content, rewardRuleDraft.description),
     ));
     setRewardRuleDraft(createBlankRewardRuleDraft());
   }
@@ -2338,6 +2339,7 @@ export function App() {
       period: rule.period ?? "daily",
       amount: rule.amount_cents === null ? "" : (rule.amount_cents / 100).toFixed(2),
       tiers: rule.mode === "tiered" ? rule.tiers.map((tier) => ({ name: tier.name, amount: (tier.amount_cents / 100).toFixed(2) })) : [{ name: "", amount: "" }, { name: "", amount: "" }],
+      requires_content: rule.requires_content,
       description: rule.description,
     });
   }
@@ -2365,7 +2367,8 @@ export function App() {
       return;
     }
     const nextMode = currentRule.period === "weekly" ? "tiered" : rewardRuleEditDraft.mode;
-    const nextPeriod = nextMode === "fixed" ? "daily" : currentRule.period ?? rewardRuleEditDraft.period;
+    const nextRequiresContent = nextMode === "fixed" && rewardRuleEditDraft.requires_content;
+    const nextPeriod = nextMode === "fixed" ? nextRequiresContent ? "instant" : "daily" : currentRule.period ?? rewardRuleEditDraft.period;
     replaceRewardRules(activeData.rewardRules.map((rule) => rule.id === ruleId ? {
       ...rule,
       sequence,
@@ -2374,6 +2377,7 @@ export function App() {
       period: nextPeriod,
       amount_cents: values.amountCents,
       tiers: values.tiers,
+      requires_content: nextRequiresContent,
       description: rewardRuleEditDraft.description.trim(),
       updated_at: nowStamp(),
     } : rule));
@@ -2390,13 +2394,17 @@ export function App() {
     replaceRewardRules(reorderRewardRules(activeData.rewardRules, sourceId, targetId));
   }
 
-  function claimReward(ruleId: string, tierIndex?: number, rewardDate?: string): boolean {
+  function claimReward(ruleId: string, tierIndex?: number, rewardDate?: string, content = ""): boolean {
     const rule = activeData.rewardRules.find((item) => item.id === ruleId);
     if (!rule) return false;
     const now = new Date();
     const localDay = dateKey(now);
     const rewardDay = rewardDate ?? getRewardPeriodKey(rule, localDay);
     const rewardPeriod = getEffectiveRewardPeriod(rule);
+    if (rule.requires_content && !content.trim()) {
+      window.alert("请先填写本次整理的视频或文章内容。");
+      return false;
+    }
     const backfillAllowed = rewardPeriod === "weekly"
       ? isWeeklyRewardBackfillAllowed(rewardDay, localDay)
       : isRewardBackfillDateAllowed(rewardDay, localDay);
@@ -2409,7 +2417,7 @@ export function App() {
       if (rule.active) window.alert(`${rewardDay} 已领取过相同或更高档位，不能重复领取、降档或跨模式升级。`);
       return false;
     }
-    const result = applyRewardClaim(rule, activeData.rewardClaims, rewardDay, toLocalDateTime(now), tier);
+    const result = applyRewardClaim(rule, activeData.rewardClaims, rewardDay, toLocalDateTime(now), tier, undefined, content);
     if (result) updateData((value) => ({ ...value, rewardClaims: result.claims }));
     return Boolean(result);
   }

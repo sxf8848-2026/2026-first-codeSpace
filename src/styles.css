@@ -3759,6 +3759,24 @@ h1 {
   flex-basis: 100%;
 }
 
+.reward-instant-option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 8px;
+  align-content: center;
+  color: var(--ink);
+}
+
+.reward-instant-option input {
+  width: auto;
+  margin: 0;
+}
+
+.reward-instant-option small {
+  grid-column: 2;
+  color: var(--muted);
+}
+
 .reward-tier-editor {
   display: grid;
   gap: 10px;
@@ -4148,6 +4166,23 @@ h1 {
 .reward-claim-item > div {
   display: grid;
   gap: 4px;
+}
+
+.reward-claim-content {
+  margin: 0;
+  color: var(--ink-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reward-content-claim-dialog {
+  width: min(520px, calc(100vw - 32px));
+}
+
+.reward-content-claim-dialog p {
+  margin: 0;
+  color: var(--muted);
 }
 
 .reward-claim-item > span {

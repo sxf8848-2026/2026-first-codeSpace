@@ -2100,7 +2100,7 @@ export function SkincarePanel({
 }
 
 type RewardTierDraft = { name: string; amount: string };
-type RewardRuleDraft = { sequence: string; name: string; mode: "fixed" | "tiered"; period: RewardRulePeriod; amount: string; tiers: RewardTierDraft[]; description: string };
+type RewardRuleDraft = { sequence: string; name: string; mode: "fixed" | "tiered"; period: RewardRulePeriod; amount: string; tiers: RewardTierDraft[]; requires_content: boolean; description: string };
 type RewardExpenseDraft = { purpose: string; amount: string; consumed_on: string; note: string };
 
 function createBlankRewardExpenseDraft(day: string): RewardExpenseDraft {
@@ -2128,12 +2128,15 @@ function RewardRuleFields({
       <div className="reward-mode">
         {modeLocked
           ? <span className="reward-period-badge">每周阶梯奖励</span>
-          : <Segmented value={draft.mode} options={[["fixed", "固定奖励"], ["tiered", "阶梯奖励"]]} onChange={(mode) => onChange({ ...draft, mode: mode as RewardRuleDraft["mode"], period: mode === "fixed" ? "daily" : draft.period })} />}
+          : <Segmented value={draft.mode} options={[["fixed", "固定奖励"], ["tiered", "阶梯奖励"]]} onChange={(mode) => onChange({ ...draft, mode: mode as RewardRuleDraft["mode"], period: mode === "fixed" ? "daily" : draft.period === "instant" ? "daily" : draft.period, requires_content: false })} />}
       </div>
       <input type="number" min="1" step="1" value={draft.sequence} onChange={(event) => onChange({ ...draft, sequence: event.target.value })} placeholder="序号，必填" required />
       <input value={draft.name} onChange={(event) => onChange({ ...draft, name: event.target.value })} placeholder="规则名称，必填" required autoFocus={autoFocus} />
       {draft.mode === "fixed" ? (
-        <input type="number" min="0.01" step="0.01" value={draft.amount} onChange={(event) => onChange({ ...draft, amount: event.target.value })} placeholder="奖励金额（元），必填" required />
+        <>
+          <input type="number" min="0.01" step="0.01" value={draft.amount} onChange={(event) => onChange({ ...draft, amount: event.target.value })} placeholder="奖励金额（元），必填" required />
+          <label className="reward-instant-option"><input type="checkbox" checked={draft.requires_content} onChange={(event) => onChange({ ...draft, requires_content: event.target.checked, period: event.target.checked ? "instant" : "daily" })} />即时领取，需记录整理内容<small>可同日多次领取，不提供补领。</small></label>
+        </>
       ) : (
         <div className="reward-tier-editor">
           <div className="reward-period-editor">
@@ -2223,7 +2226,7 @@ export function RewardPanel({
   onCancelEdit: () => void;
   onToggleRule: (ruleId: string) => void;
   onReorderRule: (sourceId: string, targetId: string) => void;
-  onClaim: (ruleId: string, tierIndex?: number, rewardDate?: string) => boolean;
+  onClaim: (ruleId: string, tierIndex?: number, rewardDate?: string, content?: string) => boolean;
   onClaimQueryChange: (query: string) => void;
   onClaimMonthFilterChange: (month: string) => void;
   onDeleteClaim: (claimId: string) => void;
@@ -2241,6 +2244,8 @@ export function RewardPanel({
   const [dragOverRuleId, setDragOverRuleId] = useState<string | null>(null);
   const [backfillDate, setBackfillDate] = useState(() => dateKey(addDays(fromDateKey(todayDay), -1)));
   const [backfillTierIndex, setBackfillTierIndex] = useState<number | "">("");
+  const [contentClaim, setContentClaim] = useState<{ ruleId: string; ruleName: string; tierIndex?: number } | null>(null);
+  const [claimContent, setClaimContent] = useState("");
   const rewardBreakdown = useMemo(() => getRewardBreakdown(allClaims), [allClaims]);
   const backfillRule = rules.find((rule) => rule.id === backfillRuleId) ?? null;
   const backfillPeriod = backfillRule ? getEffectiveRewardPeriod(backfillRule) : "daily";
@@ -2324,6 +2329,7 @@ export function RewardPanel({
             const canDragRule = dragEnabled && rule.sequence === null;
             const currentClaim = currentClaims.get(rule.id);
             const rewardPeriod = getEffectiveRewardPeriod(rule);
+            const isInstant = rewardPeriod === "instant";
             const isWeekly = rewardPeriod === "weekly";
             const modeChangedToday = Boolean(currentClaim) && (
               ((rule.mode === "fixed") !== (currentClaim?.tier_name === null))
@@ -2332,10 +2338,11 @@ export function RewardPanel({
             const selectedTierIndex = tierSelections[rule.id] ?? "";
             const selectedTier = rule.mode === "tiered" && selectedTierIndex !== "" ? rule.tiers[selectedTierIndex] : null;
             const canReceive = rule.active && !modeChangedToday && (
-              rule.mode === "fixed" ? !currentClaim : Boolean(selectedTier) && (!currentClaim || selectedTier!.amount_cents > currentClaim.amount_cents)
+              isInstant || (rule.mode === "fixed" ? !currentClaim : Boolean(selectedTier) && (!currentClaim || selectedTier!.amount_cents > currentClaim.amount_cents))
             );
             const claimLabel = modeChangedToday
               ? isWeekly ? "下周按新规则" : "明日按新规则"
+              : isInstant ? "获得奖励"
               : !currentClaim
                 ? isWeekly ? "领取本周奖励" : "获得奖励"
                 : rule.mode === "tiered" && selectedTier && selectedTier.amount_cents > currentClaim.amount_cents
@@ -2345,7 +2352,8 @@ export function RewardPanel({
               ? "已停用"
               : modeChangedToday
                 ? isWeekly ? "下周生效" : "明日生效"
-                : currentClaim
+              : isInstant ? "可领取"
+              : currentClaim
                   ? isWeekly ? "本周已领取" : "今日已领取"
                   : "可领取";
             const statusTone = !rule.active ? "inactive" : modeChangedToday ? "pending" : currentClaim ? "claimed" : "ready";
@@ -2407,7 +2415,7 @@ export function RewardPanel({
                           <strong><span className={`reward-rule-sequence ${rule.sequence === null ? "unassigned" : ""}`}>{rule.sequence === null ? "未编号" : `#${rule.sequence}`}</span>{rule.name}</strong>
                           <div className="reward-card-tags">
                             <span>{rule.mode === "fixed" ? "固定奖励" : "阶梯奖励"}</span>
-                            <span>{rule.period === null ? "周期待确认" : isWeekly ? "每周" : "每日"}</span>
+                            <span>{rule.period === null ? "周期待确认" : isInstant ? "即时" : isWeekly ? "每周" : "每日"}</span>
                             {rule.mode === "fixed" ? <span className="amount">{formatRewardAmount(rule.amount_cents!)}</span> : null}
                           </div>
                         </div>
@@ -2424,8 +2432,8 @@ export function RewardPanel({
                 <div className="reward-actions">
                   {editingRuleId === rule.id ? <><button type="button" onClick={() => onSaveRule(rule.id)}>保存</button><button type="button" onClick={onCancelEdit} title="取消编辑"><X size={16} /></button></> : <>
                     {rule.mode === "tiered" ? <select value={selectedTierIndex} onChange={(event) => setTierSelections((current) => ({ ...current, [rule.id]: event.target.value === "" ? "" : Number(event.target.value) }))} aria-label={`${rule.name}达到的奖励档位`}><option value="">请选择达成档位</option>{rule.tiers.map((tier, index) => <option value={index} key={`${tier.name}-${index}`}>{tier.name} · {formatRewardAmount(tier.amount_cents)}</option>)}</select> : null}
-                    <button className="primary-button reward-claim-button" type="button" onClick={() => { if (onClaim(rule.id, rule.mode === "tiered" && selectedTierIndex !== "" ? selectedTierIndex : undefined) && rule.mode === "tiered") setTierSelections((current) => ({ ...current, [rule.id]: "" })); }} disabled={!canReceive}><CircleDollarSign size={16} />{claimLabel}</button>
-                    <button className="reward-backfill-button" type="button" onClick={() => { setBackfillDate(isWeekly ? getPreviousWeeklyRewardKey(todayDay) : backfillMax); setBackfillTierIndex(""); setBackfillRuleId(rule.id); }} disabled={!rule.active}><History size={16} />补领</button>
+                    <button className="primary-button reward-claim-button" type="button" onClick={() => { const tierIndex = rule.mode === "tiered" && selectedTierIndex !== "" ? selectedTierIndex : undefined; if (rule.requires_content) { setClaimContent(""); setContentClaim({ ruleId: rule.id, ruleName: rule.name, tierIndex }); return; } if (onClaim(rule.id, tierIndex) && rule.mode === "tiered") setTierSelections((current) => ({ ...current, [rule.id]: "" })); }} disabled={!canReceive}><CircleDollarSign size={16} />{claimLabel}</button>
+                    {!isInstant ? <button className="reward-backfill-button" type="button" onClick={() => { setBackfillDate(isWeekly ? getPreviousWeeklyRewardKey(todayDay) : backfillMax); setBackfillTierIndex(""); setBackfillRuleId(rule.id); }} disabled={!rule.active}><History size={16} />补领</button> : null}
                     <button className="reward-icon-action" type="button" onClick={() => onStartEditRule(rule)} title="编辑规则" aria-label={`编辑规则：${rule.name}`}><Pencil size={16} /></button><button className="reward-toggle-button" type="button" onClick={() => onToggleRule(rule.id)}>{rule.active ? "停用" : "重新启用"}</button>
                   </>}
                 </div>
@@ -2444,10 +2452,23 @@ export function RewardPanel({
           {claims.length ? claims.map((claim) => {
             const isBackfill = isRewardClaimBackfill(claim);
             const rewardPeriodLabel = claim.period === "weekly" ? `奖励周：${formatWeekRange(fromDateKey(claim.reward_date))}` : `奖励日期：${claim.reward_date}`;
-            return <article className="reward-claim-item" key={claim.id}><div><strong>{claim.rule_name}{claim.tier_name ? ` · ${claim.tier_name}` : ""}</strong><time>{rewardPeriodLabel} · {isBackfill ? "补领于" : "领取于"} {formatArgumentDateTime(claim.claimed_at)}</time></div><span>{formatRewardAmount(claim.amount_cents)}</span><button type="button" onClick={() => onDeleteClaim(claim.id)} title="删除领取记录"><Trash2 size={16} /></button></article>;
+            return <article className="reward-claim-item" key={claim.id}><div><strong>{claim.rule_name}{claim.tier_name ? ` · ${claim.tier_name}` : ""}</strong><time>{rewardPeriodLabel} · {isBackfill ? "补领于" : "领取于"} {formatArgumentDateTime(claim.claimed_at)}</time>{claim.content ? <p className="reward-claim-content">{claim.content}</p> : null}</div><span>{formatRewardAmount(claim.amount_cents)}</span><button type="button" onClick={() => onDeleteClaim(claim.id)} title="删除领取记录"><Trash2 size={16} /></button></article>;
           }) : <div className="personal-empty">还没有匹配的领取记录</div>}
         </div>
       </section>
+      {contentClaim ? (
+        <div className="dialog-backdrop" role="presentation" onClick={() => setContentClaim(null)}>
+          <form className="dialog reward-content-claim-dialog" onClick={(event) => event.stopPropagation()} onSubmit={(event) => {
+            event.preventDefault();
+            if (onClaim(contentClaim.ruleId, contentClaim.tierIndex, undefined, claimContent)) { setContentClaim(null); setClaimContent(""); }
+          }}>
+            <header><strong>记录整理内容</strong><button type="button" className="icon-button compact" onClick={() => setContentClaim(null)} aria-label="关闭整理内容记录"><X size={18} /></button></header>
+            <p>“{contentClaim.ruleName}”将即时领取奖励，请记录本次整理的视频或文章内容。</p>
+            <label>整理内容<textarea value={claimContent} onChange={(event) => setClaimContent(event.target.value)} placeholder="用一句话记录本次整理的内容" required autoFocus /></label>
+            <footer><button type="button" onClick={() => setContentClaim(null)}>取消</button><button className="primary-button" type="submit">确认领取</button></footer>
+          </form>
+        </div>
+      ) : null}
       {showRewardExpenses ? (
         <div className="dialog-backdrop" role="presentation" onClick={closeRewardExpenses}>
           <section className="dialog reward-expense-dialog" role="dialog" aria-modal="true" aria-labelledby="reward-expense-title" onClick={(event) => event.stopPropagation()}>

@@ -13,6 +13,37 @@
 
 ---
 
+## 2026-12-03
+
+### 即时整理奖励
+
+- 固定奖励规则可开启“即时领取，需记录整理内容”；此类规则不受每日或每周次数限制，并隐藏补领入口。
+- 点击领取会先要求填写整理内容；同一天可多次领取，每次都会新增独立奖励记录。
+- 领取记录直接展示一行整理内容摘要；历史记录继续保留为空。
+
+### 涉及文件
+
+- `src/App.tsx`
+- `src/components/AppSections.tsx`
+- `src/services/rewards.ts`
+- `src/services/storage.ts`
+- `src/types.ts`
+- `server/schema.mjs`
+- `tests-web/rewards.test.mjs`
+- `tests-web/schema.test.mjs`
+
+### 验证结果
+
+- `npm run test`：330 项通过。
+- `npm run build`：通过（保留既有产物体积提示）。
+- `node --check server/index.mjs`、`node --check server/schema.mjs`、`git diff --check`：通过。
+
+### 注意事项
+
+- 数据版本升级至 `65`；已有奖励规则与领取记录会分别默认关闭内容记录、保留空内容。
+
+---
+
 ## 2026-12-02
 
 ### 年度目标自定义序号排序

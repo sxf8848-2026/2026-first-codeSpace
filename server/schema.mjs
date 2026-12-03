@@ -8,7 +8,7 @@ const allowedMetaLearningMasteries = new Set(["todo", "learning", "mastered", "s
 const allowedStudyGrowthTypes = new Set(["method", "habit", "mental_model"]);
 const allowedStudyGrowthTitleSizes = new Set([18, 22, 26, 30]);
 const allowedRewardRuleModes = new Set(["fixed", "tiered"]);
-const allowedRewardRulePeriods = new Set(["daily", "weekly"]);
+const allowedRewardRulePeriods = new Set(["daily", "weekly", "instant"]);
 const allowedLearnedContentTypes = new Set(["article", "course", "book", "video", "other"]);
 const allowedAiLearningDirections = new Set(["llm", "prompt_engineering", "rag", "agent", "ai_tools", "ml_foundations", "other"]);
 const allowedAiPrelearningTypes = new Set(["video", "course"]);
@@ -426,11 +426,14 @@ function isValidRewardRule(record) {
   if (!isNonEmptyString(record.name)) return false;
   if (!allowedRewardRuleModes.has(record.mode)) return false;
   if (!Array.isArray(record.tiers)) return false;
+  if (record.requires_content !== undefined && typeof record.requires_content !== "boolean") return false;
+  const requiresContent = record.requires_content === true;
   if (record.mode === "fixed") {
-    if (record.period !== "daily") return false;
+    if (record.period !== (requiresContent ? "instant" : "daily")) return false;
     if (!isPositiveCents(record.amount_cents) || record.tiers.length !== 0) return false;
   } else {
-    if (record.period !== null && !allowedRewardRulePeriods.has(record.period)) return false;
+    if (requiresContent) return false;
+    if (record.period !== null && record.period !== "daily" && record.period !== "weekly") return false;
     if (record.amount_cents !== null || record.tiers.length < 2 || !record.tiers.every(isValidRewardTier)) return false;
     if (record.tiers.some((tier, index) => index > 0 && tier.amount_cents <= record.tiers[index - 1].amount_cents)) return false;
   }
@@ -451,6 +454,7 @@ function isValidRewardClaim(record) {
   if (record.tier_name !== null && !isNonEmptyString(record.tier_name)) return false;
   if (!allowedRewardRulePeriods.has(record.period)) return false;
   if (record.period === "weekly" && record.tier_name === null) return false;
+  if (record.content !== undefined && typeof record.content !== "string") return false;
   if (typeof record.reward_date !== "string" || !dateKeyPattern.test(record.reward_date)) return false;
   if (typeof record.claimed_at !== "string" || !localDateTimePattern.test(record.claimed_at)) return false;
   return true;

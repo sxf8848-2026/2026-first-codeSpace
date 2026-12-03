@@ -245,7 +245,7 @@ export type SkincareProductRecord = {
 };
 
 export type RewardRuleMode = "fixed" | "tiered";
-export type RewardRulePeriod = "daily" | "weekly";
+export type RewardRulePeriod = "daily" | "weekly" | "instant";
 
 export type RewardTier = {
   name: string;
@@ -260,6 +260,7 @@ export type RewardRuleRecord = {
   period: RewardRulePeriod | null;
   amount_cents: number | null;
   tiers: RewardTier[];
+  requires_content: boolean;
   description: string;
   active: boolean;
   sort_order: number;
@@ -276,6 +277,7 @@ export type RewardClaimRecord = {
   period: RewardRulePeriod;
   reward_date: string;
   claimed_at: string;
+  content: string;
 };
 
 export type RewardExpenseRecord = {

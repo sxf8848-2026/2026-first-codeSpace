@@ -573,6 +573,7 @@ export function createRewardRule(
   period: RewardRulePeriod,
   amount_cents: number | null,
   tiers: RewardTier[],
+  requires_content: boolean,
   description: string,
 ): RewardRuleRecord {
   const stamp = nowStamp();
@@ -581,9 +582,10 @@ export function createRewardRule(
     sequence,
     name: name.trim(),
     mode,
-    period: mode === "fixed" ? "daily" : period,
+    period: mode === "fixed" && requires_content ? "instant" : mode === "fixed" ? "daily" : period,
     amount_cents: mode === "fixed" ? amount_cents : null,
     tiers: mode === "tiered" ? tiers : [],
+    requires_content: mode === "fixed" && requires_content,
     description: description.trim(),
     active: true,
     sort_order: 1,
