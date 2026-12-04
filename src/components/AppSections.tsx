@@ -2178,6 +2178,8 @@ export function RewardPanel({
   ruleDraft,
   ruleQuery,
   ruleStatusFilter,
+  rulePage,
+  rulePageCount,
   editingRuleId,
   editingDraft,
   claimQuery,
@@ -2187,6 +2189,7 @@ export function RewardPanel({
   onAddRule,
   onRuleQueryChange,
   onRuleStatusFilterChange,
+  onRulePageChange,
   onStartEditRule,
   onEditDraftChange,
   onSaveRule,
@@ -2213,6 +2216,8 @@ export function RewardPanel({
   ruleDraft: RewardRuleDraft;
   ruleQuery: string;
   ruleStatusFilter: RewardRuleStatusFilter;
+  rulePage: number;
+  rulePageCount: number;
   editingRuleId: string | null;
   editingDraft: RewardRuleDraft;
   claimQuery: string;
@@ -2222,6 +2227,7 @@ export function RewardPanel({
   onAddRule: (event: FormEvent) => void;
   onRuleQueryChange: (query: string) => void;
   onRuleStatusFilterChange: (filter: RewardRuleStatusFilter) => void;
+  onRulePageChange: (page: number) => void;
   onStartEditRule: (rule: RewardRuleRecord) => void;
   onEditDraftChange: (draft: RewardRuleDraft) => void;
   onSaveRule: (ruleId: string) => void;
@@ -2444,6 +2450,17 @@ export function RewardPanel({
             );
           }) : <div className="personal-empty">还没有匹配的奖励规则</div>}
         </div>
+        {rulePageCount > 1 ? (
+          <nav className="reward-rule-pagination" aria-label="奖励规则分页">
+            <button type="button" onClick={() => onRulePageChange(rulePage - 1)} disabled={editingRuleId !== null || rulePage === 1}>上一页</button>
+            <div className="reward-rule-page-numbers">
+              {Array.from({ length: rulePageCount }, (_, index) => index + 1).map((page) => (
+                <button type="button" key={page} className={page === rulePage ? "active" : ""} onClick={() => onRulePageChange(page)} disabled={editingRuleId !== null} aria-current={page === rulePage ? "page" : undefined}>{page}</button>
+              ))}
+            </div>
+            <button type="button" onClick={() => onRulePageChange(rulePage + 1)} disabled={editingRuleId !== null || rulePage === rulePageCount}>下一页</button>
+          </nav>
+        ) : null}
       </section>
       <section className="personal-panel reward-history" aria-label="领取记录">
         <h2>领取记录</h2>

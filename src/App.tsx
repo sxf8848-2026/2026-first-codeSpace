@@ -125,6 +125,7 @@ import {
   getRewardClaimMonths,
   getRewardExpenseTotalCents,
   getRewardPeriodKey,
+  getRewardRulePagination,
   getRewardTotals,
   getVisibleRewardClaims,
   getVisibleRewardExpenses,
@@ -529,6 +530,7 @@ export function App() {
   const [rewardRuleDraft, setRewardRuleDraft] = useState<RewardRuleDraft>(createBlankRewardRuleDraft);
   const [rewardRuleQuery, setRewardRuleQuery] = useState("");
   const [rewardRuleStatusFilter, setRewardRuleStatusFilter] = useState<RewardRuleStatusFilter>("active");
+  const [rewardRulePage, setRewardRulePage] = useState(1);
   const [editingRewardRuleId, setEditingRewardRuleId] = useState<string | null>(null);
   const [rewardRuleEditDraft, setRewardRuleEditDraft] = useState<RewardRuleDraft>(createBlankRewardRuleDraft);
   const [rewardClaimQuery, setRewardClaimQuery] = useState("");
@@ -712,6 +714,13 @@ export function App() {
     () => getVisibleRewardRules(activeData.rewardRules, rewardRuleQuery, rewardRuleStatusFilter),
     [activeData.rewardRules, rewardRuleQuery, rewardRuleStatusFilter],
   );
+  const rewardRulePagination = useMemo(
+    () => getRewardRulePagination(visibleRewardRules, rewardRulePage),
+    [rewardRulePage, visibleRewardRules],
+  );
+  useEffect(() => {
+    if (rewardRulePage !== rewardRulePagination.page) setRewardRulePage(rewardRulePagination.page);
+  }, [rewardRulePage, rewardRulePagination.page]);
   const visibleRewardClaims = useMemo(
     () => getVisibleRewardClaims(activeData.rewardClaims, rewardClaimQuery, rewardClaimMonthFilter),
     [activeData.rewardClaims, rewardClaimMonthFilter, rewardClaimQuery],
@@ -1804,6 +1813,17 @@ export function App() {
       createRewardRule(sequence, name, rewardRuleDraft.mode, rewardRuleDraft.period, values.amountCents, values.tiers, rewardRuleDraft.requires_content, rewardRuleDraft.description),
     ));
     setRewardRuleDraft(createBlankRewardRuleDraft());
+    setRewardRulePage(1);
+  }
+
+  function changeRewardRuleQuery(query: string) {
+    setRewardRuleQuery(query);
+    setRewardRulePage(1);
+  }
+
+  function changeRewardRuleStatusFilter(filter: RewardRuleStatusFilter) {
+    setRewardRuleStatusFilter(filter);
+    setRewardRulePage(1);
   }
 
   function addLearnedContent(event: FormEvent) {
@@ -3798,7 +3818,7 @@ export function App() {
           />
         ) : activeView === "reward" ? (
           <RewardPanel
-            rules={visibleRewardRules}
+            rules={rewardRulePagination.rules}
             claims={visibleRewardClaims}
             allClaims={activeData.rewardClaims}
             claimMonths={rewardClaimMonths}
@@ -3811,6 +3831,8 @@ export function App() {
             ruleDraft={rewardRuleDraft}
             ruleQuery={rewardRuleQuery}
             ruleStatusFilter={rewardRuleStatusFilter}
+            rulePage={rewardRulePagination.page}
+            rulePageCount={rewardRulePagination.pageCount}
             editingRuleId={editingRewardRuleId}
             editingDraft={rewardRuleEditDraft}
             claimQuery={rewardClaimQuery}
@@ -3818,8 +3840,9 @@ export function App() {
             saveStatus={projectSaveStatus}
             onRuleDraftChange={setRewardRuleDraft}
             onAddRule={addRewardRule}
-            onRuleQueryChange={setRewardRuleQuery}
-            onRuleStatusFilterChange={setRewardRuleStatusFilter}
+            onRuleQueryChange={changeRewardRuleQuery}
+            onRuleStatusFilterChange={changeRewardRuleStatusFilter}
+            onRulePageChange={setRewardRulePage}
             onStartEditRule={startRewardRuleEdit}
             onEditDraftChange={setRewardRuleEditDraft}
             onSaveRule={saveRewardRule}

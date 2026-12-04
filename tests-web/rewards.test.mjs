@@ -10,6 +10,7 @@ import {
   getRewardClaimMonths,
   getRewardExpenseTotalCents,
   getRewardPeriodKey,
+  getRewardRulePagination,
   getPreviousWeeklyRewardKey,
   getRewardTotals,
   getVisibleRewardClaims,
@@ -79,6 +80,13 @@ test("filters reward rules by status and keyword", () => {
   assert.deepEqual(getVisibleRewardRules(rules).map((rule) => rule.id), ["rule-1"]);
   assert.deepEqual(getVisibleRewardRules(rules, "学习", "all").map((rule) => rule.id), ["rule-2"]);
   assert.deepEqual(getVisibleRewardRules(rules, "", "inactive").map((rule) => rule.id), ["rule-2"]);
+});
+
+test("paginates visible reward rules in groups of six and clamps invalid pages", () => {
+  const records = Array.from({ length: 13 }, (_, index) => ({ ...rules[0], id: `rule-${index + 1}` }));
+  assert.deepEqual(getRewardRulePagination(records, 2).rules.map((rule) => rule.id), ["rule-7", "rule-8", "rule-9", "rule-10", "rule-11", "rule-12"]);
+  assert.deepEqual(getRewardRulePagination(records, 99), { rules: [records[12]], page: 3, pageCount: 3 });
+  assert.deepEqual(getRewardRulePagination([], 3), { rules: [], page: 1, pageCount: 1 });
 });
 
 test("sorts numbered rules globally before unnumbered rules", () => {
@@ -404,6 +412,16 @@ test("uses a two-column reward rule grid only on wide screens", () => {
   assert.match(styles, /\.reward-rule-item\.editing\s*\{[^}]*grid-column:\s*1 \/ -1;/s);
   assert.match(styles, /\.reward-rule-item:not\(\.editing\) \.reward-actions select\s*\{[^}]*flex:\s*1 1 100%;/s);
   assert.match(styles, /\.reward-rule-list > \.personal-empty\s*\{[^}]*grid-column:\s*1 \/ -1;/s);
+});
+
+test("renders rule pagination and prevents page changes while editing", () => {
+  const component = readFileSync(new URL("../src/components/AppSections.tsx", import.meta.url), "utf8");
+  const styles = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  assert.match(component, /<nav className="reward-rule-pagination" aria-label="奖励规则分页">/);
+  assert.match(component, /disabled=\{editingRuleId !== null \|\| rulePage === 1\}/);
+  assert.match(component, /disabled=\{editingRuleId !== null\} aria-current=\{page === rulePage \? "page" : undefined\}/);
+  assert.match(styles, /\.reward-rule-pagination,\s*\.reward-rule-page-numbers\s*\{[^}]*justify-content:\s*center;/s);
+  assert.match(styles, /\.reward-rule-pagination button\.active\s*\{[^}]*background:\s*var\(--brand\);/s);
 });
 
 test("uses a desktop-only reward rule drag handle with clear feedback", () => {

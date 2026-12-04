@@ -2,6 +2,7 @@ import { addDays, dateKey, fromDateKey, weekKey } from "../date.ts";
 import type { RewardRulePeriod } from "../types.ts";
 
 export type RewardRuleStatusFilter = "active" | "all" | "inactive";
+export const REWARD_RULE_PAGE_SIZE = 6;
 
 export type SortableRewardTier = {
   name: string;
@@ -255,6 +256,13 @@ export function getVisibleRewardRules<T extends SortableRewardRule>(
       || (first.sequence === null && second.sequence === null ? Number(second.active) - Number(first.active) || rewardRuleOrder(first) - rewardRuleOrder(second) : 0)
       || timestamp(second.created_at) - timestamp(first.created_at)
     ));
+}
+
+export function getRewardRulePagination<T>(rules: T[], page = 1): { rules: T[]; page: number; pageCount: number } {
+  const pageCount = Math.max(1, Math.ceil(rules.length / REWARD_RULE_PAGE_SIZE));
+  const currentPage = Math.min(Math.max(1, page), pageCount);
+  const start = (currentPage - 1) * REWARD_RULE_PAGE_SIZE;
+  return { rules: rules.slice(start, start + REWARD_RULE_PAGE_SIZE), page: currentPage, pageCount };
 }
 
 export function getVisibleRewardClaims<T extends SortableRewardClaim>(claims: T[], query = "", monthFilter = "all"): T[] {

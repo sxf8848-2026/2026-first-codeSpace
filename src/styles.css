@@ -3893,6 +3893,39 @@ h1 {
   opacity: 0.72;
 }
 
+.reward-rule-pagination,
+.reward-rule-page-numbers {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.reward-rule-pagination {
+  margin-top: 18px;
+}
+
+.reward-rule-pagination button {
+  min-width: 38px;
+  min-height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--ink);
+  background: var(--panel);
+}
+
+.reward-rule-pagination button.active {
+  color: white;
+  border-color: var(--brand);
+  background: var(--brand);
+}
+
+.reward-rule-pagination button:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
 .reward-rule-item .personal-content {
   gap: 0;
 }
@@ -6318,6 +6351,10 @@ textarea:focus {
   }
 
   .reward-card-header {
+    flex-wrap: wrap;
+  }
+
+  .reward-rule-pagination {
     flex-wrap: wrap;
   }
 
