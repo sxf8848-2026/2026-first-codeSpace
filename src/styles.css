@@ -4511,9 +4511,29 @@ h1 {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 16px;
   padding: 16px;
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--teal);
-  background: var(--panel-soft);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--brand);
+  border-radius: 6px;
+  background: var(--panel-subtle);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--text) 7%, transparent);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+.organized-content-item:hover {
+  border-color: var(--border-strong);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--text) 11%, transparent);
+  transform: translateY(-1px);
+}
+
+.organized-content-item .personal-content {
+  gap: 0;
+}
+
+.organized-content-card-header {
+  min-width: 0;
 }
 
 .organized-content-body,
@@ -4545,7 +4565,10 @@ h1 {
 .organized-content-actions {
   display: flex;
   align-items: start;
+  align-self: end;
   gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
 }
 
 .organized-content-actions button {

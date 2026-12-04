@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import { getVisibleOrganizedContents, organizedContentTitle } from "../src/services/organizedContents.ts";
 
 const claims = [
@@ -17,4 +18,13 @@ test("shows only instant reward claims, newest first, and searches title or cont
 test("uses an editable placeholder for instant claims created before titles were added", () => {
   assert.equal(organizedContentTitle(claims[1]), "未命名整理");
   assert.equal(organizedContentTitle(claims[2]), "AI 视频");
+});
+
+test("renders each organized record with the reward-card hierarchy", () => {
+  const component = readFileSync(new URL("../src/components/AppSections.tsx", import.meta.url), "utf8");
+  const styles = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  assert.match(component, /className="reward-card-header organized-content-card-header"[\s\S]*?className="reward-card-tags"[\s\S]*?即时[\s\S]*?className="reward-status-badge claimed">已整理/);
+  assert.match(component, /className="organized-content-body reward-card-body"[\s\S]*?关联奖励：/);
+  assert.match(styles, /\.organized-content-item\s*\{[^}]*border-left:\s*3px solid var\(--brand\);[^}]*border-radius:\s*6px;[^}]*box-shadow:/s);
+  assert.match(styles, /\.organized-content-item:hover\s*\{[^}]*border-color:\s*var\(--border-strong\);[^}]*box-shadow:/s);
 });

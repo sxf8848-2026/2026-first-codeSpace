@@ -3384,10 +3384,20 @@ export function OrganizedContentsPanel({
                   <textarea value={editingDraft.content} onChange={(event) => onEditDraftChange({ ...editingDraft, content: event.target.value })} placeholder="整理内容，必填" required />
                 </div>
               ) : (
-                <div className="organized-content-body">
-                  <strong>{organizedContentTitle(claim)}</strong>
-                  <p>{claim.content}</p>
-                  <small>奖励：{claim.rule_name} · {formatRewardAmount(claim.amount_cents)} · 领取于 {formatArgumentDateTime(claim.claimed_at)}</small>
+                <div className="personal-content">
+                  <header className="reward-card-header organized-content-card-header">
+                    <div className="reward-card-title-group">
+                      <div className="reward-card-title">
+                        <strong>{organizedContentTitle(claim)}</strong>
+                        <div className="reward-card-tags"><span>即时</span><span className="amount">{formatRewardAmount(claim.amount_cents)}</span></div>
+                      </div>
+                    </div>
+                    <span className="reward-status-badge claimed">已整理</span>
+                  </header>
+                  <div className="organized-content-body reward-card-body">
+                    <p>{claim.content}</p>
+                    <small>关联奖励：{claim.rule_name} · 领取于 {formatArgumentDateTime(claim.claimed_at)}</small>
+                  </div>
                 </div>
               )}
               <div className="organized-content-actions">
