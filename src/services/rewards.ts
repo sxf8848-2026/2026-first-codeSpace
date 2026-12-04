@@ -33,6 +33,7 @@ export type SortableRewardClaim = {
   period: RewardRulePeriod;
   reward_date: string;
   claimed_at: string;
+  content_title: string;
   content: string;
 };
 
@@ -175,6 +176,7 @@ export function normalizeRewardClaims(
         period,
         reward_date: isDateKey(record.reward_date) ? record.reward_date : claimedAt.slice(0, 10),
         claimed_at: claimedAt,
+        content_title: typeof record.content_title === "string" ? record.content_title.trim() : "",
         content: typeof record.content === "string" ? record.content.trim() : "",
       };
     })
@@ -188,11 +190,12 @@ export function buildRewardClaim(
   tier: SortableRewardTier | null = null,
   createId: () => string = () => crypto.randomUUID(),
   content = "",
+  contentTitle = "",
 ): SortableRewardClaim {
   if (!isDateKey(rewardDate)) throw new Error("奖励归属日期无效");
   if (rule.mode === "tiered" && (!tier || !hasTier(rule, tier))) throw new Error("阶梯奖励必须选择有效档位");
   if (rule.mode === "fixed" && !isPositiveCents(rule.amount_cents)) throw new Error("固定奖励金额无效");
-  if (rule.requires_content && !content.trim()) throw new Error("即时奖励必须填写整理内容");
+  if (rule.requires_content && (!content.trim() || !contentTitle.trim())) throw new Error("即时奖励必须填写整理标题和内容");
   return {
     id: createId(),
     rule_id: rule.id,
@@ -202,6 +205,7 @@ export function buildRewardClaim(
     period: getEffectiveRewardPeriod(rule),
     reward_date: rewardDate,
     claimed_at: claimedAt,
+    content_title: contentTitle.trim(),
     content: content.trim(),
   };
 }
@@ -214,11 +218,12 @@ export function applyRewardClaim<T extends SortableRewardClaim>(
   tier: SortableRewardTier | null = null,
   createId: () => string = () => crypto.randomUUID(),
   content = "",
+  contentTitle = "",
 ): { claims: Array<T | SortableRewardClaim>; added_cents: number } | null {
   if (!canClaimReward(rule, claims, rewardDate, tier)) return null;
   const existing = getRewardClaimForDay(claims, rule.id, rewardDate);
   if (!existing || getEffectiveRewardPeriod(rule) === "instant") {
-    const claim = buildRewardClaim(rule, rewardDate, claimedAt, tier, createId, content);
+    const claim = buildRewardClaim(rule, rewardDate, claimedAt, tier, createId, content, contentTitle);
     return { claims: [claim, ...claims], added_cents: claim.amount_cents };
   }
   const updated = {

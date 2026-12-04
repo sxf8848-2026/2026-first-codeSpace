@@ -22,6 +22,7 @@ export type SidebarIconName =
   | "wardrobe"
   | "pastMemories"
   | "reflection"
+  | "organizedContents"
   | "divorcePlan";
 
 export type SidebarCountKey = "dashboardCount" | "dailyCount" | "monthlyCount" | "deliveryCount";
@@ -92,6 +93,7 @@ export const SIDEBAR_GROUPS = [
     label: "私人复盘",
     items: [
       { view: "argumentReflection", label: "吵架整理", icon: "reflection" },
+      { view: "organizedContents", label: "已整理文章&视频", icon: "organizedContents" },
       { view: "divorcePlan", label: "Divorce Plan", icon: "divorcePlan" },
     ],
   },

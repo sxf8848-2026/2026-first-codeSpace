@@ -250,6 +250,7 @@ const validRewardClaim = {
   period: "daily",
   reward_date: "2026-10-27",
   claimed_at: "2026-10-27T07:30",
+  content_title: "",
   content: "",
 };
 
@@ -1343,7 +1344,8 @@ test("rejects invalid reward rules and claims", () => {
   assert.equal(isValidTodosPayload(makeTodosPayload({ rewardClaims: [{ ...validRewardClaim, tier_name: " " }] })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ rewardClaims: [{ ...validRewardClaim, period: undefined }] })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ rewardClaims: [{ ...validRewardClaim, period: "monthly" }] })), false);
-  assert.equal(isValidTodosPayload(makeTodosPayload({ rewardClaims: [{ ...validRewardClaim, period: "instant", content: "整理一篇文章" }] })), true);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ rewardClaims: [{ ...validRewardClaim, period: "instant", content_title: "文章标题", content: "整理一篇文章" }] })), true);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ rewardClaims: [{ ...validRewardClaim, content_title: false }] })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ rewardClaims: [{ ...validRewardClaim, content: false }] })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ rewardClaims: [{ ...validRewardClaim, period: "weekly" }] })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ rewardClaims: [{ ...validRewardClaim, reward_date: undefined }] })), false);

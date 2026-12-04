@@ -13,6 +13,36 @@
 
 ---
 
+## 2026-12-04
+
+### 已整理文章&视频
+
+- 在“私人复盘”下新增“已整理文章&视频”页面，直接展示即时整理奖励的领取记录。
+- 即时领取新增必填标题与内容；同一条领取记录同时保存奖励关联、标题和内容，避免重复数据。
+- 新页面支持标题/内容搜索与编辑；即时整理奖励不再允许删除，确保奖励和内容始终一一对应。
+
+### 涉及文件
+
+- `src/App.tsx`
+- `src/components/AppSections.tsx`
+- `src/services/organizedContents.ts`
+- `src/services/rewards.ts`
+- `src/services/sidebarNavigation.ts`
+- `server/schema.mjs`
+- `tests-web/organizedContents.test.mjs`
+
+### 验证结果
+
+- `npm run test`：332 项通过。
+- `npm run build`：通过（保留既有产物体积提示）。
+- `node --check server/index.mjs`、`node --check server/schema.mjs`、`git diff --check`：通过。
+
+### 注意事项
+
+- 数据版本升级至 `66`；历史即时领取记录缺少标题时显示为“未命名整理”，可手动编辑补齐。
+
+---
+
 ## 2026-12-03
 
 ### 即时整理奖励

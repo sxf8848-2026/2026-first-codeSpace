@@ -454,6 +454,7 @@ function isValidRewardClaim(record) {
   if (record.tier_name !== null && !isNonEmptyString(record.tier_name)) return false;
   if (!allowedRewardRulePeriods.has(record.period)) return false;
   if (record.period === "weekly" && record.tier_name === null) return false;
+  if (record.content_title !== undefined && typeof record.content_title !== "string") return false;
   if (record.content !== undefined && typeof record.content !== "string") return false;
   if (typeof record.reward_date !== "string" || !dateKeyPattern.test(record.reward_date)) return false;
   if (typeof record.claimed_at !== "string" || !localDateTimePattern.test(record.claimed_at)) return false;

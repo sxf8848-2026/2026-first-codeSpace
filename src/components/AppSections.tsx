@@ -127,6 +127,7 @@ import {
   isWeeklyRewardBackfillAllowed,
   RewardRuleStatusFilter,
 } from "../services/rewards";
+import { organizedContentTitle } from "../services/organizedContents";
 import { Segmented, TagButton } from "./Controls";
 import { StudyGrowthMarkdownEditor, StudyGrowthMarkdownPreview } from "./StudyGrowthMarkdownEditor";
 import { studyGrowthMarkdownToPlainText } from "../services/studyGrowthMarkdown";
@@ -191,6 +192,7 @@ const sidebarIcons: Record<SidebarIconName, typeof LayoutDashboard> = {
   wardrobe: Shirt,
   pastMemories: History,
   reflection: MessagesSquare,
+  organizedContents: BookOpen,
   divorcePlan: ClipboardList,
 };
 
@@ -2226,7 +2228,7 @@ export function RewardPanel({
   onCancelEdit: () => void;
   onToggleRule: (ruleId: string) => void;
   onReorderRule: (sourceId: string, targetId: string) => void;
-  onClaim: (ruleId: string, tierIndex?: number, rewardDate?: string, content?: string) => boolean;
+  onClaim: (ruleId: string, tierIndex?: number, rewardDate?: string, content?: string, contentTitle?: string) => boolean;
   onClaimQueryChange: (query: string) => void;
   onClaimMonthFilterChange: (month: string) => void;
   onDeleteClaim: (claimId: string) => void;
@@ -2245,6 +2247,7 @@ export function RewardPanel({
   const [backfillDate, setBackfillDate] = useState(() => dateKey(addDays(fromDateKey(todayDay), -1)));
   const [backfillTierIndex, setBackfillTierIndex] = useState<number | "">("");
   const [contentClaim, setContentClaim] = useState<{ ruleId: string; ruleName: string; tierIndex?: number } | null>(null);
+  const [claimContentTitle, setClaimContentTitle] = useState("");
   const [claimContent, setClaimContent] = useState("");
   const rewardBreakdown = useMemo(() => getRewardBreakdown(allClaims), [allClaims]);
   const backfillRule = rules.find((rule) => rule.id === backfillRuleId) ?? null;
@@ -2432,7 +2435,7 @@ export function RewardPanel({
                 <div className="reward-actions">
                   {editingRuleId === rule.id ? <><button type="button" onClick={() => onSaveRule(rule.id)}>保存</button><button type="button" onClick={onCancelEdit} title="取消编辑"><X size={16} /></button></> : <>
                     {rule.mode === "tiered" ? <select value={selectedTierIndex} onChange={(event) => setTierSelections((current) => ({ ...current, [rule.id]: event.target.value === "" ? "" : Number(event.target.value) }))} aria-label={`${rule.name}达到的奖励档位`}><option value="">请选择达成档位</option>{rule.tiers.map((tier, index) => <option value={index} key={`${tier.name}-${index}`}>{tier.name} · {formatRewardAmount(tier.amount_cents)}</option>)}</select> : null}
-                    <button className="primary-button reward-claim-button" type="button" onClick={() => { const tierIndex = rule.mode === "tiered" && selectedTierIndex !== "" ? selectedTierIndex : undefined; if (rule.requires_content) { setClaimContent(""); setContentClaim({ ruleId: rule.id, ruleName: rule.name, tierIndex }); return; } if (onClaim(rule.id, tierIndex) && rule.mode === "tiered") setTierSelections((current) => ({ ...current, [rule.id]: "" })); }} disabled={!canReceive}><CircleDollarSign size={16} />{claimLabel}</button>
+                    <button className="primary-button reward-claim-button" type="button" onClick={() => { const tierIndex = rule.mode === "tiered" && selectedTierIndex !== "" ? selectedTierIndex : undefined; if (rule.requires_content) { setClaimContentTitle(""); setClaimContent(""); setContentClaim({ ruleId: rule.id, ruleName: rule.name, tierIndex }); return; } if (onClaim(rule.id, tierIndex) && rule.mode === "tiered") setTierSelections((current) => ({ ...current, [rule.id]: "" })); }} disabled={!canReceive}><CircleDollarSign size={16} />{claimLabel}</button>
                     {!isInstant ? <button className="reward-backfill-button" type="button" onClick={() => { setBackfillDate(isWeekly ? getPreviousWeeklyRewardKey(todayDay) : backfillMax); setBackfillTierIndex(""); setBackfillRuleId(rule.id); }} disabled={!rule.active}><History size={16} />补领</button> : null}
                     <button className="reward-icon-action" type="button" onClick={() => onStartEditRule(rule)} title="编辑规则" aria-label={`编辑规则：${rule.name}`}><Pencil size={16} /></button><button className="reward-toggle-button" type="button" onClick={() => onToggleRule(rule.id)}>{rule.active ? "停用" : "重新启用"}</button>
                   </>}
@@ -2452,7 +2455,7 @@ export function RewardPanel({
           {claims.length ? claims.map((claim) => {
             const isBackfill = isRewardClaimBackfill(claim);
             const rewardPeriodLabel = claim.period === "weekly" ? `奖励周：${formatWeekRange(fromDateKey(claim.reward_date))}` : `奖励日期：${claim.reward_date}`;
-            return <article className="reward-claim-item" key={claim.id}><div><strong>{claim.rule_name}{claim.tier_name ? ` · ${claim.tier_name}` : ""}</strong><time>{rewardPeriodLabel} · {isBackfill ? "补领于" : "领取于"} {formatArgumentDateTime(claim.claimed_at)}</time>{claim.content ? <p className="reward-claim-content">{claim.content}</p> : null}</div><span>{formatRewardAmount(claim.amount_cents)}</span><button type="button" onClick={() => onDeleteClaim(claim.id)} title="删除领取记录"><Trash2 size={16} /></button></article>;
+            return <article className="reward-claim-item" key={claim.id}><div><strong>{claim.rule_name}{claim.tier_name ? ` · ${claim.tier_name}` : ""}</strong><time>{rewardPeriodLabel} · {isBackfill ? "补领于" : "领取于"} {formatArgumentDateTime(claim.claimed_at)}</time>{claim.content ? <p className="reward-claim-content">{claim.content}</p> : null}</div><span>{formatRewardAmount(claim.amount_cents)}</span>{claim.period === "instant" ? null : <button type="button" onClick={() => onDeleteClaim(claim.id)} title="删除领取记录"><Trash2 size={16} /></button>}</article>;
           }) : <div className="personal-empty">还没有匹配的领取记录</div>}
         </div>
       </section>
@@ -2460,11 +2463,12 @@ export function RewardPanel({
         <div className="dialog-backdrop" role="presentation" onClick={() => setContentClaim(null)}>
           <form className="dialog reward-content-claim-dialog" onClick={(event) => event.stopPropagation()} onSubmit={(event) => {
             event.preventDefault();
-            if (onClaim(contentClaim.ruleId, contentClaim.tierIndex, undefined, claimContent)) { setContentClaim(null); setClaimContent(""); }
+            if (onClaim(contentClaim.ruleId, contentClaim.tierIndex, undefined, claimContent, claimContentTitle)) { setContentClaim(null); setClaimContentTitle(""); setClaimContent(""); }
           }}>
             <header><strong>记录整理内容</strong><button type="button" className="icon-button compact" onClick={() => setContentClaim(null)} aria-label="关闭整理内容记录"><X size={18} /></button></header>
             <p>“{contentClaim.ruleName}”将即时领取奖励，请记录本次整理的视频或文章内容。</p>
-            <label>整理内容<textarea value={claimContent} onChange={(event) => setClaimContent(event.target.value)} placeholder="用一句话记录本次整理的内容" required autoFocus /></label>
+            <label>整理标题<input value={claimContentTitle} onChange={(event) => setClaimContentTitle(event.target.value)} placeholder="本次整理的文章或视频标题" required autoFocus /></label>
+            <label>整理内容<textarea value={claimContent} onChange={(event) => setClaimContent(event.target.value)} placeholder="记录本次整理的内容" required /></label>
             <footer><button type="button" onClick={() => setContentClaim(null)}>取消</button><button className="primary-button" type="submit">确认领取</button></footer>
           </form>
         </div>
@@ -3333,6 +3337,64 @@ export function DivorcePlanPanel({
               </div>
             </article>
           )) : <div className="argument-reflection-empty">{query.trim() ? "没有匹配的时间线记录" : "还没有时间线记录"}</div>}
+        </div>
+      </section>
+    </>
+  );
+}
+
+export function OrganizedContentsPanel({
+  records,
+  query,
+  editingRecordId,
+  editingDraft,
+  saveStatus,
+  onQueryChange,
+  onStartEdit,
+  onEditDraftChange,
+  onSaveEdit,
+  onCancelEdit,
+}: {
+  records: RewardClaimRecord[];
+  query: string;
+  editingRecordId: string | null;
+  editingDraft: { title: string; content: string };
+  saveStatus: SaveStatus;
+  onQueryChange: (query: string) => void;
+  onStartEdit: (claim: RewardClaimRecord) => void;
+  onEditDraftChange: (draft: { title: string; content: string }) => void;
+  onSaveEdit: (claimId: string) => void;
+  onCancelEdit: () => void;
+}) {
+  return (
+    <>
+      <header className="topbar organized-content-topbar">
+        <div><div className="eyebrow"><BookOpen size={16} />私人复盘</div><h1>已整理文章&视频</h1><p>每条内容均对应一笔即时整理奖励。</p></div>
+        <div className={`storage-status ${saveStatus.state}`} role="status">{saveStatus.message}</div>
+      </header>
+      <section className="organized-content-summary"><span>已整理</span><strong>{records.length} 条</strong></section>
+      <section className="organized-content-panel" aria-label="已整理文章和视频">
+        <div className="personal-toolbar"><div className="search-box"><Search size={16} /><input value={query} onChange={(event) => onQueryChange(event.target.value)} placeholder="搜索标题或内容" /></div></div>
+        <div className="organized-content-list">
+          {records.length ? records.map((claim) => (
+            <article className="organized-content-item" key={claim.id}>
+              {editingRecordId === claim.id ? (
+                <div className="organized-content-edit">
+                  <input value={editingDraft.title} onChange={(event) => onEditDraftChange({ ...editingDraft, title: event.target.value })} placeholder="整理标题，必填" required autoFocus />
+                  <textarea value={editingDraft.content} onChange={(event) => onEditDraftChange({ ...editingDraft, content: event.target.value })} placeholder="整理内容，必填" required />
+                </div>
+              ) : (
+                <div className="organized-content-body">
+                  <strong>{organizedContentTitle(claim)}</strong>
+                  <p>{claim.content}</p>
+                  <small>奖励：{claim.rule_name} · {formatRewardAmount(claim.amount_cents)} · 领取于 {formatArgumentDateTime(claim.claimed_at)}</small>
+                </div>
+              )}
+              <div className="organized-content-actions">
+                {editingRecordId === claim.id ? <><button onClick={() => onSaveEdit(claim.id)}>保存</button><button onClick={onCancelEdit} title="取消编辑"><X size={16} /></button></> : <button onClick={() => onStartEdit(claim)} title="编辑整理内容"><Pencil size={16} /></button>}
+              </div>
+            </article>
+          )) : <div className="organized-content-empty">{query.trim() ? "没有匹配的整理内容" : "还没有已整理的文章或视频"}</div>}
         </div>
       </section>
     </>

@@ -11,6 +11,7 @@ import {
   HabitPanel,
   InspirationPanel,
   KindnessRecordsPanel,
+  OrganizedContentsPanel,
   StudyGrowthPanel,
   SkincarePanel,
   RewardPanel,
@@ -107,6 +108,7 @@ import { getVisibleArgumentReflections } from "./services/argumentReflections";
 import { getVisibleDivorcePlans } from "./services/divorcePlans";
 import { BookStatusFilter, getVisibleBooks } from "./services/books";
 import { getVisibleKindnessRecords } from "./services/kindnessRecords";
+import { getVisibleOrganizedContents } from "./services/organizedContents";
 import { getVisibleStudyGrowthRecords, updateStudyGrowthRecord } from "./services/studyGrowthRecords";
 import { studyGrowthMarkdownToPlainText } from "./services/studyGrowthMarkdown";
 import {
@@ -368,6 +370,7 @@ type SkincareDraft = { name: string; brand: string; category: SkincareCategory; 
 type RewardTierDraft = { name: string; amount: string };
 type RewardRuleDraft = { sequence: string; name: string; mode: RewardRuleMode; period: RewardRulePeriod; amount: string; tiers: RewardTierDraft[]; requires_content: boolean; description: string };
 type RewardExpenseDraft = { purpose: string; amount: string; consumed_on: string; note: string };
+type OrganizedContentDraft = { title: string; content: string };
 type LearnedContentDraft = { type: LearnedContentType; title: string; completed_on: string; source: string; url: string; takeaway: string };
 type AiLearningDraft = LearnedContentDraft & { direction: AiLearningDirection };
 type AiPrelearningDraft = { type: AiPrelearningType; direction: AiLearningDirection; priority: "high" | "medium" | "low"; title: string; source: string; url: string; note: string };
@@ -388,6 +391,7 @@ const blankPastMemoryDraft: PastMemoryDraft = { title: "", content: "", life_sta
 const blankAnnualPlanDraft: AnnualPlanDraft = { sequence: "", title: "", category: "", difficulty: "", description: "", progress: "0" };
 
 const blankSkincareDraft: SkincareDraft = { name: "", brand: "", category: "", description: "" };
+const blankOrganizedContentDraft: OrganizedContentDraft = { title: "", content: "" };
 
 function createBlankRewardRuleDraft(): RewardRuleDraft {
   return { sequence: "", name: "", mode: "fixed", period: "daily", amount: "", tiers: [{ name: "", amount: "" }, { name: "", amount: "" }], requires_content: false, description: "" };
@@ -529,6 +533,9 @@ export function App() {
   const [rewardRuleEditDraft, setRewardRuleEditDraft] = useState<RewardRuleDraft>(createBlankRewardRuleDraft);
   const [rewardClaimQuery, setRewardClaimQuery] = useState("");
   const [rewardClaimMonthFilter, setRewardClaimMonthFilter] = useState("all");
+  const [organizedContentQuery, setOrganizedContentQuery] = useState("");
+  const [editingOrganizedContentId, setEditingOrganizedContentId] = useState<string | null>(null);
+  const [organizedContentEditDraft, setOrganizedContentEditDraft] = useState<OrganizedContentDraft>(blankOrganizedContentDraft);
   const [learnedContentDraft, setLearnedContentDraft] = useState<LearnedContentDraft>(createBlankLearnedContentDraft);
   const [learnedContentQuery, setLearnedContentQuery] = useState("");
   const [learnedContentTypeFilter, setLearnedContentTypeFilter] = useState<LearnedContentTypeFilter>("all");
@@ -708,6 +715,10 @@ export function App() {
   const visibleRewardClaims = useMemo(
     () => getVisibleRewardClaims(activeData.rewardClaims, rewardClaimQuery, rewardClaimMonthFilter),
     [activeData.rewardClaims, rewardClaimMonthFilter, rewardClaimQuery],
+  );
+  const visibleOrganizedContents = useMemo(
+    () => getVisibleOrganizedContents(activeData.rewardClaims, organizedContentQuery),
+    [activeData.rewardClaims, organizedContentQuery],
   );
   const visibleRewardExpenses = useMemo(
     () => getVisibleRewardExpenses(activeData.rewardExpenses),
@@ -2394,15 +2405,15 @@ export function App() {
     replaceRewardRules(reorderRewardRules(activeData.rewardRules, sourceId, targetId));
   }
 
-  function claimReward(ruleId: string, tierIndex?: number, rewardDate?: string, content = ""): boolean {
+  function claimReward(ruleId: string, tierIndex?: number, rewardDate?: string, content = "", contentTitle = ""): boolean {
     const rule = activeData.rewardRules.find((item) => item.id === ruleId);
     if (!rule) return false;
     const now = new Date();
     const localDay = dateKey(now);
     const rewardDay = rewardDate ?? getRewardPeriodKey(rule, localDay);
     const rewardPeriod = getEffectiveRewardPeriod(rule);
-    if (rule.requires_content && !content.trim()) {
-      window.alert("请先填写本次整理的视频或文章内容。");
+    if (rule.requires_content && (!content.trim() || !contentTitle.trim())) {
+      window.alert("请填写本次整理的视频或文章标题和内容。");
       return false;
     }
     const backfillAllowed = rewardPeriod === "weekly"
@@ -2417,15 +2428,40 @@ export function App() {
       if (rule.active) window.alert(`${rewardDay} 已领取过相同或更高档位，不能重复领取、降档或跨模式升级。`);
       return false;
     }
-    const result = applyRewardClaim(rule, activeData.rewardClaims, rewardDay, toLocalDateTime(now), tier, undefined, content);
+    const result = applyRewardClaim(rule, activeData.rewardClaims, rewardDay, toLocalDateTime(now), tier, undefined, content, contentTitle);
     if (result) updateData((value) => ({ ...value, rewardClaims: result.claims }));
     return Boolean(result);
   }
 
   function deleteRewardClaim(claimId: string) {
     const claim = activeData.rewardClaims.find((item) => item.id === claimId);
+    if (claim?.period === "instant") {
+      window.alert("即时整理奖励需保留关联记录，可在“已整理文章&视频”中编辑标题和内容。");
+      return;
+    }
     if (!claim || !window.confirm(`确定删除“${claim.rule_name}”的这条领取记录吗？金额统计会同步回退。`)) return;
     updateData((value) => ({ ...value, rewardClaims: value.rewardClaims.filter((item) => item.id !== claimId) }));
+  }
+
+  function startOrganizedContentEdit(claim: RewardClaimRecord) {
+    setEditingOrganizedContentId(claim.id);
+    setOrganizedContentEditDraft({ title: claim.content_title, content: claim.content });
+  }
+
+  function saveOrganizedContentEdit(claimId: string) {
+    const title = organizedContentEditDraft.title.trim();
+    const content = organizedContentEditDraft.content.trim();
+    const claim = activeData.rewardClaims.find((item) => item.id === claimId && item.period === "instant");
+    if (!claim || !title || !content) {
+      window.alert("请填写整理标题和内容。");
+      return;
+    }
+    updateData((value) => ({
+      ...value,
+      rewardClaims: value.rewardClaims.map((item) => item.id === claimId ? { ...item, content_title: title, content } : item),
+    }));
+    setEditingOrganizedContentId(null);
+    setOrganizedContentEditDraft(blankOrganizedContentDraft);
   }
 
   function saveRewardExpense(expenseId: string | null, draft: RewardExpenseDraft): boolean {
@@ -3541,6 +3577,19 @@ export function App() {
               setArgumentReflectionEditDraft(createBlankArgumentReflectionDraft());
             }}
             onArchive={archiveArgumentReflection}
+          />
+        ) : activeView === "organizedContents" ? (
+          <OrganizedContentsPanel
+            records={visibleOrganizedContents}
+            query={organizedContentQuery}
+            editingRecordId={editingOrganizedContentId}
+            editingDraft={organizedContentEditDraft}
+            saveStatus={projectSaveStatus}
+            onQueryChange={setOrganizedContentQuery}
+            onStartEdit={startOrganizedContentEdit}
+            onEditDraftChange={setOrganizedContentEditDraft}
+            onSaveEdit={saveOrganizedContentEdit}
+            onCancelEdit={() => { setEditingOrganizedContentId(null); setOrganizedContentEditDraft(blankOrganizedContentDraft); }}
           />
         ) : activeView === "divorcePlan" ? (
           <DivorcePlanPanel

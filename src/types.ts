@@ -277,6 +277,7 @@ export type RewardClaimRecord = {
   period: RewardRulePeriod;
   reward_date: string;
   claimed_at: string;
+  content_title: string;
   content: string;
 };
 

@@ -4473,6 +4473,96 @@ h1 {
   border: 1px dashed var(--line-strong);
 }
 
+.organized-content-topbar {
+  margin-bottom: 16px;
+}
+
+.organized-content-topbar p {
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+
+.organized-content-summary,
+.organized-content-panel {
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.organized-content-summary {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 16px;
+}
+
+.organized-content-panel {
+  margin-top: 16px;
+  padding: 16px;
+}
+
+.organized-content-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.organized-content-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--teal);
+  background: var(--panel-soft);
+}
+
+.organized-content-body,
+.organized-content-edit {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.organized-content-body strong {
+  color: var(--ink);
+}
+
+.organized-content-body p {
+  margin: 0;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.organized-content-body small {
+  color: var(--muted);
+}
+
+.organized-content-edit textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.organized-content-actions {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+}
+
+.organized-content-actions button {
+  display: grid;
+  place-items: center;
+  min-width: 42px;
+  min-height: 42px;
+  padding: 0 10px;
+}
+
+.organized-content-empty {
+  padding: 28px;
+  color: var(--muted);
+  text-align: center;
+  border: 1px dashed var(--line-strong);
+}
+
 .video-inspiration-topbar {
   margin-bottom: 18px;
 }
@@ -5930,6 +6020,10 @@ textarea:focus {
     grid-template-columns: 1fr;
   }
 
+  .organized-content-item {
+    grid-template-columns: 1fr;
+  }
+
   .kindness-toolbar,
   .kindness-item,
   .study-growth-item {
@@ -5982,6 +6076,10 @@ textarea:focus {
   }
 
   .argument-reflection-actions {
+    justify-content: flex-end;
+  }
+
+  .organized-content-actions {
     justify-content: flex-end;
   }
 
