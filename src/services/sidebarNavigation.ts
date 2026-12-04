@@ -101,7 +101,36 @@ export const SIDEBAR_GROUPS = [
 
 export type SidebarGroupLabel = (typeof SIDEBAR_GROUPS)[number]["label"];
 export type AppView = typeof SIDEBAR_PRIMARY_ITEM.view | (typeof SIDEBAR_GROUPS)[number]["items"][number]["view"];
+export type SidebarNavigationItem = {
+  view: AppView;
+  label: string;
+  icon: SidebarIconName;
+  count?: SidebarCountKey;
+};
+
+const sidebarNavigationItems: SidebarNavigationItem[] = SIDEBAR_GROUPS.flatMap((group) => group.items.map((item) => ({ ...item })));
+const frequentViewSet = new Set<string>(sidebarNavigationItems.map((item) => item.view));
 
 export function getSidebarGroupLabel(view: AppView): SidebarGroupLabel | null {
   return SIDEBAR_GROUPS.find((group) => group.items.some((item) => item.view === view))?.label ?? null;
+}
+
+export function getSidebarNavigationItem(view: AppView): SidebarNavigationItem | undefined {
+  return sidebarNavigationItems.find((item) => item.view === view);
+}
+
+export function normalizeFrequentViews(raw: unknown): AppView[] {
+  if (!Array.isArray(raw)) return [];
+  const views: AppView[] = [];
+  for (const value of raw) {
+    if (typeof value !== "string" || !frequentViewSet.has(value) || views.includes(value as AppView)) continue;
+    views.push(value as AppView);
+  }
+  return views;
+}
+
+export function toggleFrequentView(views: AppView[], view: AppView): AppView[] {
+  const normalized = normalizeFrequentViews(views);
+  if (!frequentViewSet.has(view)) return normalized;
+  return normalized.includes(view) ? normalized.filter((item) => item !== view) : [view, ...normalized];
 }

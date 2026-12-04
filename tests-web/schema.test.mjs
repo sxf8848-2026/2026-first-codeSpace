@@ -1358,6 +1358,7 @@ test("validates prefs payload", () => {
     isValidPrefsPayload({
       theme: "light",
       backgroundTheme: "mint",
+      frequentViews: ["daily", "reward"],
       tags: [{ id: 0, name: "未分类", tone: "neutral" }],
       defaultTasks: [{ text: "喝水", tag: 1, priority: "medium" }],
       deliveryPlatforms: ["淘宝", "京东"],
@@ -1386,6 +1387,7 @@ test("validates the wake-up marker on default tasks", () => {
   const basePrefs = {
     theme: "light",
     backgroundTheme: "default",
+    frequentViews: [],
     tags: [{ id: 0, name: "未分类", tone: "neutral" }],
     deliveryPlatforms: ["淘宝"],
   };
@@ -1398,6 +1400,7 @@ test("rejects invalid prefs theme", () => {
     isValidPrefsPayload({
       theme: "blue",
       backgroundTheme: "default",
+      frequentViews: [],
       tags: [{ id: 0, name: "未分类", tone: "neutral" }],
       defaultTasks: [{ text: "喝水", tag: 1, priority: "medium" }],
       deliveryPlatforms: ["淘宝"],
@@ -1411,6 +1414,7 @@ test("rejects prefs without delivery platforms", () => {
     isValidPrefsPayload({
       theme: "light",
       backgroundTheme: "default",
+      frequentViews: [],
       tags: [{ id: 0, name: "未分类", tone: "neutral" }],
       defaultTasks: [{ text: "喝水", tag: 1, priority: "medium" }],
     }),
@@ -1423,6 +1427,7 @@ test("rejects prefs with empty delivery platform", () => {
     isValidPrefsPayload({
       theme: "light",
       backgroundTheme: "default",
+      frequentViews: [],
       tags: [{ id: 0, name: "未分类", tone: "neutral" }],
       defaultTasks: [{ text: "喝水", tag: 1, priority: "medium" }],
       deliveryPlatforms: ["淘宝", " "],
@@ -1434,11 +1439,25 @@ test("rejects prefs with empty delivery platform", () => {
 test("rejects missing or invalid background theme preferences", () => {
   const basePrefs = {
     theme: "light",
+    frequentViews: [],
     tags: [{ id: 0, name: "未分类", tone: "neutral" }],
     defaultTasks: [{ text: "喝水", tag: 1, priority: "medium" }],
     deliveryPlatforms: ["淘宝"],
   };
   assert.equal(isValidPrefsPayload({ ...basePrefs, backgroundTheme: "lavender" }), true);
   assert.equal(isValidPrefsPayload({ ...basePrefs, backgroundTheme: "rainbow" }), false);
+  assert.equal(isValidPrefsPayload(basePrefs), false);
+});
+
+test("rejects invalid frequent view preferences", () => {
+  const basePrefs = {
+    theme: "light",
+    backgroundTheme: "default",
+    tags: [{ id: 0, name: "未分类", tone: "neutral" }],
+    defaultTasks: [{ text: "喝水", tag: 1, priority: "medium" }],
+    deliveryPlatforms: ["淘宝"],
+  };
+  assert.equal(isValidPrefsPayload({ ...basePrefs, frequentViews: ["daily", "reward"] }), true);
+  assert.equal(isValidPrefsPayload({ ...basePrefs, frequentViews: ["daily", 1] }), false);
   assert.equal(isValidPrefsPayload(basePrefs), false);
 });

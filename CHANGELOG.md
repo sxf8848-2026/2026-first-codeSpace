@@ -15,6 +15,37 @@
 
 ## 2026-12-04
 
+### 思维导图常用页面标记
+
+- 思维导图子菜单新增始终可见的星标，可直接设为或取消“常用”，不触发页面跳转。
+- 左侧栏总控台下方新增“常用”区，按最近标记优先展示；总控台不参与标记，数量不限。
+- 常用页面保存在偏好配置中，旧配置自动兼容为空列表。
+
+### 涉及文件
+
+- `src/App.tsx`
+- `src/components/AppSections.tsx`
+- `src/services/sidebarNavigation.ts`
+- `src/services/storage.ts`
+- `src/types.ts`
+- `server/schema.mjs`
+- `tests-web/sidebarNavigation.test.mjs`
+- `tests-web/storage.test.mjs`
+- `tests-web/schema.test.mjs`
+
+### 验证结果
+
+- `npm run test`：340 项通过。
+- `npm run build`、`node --check server/schema.mjs`、`git diff --check`：通过（构建保留既有产物体积提示）。
+
+### 注意事项
+
+- 本次仅扩展偏好设置，不修改 Todo 业务数据。
+
+---
+
+## 2026-12-04
+
 ### 总控台功能导航双列布局
 
 - 所有展开的功能导航分组在桌面宽度下统一以双列展示子菜单，奇数项自然保持最后一项左对齐。

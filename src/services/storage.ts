@@ -26,6 +26,7 @@ import { normalizeAnnualPlans } from "./annualPlans";
 import { normalizeDeliveryPlatforms } from "./deliveryPlatforms";
 import { normalizeBackgroundTheme } from "./backgroundThemes";
 import { migrateLegacyWeeklyDeliveries, normalizeDeliverySequence, normalizeDeliveryStatus } from "./deliveries";
+import { normalizeFrequentViews } from "./sidebarNavigation";
 import { getDefaultTaskType, normalizeWakeUpState, shouldMigrateWakeUpTask } from "./wakeUpTasks.ts";
 import { getAutoCarrySourceDay, getCarryOverTaskDrafts } from "./dailyTasks";
 import {
@@ -1140,6 +1141,7 @@ function getSaveErrorMessage(error: unknown): string {
 const initialPrefs: AppPrefs = {
   theme: "light",
   backgroundTheme: "default",
+  frequentViews: [],
   tags: TAGS,
   defaultTasks: DEFAULT_TASKS,
   deliveryPlatforms: DELIVERY_PLATFORMS,
@@ -1151,6 +1153,7 @@ export function normalizePrefs(raw: unknown): AppPrefs {
   return {
     theme: value.theme === "dark" ? "dark" : "light",
     backgroundTheme: normalizeBackgroundTheme(value.backgroundTheme),
+    frequentViews: normalizeFrequentViews(value.frequentViews),
     tags: normalizeTags(value.tags),
     defaultTasks: normalizeDefaultTasks(value.defaultTasks),
     deliveryPlatforms: normalizeDeliveryPlatforms(value.deliveryPlatforms),

@@ -137,6 +137,7 @@ import {
   RewardRuleStatusFilter,
   toggleRewardRuleStatus,
 } from "./services/rewards";
+import { toggleFrequentView } from "./services/sidebarNavigation";
 import { findDeliveryBySequence, getArchivedDeliveries, getDeliveryStatusColumns } from "./services/deliveries";
 import {
   getLearnedContentMonths,
@@ -627,6 +628,7 @@ export function App() {
   const tags = prefs.tags;
   const defaultTasks = prefs.defaultTasks;
   const deliveryPlatforms = prefs.deliveryPlatforms;
+  const frequentViews = prefs.frequentViews;
   const currentDay = dateKey(currentDate);
   const currentWeek = weekKey(currentDate);
   const currentMonth = monthKey(currentDate);
@@ -998,6 +1000,10 @@ export function App() {
 
   function updatePrefs(updater: (value: AppPrefs) => AppPrefs) {
     setPrefs((value) => updater(value));
+  }
+
+  function toggleFrequentNavigationView(view: AppView) {
+    updatePrefs((value) => ({ ...value, frequentViews: toggleFrequentView(value.frequentViews, view) }));
   }
 
   function undoData() {
@@ -3309,6 +3315,7 @@ export function App() {
         dailyCount={todayTasks.length}
         monthlyCount={monthlyTasks.length}
         deliveryCount={deliveryTasks.length}
+        frequentViews={frequentViews}
         onViewChange={changeView}
         onShowSettings={() => setShowSettings(true)}
         onLogout={authenticationRequired ? handleLogout : undefined}
@@ -3341,6 +3348,8 @@ export function App() {
             onOpenDaily={openTodayDaily}
             onOpenHabits={openTodayHabits}
             onNavigate={changeView}
+            frequentViews={frequentViews}
+            onToggleFrequent={toggleFrequentNavigationView}
           />
         ) : activeView === "habits" ? (
           <HabitPanel

@@ -139,6 +139,7 @@ export function isValidPrefsPayload(payload) {
   if (!isPlainObject(payload)) return false;
   if (!allowedThemes.has(payload.theme)) return false;
   if (!allowedBackgroundThemes.has(payload.backgroundTheme)) return false;
+  if (!Array.isArray(payload.frequentViews) || !payload.frequentViews.every((view) => typeof view === "string")) return false;
   if (!Array.isArray(payload.tags)) return false;
   if (!Array.isArray(payload.defaultTasks)) return false;
   if (!Array.isArray(payload.deliveryPlatforms)) return false;

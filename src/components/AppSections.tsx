@@ -29,6 +29,7 @@ import {
   Search,
   Settings,
   Sparkles,
+  Star,
   Sun,
   Trash2,
   Truck,
@@ -56,6 +57,7 @@ import { buildMindMapCurve } from "../services/dashboardMindMap";
 import { BACKGROUND_THEME_OPTIONS } from "../services/backgroundThemes";
 import {
   getSidebarGroupLabel,
+  getSidebarNavigationItem,
   SIDEBAR_GROUPS,
   SIDEBAR_PRIMARY_ITEM,
   type AppView,
@@ -227,6 +229,7 @@ export function Sidebar({
   dailyCount,
   monthlyCount,
   deliveryCount,
+  frequentViews,
   onViewChange,
   onShowSettings,
   onLogout,
@@ -236,11 +239,16 @@ export function Sidebar({
   dailyCount: number;
   monthlyCount: number;
   deliveryCount: number;
+  frequentViews: AppView[];
   onViewChange: (view: AppView) => void;
   onShowSettings: () => void;
   onLogout?: () => void;
 }) {
   const counts = { dashboardCount, dailyCount, monthlyCount, deliveryCount };
+  const frequentItems = frequentViews.flatMap((view) => {
+    const item = getSidebarNavigationItem(view);
+    return item ? [item] : [];
+  });
   const [expandedGroup, setExpandedGroup] = useState<SidebarGroupLabel | null>(() => getSidebarGroupLabel(activeView));
 
   useEffect(() => {
@@ -271,6 +279,23 @@ export function Sidebar({
           <span>{SIDEBAR_PRIMARY_ITEM.label}</span>
           <strong>{counts[SIDEBAR_PRIMARY_ITEM.count]}</strong>
         </button>
+        {frequentItems.length ? (
+          <section className="view-nav-frequent" aria-label="常用页面">
+            <div className="view-nav-frequent-heading"><Star size={14} />常用</div>
+            <div className="view-nav-items view-nav-frequent-items">
+              {frequentItems.map((item) => {
+                const Icon = sidebarIcons[item.icon];
+                return (
+                  <button type="button" className={activeView === item.view ? "active" : ""} onClick={() => onViewChange(item.view)} key={item.view}>
+                    <Icon size={16} />
+                    <span>{item.label}</span>
+                    {item.count ? <strong>{counts[item.count]}</strong> : null}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ) : null}
         {SIDEBAR_GROUPS.map((group, groupIndex) => {
           const itemsId = `sidebar-group-${groupIndex}`;
           const expanded = expandedGroup === group.label;
@@ -3794,6 +3819,8 @@ export function DashboardPanel({
   onOpenDaily,
   onOpenHabits,
   onNavigate,
+  frequentViews,
+  onToggleFrequent,
 }: {
   today: Date;
   saveStatus: SaveStatus;
@@ -3813,6 +3840,8 @@ export function DashboardPanel({
   onOpenDaily: () => void;
   onOpenHabits: () => void;
   onNavigate: (view: AppView) => void;
+  frequentViews: AppView[];
+  onToggleFrequent: (view: AppView) => void;
 }) {
   const [collapsedNavigationGroups, setCollapsedNavigationGroups] = useState<SidebarGroupLabel[]>([]);
   const DashboardIcon = sidebarIcons[SIDEBAR_PRIMARY_ITEM.icon];
@@ -3941,6 +3970,8 @@ export function DashboardPanel({
                 expanded={expanded}
                 onToggle={() => setCollapsedNavigationGroups((groups) => expanded ? [...groups, group.label] : groups.filter((item) => item !== group.label))}
                 onNavigate={onNavigate}
+                frequentViews={frequentViews}
+                onToggleFrequent={onToggleFrequent}
               />
             );
           })}
@@ -3963,12 +3994,16 @@ function DashboardNavigationGroup({
   expanded,
   onToggle,
   onNavigate,
+  frequentViews,
+  onToggleFrequent,
 }: {
   group: DashboardNavigationGroupConfig;
   groupId: string;
   expanded: boolean;
   onToggle: () => void;
   onNavigate: (view: AppView) => void;
+  frequentViews: AppView[];
+  onToggleFrequent: (view: AppView) => void;
 }) {
   const groupRef = useRef<HTMLElement | null>(null);
   const primaryRef = useRef<HTMLButtonElement | null>(null);
@@ -4051,25 +4086,36 @@ function DashboardNavigationGroup({
         <div className="dashboard-navigation-items" id={groupId}>
           {group.items.map((item) => {
             const Icon = sidebarIcons[item.icon];
+            const frequent = frequentViews.includes(item.view);
             return (
-              <button
-                className="dashboard-navigation-branch"
-                type="button"
-                onBlur={() => setHoveredView(null)}
-                onClick={() => onNavigate(item.view)}
-                onFocus={() => setHoveredView(item.view)}
-                onMouseEnter={() => setHoveredView(item.view)}
-                onMouseLeave={() => setHoveredView(null)}
-                key={item.view}
-                ref={(element) => {
-                  if (element) branchRefs.current.set(item.view, element);
-                  else branchRefs.current.delete(item.view);
-                }}
-              >
-                <span className="dashboard-navigation-item-icon"><Icon size={16} /></span>
-                <span>{item.label}</span>
-                <ChevronRight size={14} />
-              </button>
+              <div className="dashboard-navigation-branch" key={item.view}>
+                <button
+                  className="dashboard-navigation-branch-link"
+                  type="button"
+                  onBlur={() => setHoveredView(null)}
+                  onClick={() => onNavigate(item.view)}
+                  onFocus={() => setHoveredView(item.view)}
+                  onMouseEnter={() => setHoveredView(item.view)}
+                  onMouseLeave={() => setHoveredView(null)}
+                  ref={(element) => {
+                    if (element) branchRefs.current.set(item.view, element);
+                    else branchRefs.current.delete(item.view);
+                  }}
+                >
+                  <span className="dashboard-navigation-item-icon"><Icon size={16} /></span>
+                  <span>{item.label}</span>
+                  <ChevronRight size={14} />
+                </button>
+                <button
+                  className={`dashboard-navigation-favorite ${frequent ? "active" : ""}`}
+                  type="button"
+                  onClick={() => onToggleFrequent(item.view)}
+                  aria-label={`${frequent ? "取消常用" : "设为常用"}：${item.label}`}
+                  title={frequent ? "取消常用" : "设为常用"}
+                >
+                  <Star size={15} fill={frequent ? "currentColor" : "none"} />
+                </button>
+              </div>
             );
           })}
         </div>

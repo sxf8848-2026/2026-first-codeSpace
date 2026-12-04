@@ -1,3 +1,5 @@
+import type { AppView } from "./services/sidebarNavigation";
+
 export const STATUS_DONE = 0;
 export const STATUS_TODO = 1;
 export const STATUS_IN_PROGRESS = 2;
@@ -421,6 +423,7 @@ export type BackgroundTheme = "default" | "mint" | "sky" | "apricot" | "lavender
 export type AppPrefs = {
   theme: "light" | "dark";
   backgroundTheme: BackgroundTheme;
+  frequentViews: AppView[];
   tags: TodoTag[];
   defaultTasks: DefaultTask[];
   deliveryPlatforms: string[];

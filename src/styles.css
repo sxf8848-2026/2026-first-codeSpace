@@ -287,6 +287,23 @@ button:disabled {
   gap: 3px;
 }
 
+.view-nav-frequent {
+  display: grid;
+  gap: 6px;
+  padding: 2px 0;
+}
+
+.view-nav-frequent-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  color: var(--brand-strong);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
 .view-nav .view-nav-group-toggle {
   grid-template-columns: minmax(0, 1fr) auto;
   min-height: 28px;
@@ -746,7 +763,7 @@ h1 {
 
 .dashboard-navigation-root,
 .dashboard-navigation-group-toggle,
-.dashboard-navigation-items button {
+.dashboard-navigation-branch-link {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -908,11 +925,16 @@ h1 {
   animation: dashboard-navigation-items-enter 280ms ease-out both;
 }
 
-.dashboard-navigation-items button {
+.dashboard-navigation-branch {
+  position: relative;
+  min-width: 0;
+}
+
+.dashboard-navigation-branch-link {
   position: relative;
   width: 100%;
   min-height: 42px;
-  padding: 8px 10px;
+  padding: 8px 44px 8px 10px;
   border-color: color-mix(in srgb, var(--navigation-accent) 16%, var(--border));
   background: color-mix(in srgb, var(--panel) 94%, var(--navigation-soft));
   box-shadow: 0 2px 0 color-mix(in srgb, var(--navigation-accent) 5%, transparent);
@@ -932,7 +954,7 @@ h1 {
   transition: transform 180ms ease, background 180ms ease;
 }
 
-.dashboard-navigation-items button > svg {
+.dashboard-navigation-branch-link > svg {
   margin-left: auto;
   color: var(--muted);
   opacity: 0;
@@ -940,31 +962,59 @@ h1 {
   transition: opacity 180ms ease, transform 180ms ease;
 }
 
-.dashboard-navigation-items button:hover,
+.dashboard-navigation-branch-link:hover,
 .dashboard-navigation-group-toggle:hover {
   border-color: var(--navigation-accent);
   background: color-mix(in srgb, var(--navigation-soft) 68%, var(--panel));
 }
 
-.dashboard-navigation-items button:hover {
+.dashboard-navigation-branch-link:hover {
   transform: translateX(3px) translateY(-1px);
   box-shadow: 0 8px 16px color-mix(in srgb, var(--navigation-accent) 18%, transparent);
 }
 
-.dashboard-navigation-items button:hover .dashboard-navigation-item-icon {
+.dashboard-navigation-branch-link:hover .dashboard-navigation-item-icon {
   background: var(--navigation-soft);
   transform: scale(1.1) rotate(-5deg);
 }
 
-.dashboard-navigation-items button:hover > svg {
+.dashboard-navigation-branch-link:hover > svg {
   opacity: 1;
   transform: translateX(0);
 }
 
 .dashboard-navigation-group-toggle:focus-visible,
-.dashboard-navigation-items button:focus-visible {
+.dashboard-navigation-branch-link:focus-visible,
+.dashboard-navigation-favorite:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--navigation-accent) 45%, transparent);
   outline-offset: 2px;
+}
+
+.dashboard-navigation-favorite {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  right: 9px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--muted);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.dashboard-navigation-favorite:hover {
+  color: var(--navigation-accent);
+  background: color-mix(in srgb, var(--navigation-soft) 88%, var(--panel));
+}
+
+.dashboard-navigation-favorite.active {
+  color: var(--navigation-accent);
 }
 
 @keyframes dashboard-navigation-enter {
@@ -993,9 +1043,10 @@ h1 {
   .dashboard-navigation-connectors path,
   .dashboard-navigation-items,
   .dashboard-navigation-group-toggle svg,
-  .dashboard-navigation-items button,
+  .dashboard-navigation-branch-link,
+  .dashboard-navigation-favorite,
   .dashboard-navigation-item-icon,
-  .dashboard-navigation-items button > svg {
+  .dashboard-navigation-branch-link > svg {
     animation: none;
     transition: none;
   }

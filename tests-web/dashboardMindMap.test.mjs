@@ -22,3 +22,12 @@ test("uses two navigation branches per desktop row and returns to one column on 
   assert.match(styles, /\.dashboard-navigation-items\s*\{[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\);/s);
   assert.match(styles, /@media \(max-width: 720px\)\s*\{[\s\S]*?\.dashboard-navigation-items\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\);/s);
 });
+
+test("keeps page navigation and frequent-mark controls as separate dashboard buttons", () => {
+  const component = readFileSync(new URL("../src/components/AppSections.tsx", import.meta.url), "utf8");
+  const styles = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  assert.match(component, /className="dashboard-navigation-branch-link"[\s\S]*?onClick=\{\(\) => onNavigate\(item\.view\)\}/);
+  assert.match(component, /className=\{`dashboard-navigation-favorite \$\{frequent \? "active" : ""\}`\}[\s\S]*?onClick=\{\(\) => onToggleFrequent\(item\.view\)\}/);
+  assert.match(component, /aria-label=\{`\$\{frequent \? "取消常用" : "设为常用"\}：\$\{item\.label\}`\}/);
+  assert.match(styles, /\.dashboard-navigation-favorite\s*\{[^}]*position:\s*absolute;[^}]*cursor:\s*pointer;/s);
+});

@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   getSidebarGroupLabel,
+  getSidebarNavigationItem,
+  normalizeFrequentViews,
   SIDEBAR_GROUPS,
   SIDEBAR_PRIMARY_ITEM,
+  toggleFrequentView,
 } from "../src/services/sidebarNavigation.ts";
 
 test("groups sidebar views by user intent in the expected order", () => {
@@ -88,4 +92,20 @@ test("keeps every grouped view mapped to its own navigation section", () => {
       assert.equal(getSidebarGroupLabel(item.view), group.label);
     }
   }
+});
+
+test("keeps frequent views valid, unique, and most-recent-first without the dashboard", () => {
+  assert.deepEqual(normalizeFrequentViews(["daily", "dashboard", "daily", "missing", "reward"]), ["daily", "reward"]);
+  assert.equal(getSidebarNavigationItem("daily")?.label, "每日待办");
+  assert.equal(getSidebarNavigationItem("dashboard"), undefined);
+  assert.deepEqual(toggleFrequentView([], "daily"), ["daily"]);
+  assert.deepEqual(toggleFrequentView(["daily"], "reward"), ["reward", "daily"]);
+  assert.deepEqual(toggleFrequentView(["reward", "daily"], "daily"), ["reward"]);
+  assert.deepEqual(toggleFrequentView(["daily"], "dashboard"), ["daily"]);
+});
+
+test("normalizes legacy preferences to an empty frequent list before saving", () => {
+  const storage = readFileSync(new URL("../src/services/storage.ts", import.meta.url), "utf8");
+  assert.match(storage, /frequentViews:\s*\[\],/);
+  assert.match(storage, /frequentViews:\s*normalizeFrequentViews\(value\.frequentViews\),/);
 });
