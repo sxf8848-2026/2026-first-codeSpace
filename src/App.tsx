@@ -63,6 +63,7 @@ import {
   createStudyGrowthRecord,
   createSkincareProduct,
   createRewardRule,
+  createPendingOrganizedContent,
   createLearnedContent,
   createAiLearnedContent,
   createAiPrelearningRecord,
@@ -108,7 +109,7 @@ import { getVisibleArgumentReflections } from "./services/argumentReflections";
 import { getVisibleDivorcePlans } from "./services/divorcePlans";
 import { BookStatusFilter, getVisibleBooks } from "./services/books";
 import { getVisibleKindnessRecords } from "./services/kindnessRecords";
-import { getVisibleOrganizedContents } from "./services/organizedContents";
+import { getVisibleOrganizedContents, ORGANIZED_CONTENT_REWARD_RULE_NAME } from "./services/organizedContents";
 import { getVisibleStudyGrowthRecords, updateStudyGrowthRecord } from "./services/studyGrowthRecords";
 import { studyGrowthMarkdownToPlainText } from "./services/studyGrowthMarkdown";
 import {
@@ -236,6 +237,8 @@ import {
   RewardRulePeriod,
   RewardClaimRecord,
   RewardTier,
+  OrganizedContentType,
+  PendingOrganizedContentRecord,
   LearnedContentRecord,
   LearnedContentType,
   AiLearningDirection,
@@ -372,7 +375,8 @@ type SkincareDraft = { name: string; brand: string; category: SkincareCategory; 
 type RewardTierDraft = { name: string; amount: string };
 type RewardRuleDraft = { sequence: string; name: string; mode: RewardRuleMode; period: RewardRulePeriod; amount: string; tiers: RewardTierDraft[]; requires_content: boolean; description: string };
 type RewardExpenseDraft = { purpose: string; amount: string; consumed_on: string; note: string };
-type OrganizedContentDraft = { title: string; content: string };
+type OrganizedContentDraft = { title: string; content: string; source_url: string };
+type PendingOrganizedContentDraft = { title: string; content_type: OrganizedContentType; source_url: string };
 type LearnedContentDraft = { type: LearnedContentType; title: string; completed_on: string; source: string; url: string; takeaway: string };
 type AiLearningDraft = LearnedContentDraft & { direction: AiLearningDirection };
 type AiPrelearningDraft = { type: AiPrelearningType; direction: AiLearningDirection; priority: "high" | "medium" | "low"; title: string; source: string; url: string; note: string };
@@ -393,7 +397,8 @@ const blankPastMemoryDraft: PastMemoryDraft = { title: "", content: "", life_sta
 const blankAnnualPlanDraft: AnnualPlanDraft = { sequence: "", title: "", category: "", difficulty: "", description: "", progress: "0" };
 
 const blankSkincareDraft: SkincareDraft = { name: "", brand: "", category: "", description: "" };
-const blankOrganizedContentDraft: OrganizedContentDraft = { title: "", content: "" };
+const blankOrganizedContentDraft: OrganizedContentDraft = { title: "", content: "", source_url: "" };
+const blankPendingOrganizedContentDraft: PendingOrganizedContentDraft = { title: "", content_type: "article", source_url: "" };
 
 function createBlankRewardRuleDraft(): RewardRuleDraft {
   return { sequence: "", name: "", mode: "fixed", period: "daily", amount: "", tiers: [{ name: "", amount: "" }, { name: "", amount: "" }], requires_content: false, description: "" };
@@ -539,6 +544,9 @@ export function App() {
   const [organizedContentQuery, setOrganizedContentQuery] = useState("");
   const [editingOrganizedContentId, setEditingOrganizedContentId] = useState<string | null>(null);
   const [organizedContentEditDraft, setOrganizedContentEditDraft] = useState<OrganizedContentDraft>(blankOrganizedContentDraft);
+  const [pendingOrganizedContentDraft, setPendingOrganizedContentDraft] = useState<PendingOrganizedContentDraft>(blankPendingOrganizedContentDraft);
+  const [editingPendingOrganizedContentId, setEditingPendingOrganizedContentId] = useState<string | null>(null);
+  const [pendingOrganizedContentEditDraft, setPendingOrganizedContentEditDraft] = useState<PendingOrganizedContentDraft>(blankPendingOrganizedContentDraft);
   const [learnedContentDraft, setLearnedContentDraft] = useState<LearnedContentDraft>(createBlankLearnedContentDraft);
   const [learnedContentQuery, setLearnedContentQuery] = useState("");
   const [learnedContentTypeFilter, setLearnedContentTypeFilter] = useState<LearnedContentTypeFilter>("all");
@@ -2431,7 +2439,16 @@ export function App() {
     replaceRewardRules(reorderRewardRules(activeData.rewardRules, sourceId, targetId));
   }
 
-  function claimReward(ruleId: string, tierIndex?: number, rewardDate?: string, content = "", contentTitle = ""): boolean {
+  function claimReward(
+    ruleId: string,
+    tierIndex?: number,
+    rewardDate?: string,
+    content = "",
+    contentTitle = "",
+    contentType: OrganizedContentType | null = null,
+    sourceUrl = "",
+    pendingContentId?: string,
+  ): boolean {
     const rule = activeData.rewardRules.find((item) => item.id === ruleId);
     if (!rule) return false;
     const now = new Date();
@@ -2454,8 +2471,25 @@ export function App() {
       if (rule.active) window.alert(`${rewardDay} 已领取过相同或更高档位，不能重复领取、降档或跨模式升级。`);
       return false;
     }
-    const result = applyRewardClaim(rule, activeData.rewardClaims, rewardDay, toLocalDateTime(now), tier, undefined, content, contentTitle);
-    if (result) updateData((value) => ({ ...value, rewardClaims: result.claims }));
+    const result = applyRewardClaim(
+      rule,
+      activeData.rewardClaims,
+      rewardDay,
+      toLocalDateTime(now),
+      tier,
+      undefined,
+      content,
+      contentTitle,
+      contentType,
+      sourceUrl,
+    );
+    if (result) updateData((value) => ({
+      ...value,
+      rewardClaims: result.claims,
+      pendingOrganizedContents: pendingContentId
+        ? value.pendingOrganizedContents.filter((item) => item.id !== pendingContentId)
+        : value.pendingOrganizedContents,
+    }));
     return Boolean(result);
   }
 
@@ -2471,7 +2505,7 @@ export function App() {
 
   function startOrganizedContentEdit(claim: RewardClaimRecord) {
     setEditingOrganizedContentId(claim.id);
-    setOrganizedContentEditDraft({ title: claim.content_title, content: claim.content });
+    setOrganizedContentEditDraft({ title: claim.content_title, content: claim.content, source_url: claim.source_url });
   }
 
   function saveOrganizedContentEdit(claimId: string) {
@@ -2484,10 +2518,82 @@ export function App() {
     }
     updateData((value) => ({
       ...value,
-      rewardClaims: value.rewardClaims.map((item) => item.id === claimId ? { ...item, content_title: title, content } : item),
+      rewardClaims: value.rewardClaims.map((item) => item.id === claimId ? {
+        ...item,
+        content_title: title,
+        content,
+        source_url: organizedContentEditDraft.source_url.trim(),
+      } : item),
     }));
     setEditingOrganizedContentId(null);
     setOrganizedContentEditDraft(blankOrganizedContentDraft);
+  }
+
+  function addPendingOrganizedContent(event: FormEvent) {
+    event.preventDefault();
+    const title = pendingOrganizedContentDraft.title.trim();
+    if (!title) return;
+    updateData((value) => ({
+      ...value,
+      pendingOrganizedContents: [
+        createPendingOrganizedContent(title, pendingOrganizedContentDraft.content_type, pendingOrganizedContentDraft.source_url),
+        ...value.pendingOrganizedContents,
+      ],
+    }));
+    setPendingOrganizedContentDraft(blankPendingOrganizedContentDraft);
+  }
+
+  function startPendingOrganizedContentEdit(record: PendingOrganizedContentRecord) {
+    setEditingPendingOrganizedContentId(record.id);
+    setPendingOrganizedContentEditDraft({
+      title: record.title,
+      content_type: record.content_type,
+      source_url: record.source_url,
+    });
+  }
+
+  function savePendingOrganizedContentEdit(recordId: string) {
+    const title = pendingOrganizedContentEditDraft.title.trim();
+    if (!title) return;
+    updateData((value) => ({
+      ...value,
+      pendingOrganizedContents: value.pendingOrganizedContents.map((record) => record.id === recordId ? {
+        ...record,
+        title,
+        content_type: pendingOrganizedContentEditDraft.content_type,
+        source_url: pendingOrganizedContentEditDraft.source_url.trim(),
+        updated_at: nowStamp(),
+      } : record),
+    }));
+    setEditingPendingOrganizedContentId(null);
+    setPendingOrganizedContentEditDraft(blankPendingOrganizedContentDraft);
+  }
+
+  function deletePendingOrganizedContent(recordId: string) {
+    const record = activeData.pendingOrganizedContents.find((item) => item.id === recordId);
+    if (!record || !window.confirm(`确定删除待整理内容“${record.title}”吗？`)) return;
+    updateData((value) => ({
+      ...value,
+      pendingOrganizedContents: value.pendingOrganizedContents.filter((item) => item.id !== recordId),
+    }));
+  }
+
+  function claimPendingOrganizedContent(record: PendingOrganizedContentRecord, content: string, title: string): boolean {
+    const rule = activeData.rewardRules.find((item) => item.name === ORGANIZED_CONTENT_REWARD_RULE_NAME);
+    if (!rule || !rule.active || !rule.requires_content) {
+      window.alert(`请先在“个人奖励”中启用“${ORGANIZED_CONTENT_REWARD_RULE_NAME}”规则。`);
+      return false;
+    }
+    return claimReward(
+      rule.id,
+      undefined,
+      undefined,
+      content,
+      title,
+      record.content_type,
+      record.source_url,
+      record.id,
+    );
   }
 
   function saveRewardExpense(expenseId: string | null, draft: RewardExpenseDraft): boolean {
@@ -3610,6 +3716,10 @@ export function App() {
         ) : activeView === "organizedContents" ? (
           <OrganizedContentsPanel
             records={visibleOrganizedContents}
+            pendingRecords={activeData.pendingOrganizedContents}
+            pendingDraft={pendingOrganizedContentDraft}
+            editingPendingRecordId={editingPendingOrganizedContentId}
+            editingPendingDraft={pendingOrganizedContentEditDraft}
             query={organizedContentQuery}
             editingRecordId={editingOrganizedContentId}
             editingDraft={organizedContentEditDraft}
@@ -3619,6 +3729,17 @@ export function App() {
             onEditDraftChange={setOrganizedContentEditDraft}
             onSaveEdit={saveOrganizedContentEdit}
             onCancelEdit={() => { setEditingOrganizedContentId(null); setOrganizedContentEditDraft(blankOrganizedContentDraft); }}
+            onPendingDraftChange={setPendingOrganizedContentDraft}
+            onAddPending={addPendingOrganizedContent}
+            onStartEditPending={startPendingOrganizedContentEdit}
+            onPendingEditDraftChange={setPendingOrganizedContentEditDraft}
+            onSavePendingEdit={savePendingOrganizedContentEdit}
+            onCancelPendingEdit={() => {
+              setEditingPendingOrganizedContentId(null);
+              setPendingOrganizedContentEditDraft(blankPendingOrganizedContentDraft);
+            }}
+            onDeletePending={deletePendingOrganizedContent}
+            onClaimPending={claimPendingOrganizedContent}
           />
         ) : activeView === "divorcePlan" ? (
           <DivorcePlanPanel
@@ -4150,6 +4271,7 @@ const emptyData: TodoData = {
   rewardRules: [],
   rewardClaims: [],
   rewardExpenses: [],
+  pendingOrganizedContents: [],
   learnedContents: [],
   aiLearnedContents: [],
   aiPrelearningRecords: [],

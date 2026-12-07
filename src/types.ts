@@ -248,6 +248,7 @@ export type SkincareProductRecord = {
 
 export type RewardRuleMode = "fixed" | "tiered";
 export type RewardRulePeriod = "daily" | "weekly" | "instant";
+export type OrganizedContentType = "article" | "video";
 
 export type RewardTier = {
   name: string;
@@ -281,6 +282,17 @@ export type RewardClaimRecord = {
   claimed_at: string;
   content_title: string;
   content: string;
+  content_type: OrganizedContentType | null;
+  source_url: string;
+};
+
+export type PendingOrganizedContentRecord = {
+  id: string;
+  title: string;
+  content_type: OrganizedContentType;
+  source_url: string;
+  created_at: string;
+  updated_at: string;
 };
 
 export type RewardExpenseRecord = {
@@ -406,6 +418,7 @@ export type TodoData = {
   rewardRules: RewardRuleRecord[];
   rewardClaims: RewardClaimRecord[];
   rewardExpenses: RewardExpenseRecord[];
+  pendingOrganizedContents: PendingOrganizedContentRecord[];
   learnedContents: LearnedContentRecord[];
   aiLearnedContents: AiLearningRecord[];
   aiPrelearningRecords: AiPrelearningRecord[];

@@ -1,5 +1,5 @@
 import { addDays, dateKey, fromDateKey, weekKey } from "../date.ts";
-import type { RewardRulePeriod } from "../types.ts";
+import type { OrganizedContentType, RewardRulePeriod } from "../types.ts";
 
 export type RewardRuleStatusFilter = "active" | "all" | "inactive";
 export const REWARD_RULE_PAGE_SIZE = 6;
@@ -36,6 +36,8 @@ export type SortableRewardClaim = {
   claimed_at: string;
   content_title: string;
   content: string;
+  content_type: OrganizedContentType | null;
+  source_url: string;
 };
 
 export type SortableRewardExpense = {
@@ -179,6 +181,8 @@ export function normalizeRewardClaims(
         claimed_at: claimedAt,
         content_title: typeof record.content_title === "string" ? record.content_title.trim() : "",
         content: typeof record.content === "string" ? record.content.trim() : "",
+        content_type: record.content_type === "article" || record.content_type === "video" ? record.content_type : null,
+        source_url: typeof record.source_url === "string" ? record.source_url.trim() : "",
       };
     })
     .filter((record) => record.rule_id && record.rule_name && record.amount_cents > 0 && record.tier_name !== "" && isDateKey(record.reward_date) && isLocalDateTime(record.claimed_at));
@@ -192,6 +196,8 @@ export function buildRewardClaim(
   createId: () => string = () => crypto.randomUUID(),
   content = "",
   contentTitle = "",
+  contentType: OrganizedContentType | null = null,
+  sourceUrl = "",
 ): SortableRewardClaim {
   if (!isDateKey(rewardDate)) throw new Error("奖励归属日期无效");
   if (rule.mode === "tiered" && (!tier || !hasTier(rule, tier))) throw new Error("阶梯奖励必须选择有效档位");
@@ -208,6 +214,8 @@ export function buildRewardClaim(
     claimed_at: claimedAt,
     content_title: contentTitle.trim(),
     content: content.trim(),
+    content_type: contentType,
+    source_url: sourceUrl.trim(),
   };
 }
 
@@ -220,11 +228,13 @@ export function applyRewardClaim<T extends SortableRewardClaim>(
   createId: () => string = () => crypto.randomUUID(),
   content = "",
   contentTitle = "",
+  contentType: OrganizedContentType | null = null,
+  sourceUrl = "",
 ): { claims: Array<T | SortableRewardClaim>; added_cents: number } | null {
   if (!canClaimReward(rule, claims, rewardDate, tier)) return null;
   const existing = getRewardClaimForDay(claims, rule.id, rewardDate);
   if (!existing || getEffectiveRewardPeriod(rule) === "instant") {
-    const claim = buildRewardClaim(rule, rewardDate, claimedAt, tier, createId, content, contentTitle);
+    const claim = buildRewardClaim(rule, rewardDate, claimedAt, tier, createId, content, contentTitle, contentType, sourceUrl);
     return { claims: [claim, ...claims], added_cents: claim.amount_cents };
   }
   const updated = {

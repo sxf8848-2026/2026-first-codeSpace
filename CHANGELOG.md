@@ -13,6 +13,36 @@
 
 ---
 
+## 2026-12-07
+
+### 待整理内容与奖励转化
+
+- 在“已整理文章&视频”页顶部新增可折叠的待整理区，可维护文章或视频标题、类型与来源链接。
+- 待整理项可直接进入即时整理奖励弹窗；领取成功后原子生成奖励记录并移除待整理项。
+- 已整理记录新增内容类型和来源链接，旧记录兼容为空值；有来源时可直接打开查看。
+
+### 涉及文件
+
+- `src/App.tsx`
+- `src/components/AppSections.tsx`
+- `src/services/pendingOrganizedContents.ts`
+- `src/services/rewards.ts`
+- `src/services/storage.ts`
+- `server/index.mjs`
+- `server/schema.mjs`
+- `tests-web/pendingOrganizedContents.test.mjs`
+
+### 验证结果
+
+- `npm run test`：343 项通过。
+- `npm run build`、`node --check server/index.mjs`、`node --check server/schema.mjs`、`git diff --check`：通过（构建保留既有产物体积提示）。
+
+### 注意事项
+
+- 待整理领取固定匹配名称为“整理一篇高质量的视频或者文章”的奖励规则；规则缺失或停用时不会自动改选其他规则。
+
+---
+
 ## 2026-12-04
 
 ### 思维导图常用页面标记

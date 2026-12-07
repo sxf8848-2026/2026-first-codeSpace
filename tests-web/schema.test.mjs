@@ -252,6 +252,17 @@ const validRewardClaim = {
   claimed_at: "2026-10-27T07:30",
   content_title: "",
   content: "",
+  content_type: null,
+  source_url: "",
+};
+
+const validPendingOrganizedContent = {
+  id: "pending-organized-1",
+  title: "待整理的视频",
+  content_type: "video",
+  source_url: "https://example.com/video",
+  created_at: "2026-12-07T08:00:00.000Z",
+  updated_at: "2026-12-07T08:00:00.000Z",
 };
 
 const validRewardExpense = {
@@ -378,6 +389,7 @@ function makeTodosPayload(overrides = {}) {
     rewardRules: [validRewardRule],
     rewardClaims: [validRewardClaim],
     rewardExpenses: [validRewardExpense],
+    pendingOrganizedContents: [validPendingOrganizedContent],
     learnedContents: [validLearnedContent],
     aiLearnedContents: [validAiLearnedContent],
     aiPrelearningRecords: [],
@@ -477,6 +489,17 @@ test("validates reward expense records", () => {
   assert.equal(isValidTodosPayload(makeTodosPayload({ rewardExpenses: [{ ...validRewardExpense, consumed_on: "2026-02-30" }] })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ rewardExpenses: [{ ...validRewardExpense, created_at: "invalid" }] })), false);
   assert.equal(isValidTodosPayload(makeTodosPayload({ rewardExpenses: [{ ...validRewardExpense, note: false }] })), false);
+});
+
+test("validates pending organized contents and reward source fields", () => {
+  assert.equal(isValidTodosPayload(makeTodosPayload({ pendingOrganizedContents: [validPendingOrganizedContent] })), true);
+  const missing = makeTodosPayload();
+  delete missing.pendingOrganizedContents;
+  assert.equal(isValidTodosPayload(missing), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ pendingOrganizedContents: [{ ...validPendingOrganizedContent, content_type: "course" }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ pendingOrganizedContents: [{ ...validPendingOrganizedContent, source_url: false }] })), false);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ rewardClaims: [{ ...validRewardClaim, content_type: "video", source_url: "https://example.com/source" }] })), true);
+  assert.equal(isValidTodosPayload(makeTodosPayload({ rewardClaims: [{ ...validRewardClaim, content_type: "course" }] })), false);
 });
 
 test("accepts old daily reading cursor fields for backward compatibility", () => {

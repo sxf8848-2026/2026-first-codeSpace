@@ -56,6 +56,7 @@ const defaultTodos = {
   rewardRules: [],
   rewardClaims: [],
   rewardExpenses: [],
+  pendingOrganizedContents: [],
   learnedContents: [],
   aiLearnedContents: [],
   aiPrelearningRecords: [],

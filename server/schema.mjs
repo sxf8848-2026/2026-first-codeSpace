@@ -9,6 +9,7 @@ const allowedStudyGrowthTypes = new Set(["method", "habit", "mental_model"]);
 const allowedStudyGrowthTitleSizes = new Set([18, 22, 26, 30]);
 const allowedRewardRuleModes = new Set(["fixed", "tiered"]);
 const allowedRewardRulePeriods = new Set(["daily", "weekly", "instant"]);
+const allowedOrganizedContentTypes = new Set(["article", "video"]);
 const allowedLearnedContentTypes = new Set(["article", "course", "book", "video", "other"]);
 const allowedAiLearningDirections = new Set(["llm", "prompt_engineering", "rag", "agent", "ai_tools", "ml_foundations", "other"]);
 const allowedAiPrelearningTypes = new Set(["video", "course"]);
@@ -45,6 +46,7 @@ export function isValidTodosPayload(payload) {
   if (!Array.isArray(payload.rewardRules)) return false;
   if (!Array.isArray(payload.rewardClaims)) return false;
   if (!Array.isArray(payload.rewardExpenses)) return false;
+  if (!Array.isArray(payload.pendingOrganizedContents)) return false;
   if (!Array.isArray(payload.learnedContents)) return false;
   if (!Array.isArray(payload.aiLearnedContents)) return false;
   if (!Array.isArray(payload.aiPrelearningRecords)) return false;
@@ -77,6 +79,7 @@ export function isValidTodosPayload(payload) {
   if (!payload.rewardRules.every(isValidRewardRule)) return false;
   if (!payload.rewardClaims.every(isValidRewardClaim)) return false;
   if (!payload.rewardExpenses.every(isValidRewardExpense)) return false;
+  if (!payload.pendingOrganizedContents.every(isValidPendingOrganizedContent)) return false;
   if (!payload.learnedContents.every(isValidLearnedContent)) return false;
   if (!payload.aiLearnedContents.every(isValidAiLearnedContent)) return false;
   if (!payload.aiPrelearningRecords.every(isValidAiPrelearningRecord)) return false;
@@ -457,8 +460,19 @@ function isValidRewardClaim(record) {
   if (record.period === "weekly" && record.tier_name === null) return false;
   if (record.content_title !== undefined && typeof record.content_title !== "string") return false;
   if (record.content !== undefined && typeof record.content !== "string") return false;
+  if (record.content_type !== undefined && record.content_type !== null && !allowedOrganizedContentTypes.has(record.content_type)) return false;
+  if (record.source_url !== undefined && typeof record.source_url !== "string") return false;
   if (typeof record.reward_date !== "string" || !dateKeyPattern.test(record.reward_date)) return false;
   if (typeof record.claimed_at !== "string" || !localDateTimePattern.test(record.claimed_at)) return false;
+  return true;
+}
+
+function isValidPendingOrganizedContent(record) {
+  if (!isPlainObject(record)) return false;
+  if (!isNonEmptyString(record.id) || !isNonEmptyString(record.title)) return false;
+  if (!allowedOrganizedContentTypes.has(record.content_type)) return false;
+  if (typeof record.source_url !== "string") return false;
+  if (!isDateTimeStamp(record.created_at) || !isDateTimeStamp(record.updated_at)) return false;
   return true;
 }
 

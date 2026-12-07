@@ -104,6 +104,8 @@ import {
   RewardClaimRecord,
   RewardExpenseRecord,
   RewardRulePeriod,
+  OrganizedContentType,
+  PendingOrganizedContentRecord,
   LearnedContentRecord,
   LearnedContentType,
   AiLearningDirection,
@@ -130,6 +132,7 @@ import {
   RewardRuleStatusFilter,
 } from "../services/rewards";
 import { organizedContentTitle } from "../services/organizedContents";
+import { ORGANIZED_CONTENT_TYPE_OPTIONS, organizedContentTypeLabel } from "../services/pendingOrganizedContents";
 import { Segmented, TagButton } from "./Controls";
 import { StudyGrowthMarkdownEditor, StudyGrowthMarkdownPreview } from "./StudyGrowthMarkdownEditor";
 import { studyGrowthMarkdownToPlainText } from "../services/studyGrowthMarkdown";
@@ -2278,8 +2281,6 @@ export function RewardPanel({
   const [backfillDate, setBackfillDate] = useState(() => dateKey(addDays(fromDateKey(todayDay), -1)));
   const [backfillTierIndex, setBackfillTierIndex] = useState<number | "">("");
   const [contentClaim, setContentClaim] = useState<{ ruleId: string; ruleName: string; tierIndex?: number } | null>(null);
-  const [claimContentTitle, setClaimContentTitle] = useState("");
-  const [claimContent, setClaimContent] = useState("");
   const rewardBreakdown = useMemo(() => getRewardBreakdown(allClaims), [allClaims]);
   const backfillRule = rules.find((rule) => rule.id === backfillRuleId) ?? null;
   const backfillPeriod = backfillRule ? getEffectiveRewardPeriod(backfillRule) : "daily";
@@ -2466,7 +2467,7 @@ export function RewardPanel({
                 <div className="reward-actions">
                   {editingRuleId === rule.id ? <><button type="button" onClick={() => onSaveRule(rule.id)}>保存</button><button type="button" onClick={onCancelEdit} title="取消编辑"><X size={16} /></button></> : <>
                     {rule.mode === "tiered" ? <select value={selectedTierIndex} onChange={(event) => setTierSelections((current) => ({ ...current, [rule.id]: event.target.value === "" ? "" : Number(event.target.value) }))} aria-label={`${rule.name}达到的奖励档位`}><option value="">请选择达成档位</option>{rule.tiers.map((tier, index) => <option value={index} key={`${tier.name}-${index}`}>{tier.name} · {formatRewardAmount(tier.amount_cents)}</option>)}</select> : null}
-                    <button className="primary-button reward-claim-button" type="button" onClick={() => { const tierIndex = rule.mode === "tiered" && selectedTierIndex !== "" ? selectedTierIndex : undefined; if (rule.requires_content) { setClaimContentTitle(""); setClaimContent(""); setContentClaim({ ruleId: rule.id, ruleName: rule.name, tierIndex }); return; } if (onClaim(rule.id, tierIndex) && rule.mode === "tiered") setTierSelections((current) => ({ ...current, [rule.id]: "" })); }} disabled={!canReceive}><CircleDollarSign size={16} />{claimLabel}</button>
+                    <button className="primary-button reward-claim-button" type="button" onClick={() => { const tierIndex = rule.mode === "tiered" && selectedTierIndex !== "" ? selectedTierIndex : undefined; if (rule.requires_content) { setContentClaim({ ruleId: rule.id, ruleName: rule.name, tierIndex }); return; } if (onClaim(rule.id, tierIndex) && rule.mode === "tiered") setTierSelections((current) => ({ ...current, [rule.id]: "" })); }} disabled={!canReceive}><CircleDollarSign size={16} />{claimLabel}</button>
                     {!isInstant ? <button className="reward-backfill-button" type="button" onClick={() => { setBackfillDate(isWeekly ? getPreviousWeeklyRewardKey(todayDay) : backfillMax); setBackfillTierIndex(""); setBackfillRuleId(rule.id); }} disabled={!rule.active}><History size={16} />补领</button> : null}
                     <button className="reward-icon-action" type="button" onClick={() => onStartEditRule(rule)} title="编辑规则" aria-label={`编辑规则：${rule.name}`}><Pencil size={16} /></button><button className="reward-toggle-button" type="button" onClick={() => onToggleRule(rule.id)}>{rule.active ? "停用" : "重新启用"}</button>
                   </>}
@@ -2501,20 +2502,17 @@ export function RewardPanel({
           }) : <div className="personal-empty">还没有匹配的领取记录</div>}
         </div>
       </section>
-      {contentClaim ? (
-        <div className="dialog-backdrop" role="presentation" onClick={() => setContentClaim(null)}>
-          <form className="dialog reward-content-claim-dialog" onClick={(event) => event.stopPropagation()} onSubmit={(event) => {
-            event.preventDefault();
-            if (onClaim(contentClaim.ruleId, contentClaim.tierIndex, undefined, claimContent, claimContentTitle)) { setContentClaim(null); setClaimContentTitle(""); setClaimContent(""); }
-          }}>
-            <header><strong>记录整理内容</strong><button type="button" className="icon-button compact" onClick={() => setContentClaim(null)} aria-label="关闭整理内容记录"><X size={18} /></button></header>
-            <p>“{contentClaim.ruleName}”将即时领取奖励，请记录本次整理的视频或文章内容。</p>
-            <label>整理标题<input value={claimContentTitle} onChange={(event) => setClaimContentTitle(event.target.value)} placeholder="本次整理的文章或视频标题" required autoFocus /></label>
-            <label>整理内容<textarea value={claimContent} onChange={(event) => setClaimContent(event.target.value)} placeholder="记录本次整理的内容" required /></label>
-            <footer><button type="button" onClick={() => setContentClaim(null)}>取消</button><button className="primary-button" type="submit">确认领取</button></footer>
-          </form>
-        </div>
-      ) : null}
+      {contentClaim ? <ContentRewardClaimDialog
+        key={`${contentClaim.ruleId}-${contentClaim.tierIndex ?? "fixed"}`}
+        ruleName={contentClaim.ruleName}
+        initialTitle=""
+        onClose={() => setContentClaim(null)}
+        onSubmit={(title, content) => {
+          if (!onClaim(contentClaim.ruleId, contentClaim.tierIndex, undefined, content, title)) return false;
+          setContentClaim(null);
+          return true;
+        }}
+      /> : null}
       {showRewardExpenses ? (
         <div className="dialog-backdrop" role="presentation" onClick={closeRewardExpenses}>
           <section className="dialog reward-expense-dialog" role="dialog" aria-modal="true" aria-labelledby="reward-expense-title" onClick={(event) => event.stopPropagation()}>
@@ -2620,6 +2618,38 @@ export function RewardPanel({
 
 function formatRewardAmount(cents: number): string {
   return `${(cents / 100).toFixed(2)} 元`;
+}
+
+export function ContentRewardClaimDialog({
+  ruleName,
+  initialTitle,
+  sourceUrl = "",
+  onClose,
+  onSubmit,
+}: {
+  ruleName: string;
+  initialTitle: string;
+  sourceUrl?: string;
+  onClose: () => void;
+  onSubmit: (title: string, content: string) => boolean;
+}) {
+  const [title, setTitle] = useState(initialTitle);
+  const [content, setContent] = useState("");
+  return (
+    <div className="dialog-backdrop" role="presentation" onClick={onClose}>
+      <form className="dialog reward-content-claim-dialog" onClick={(event) => event.stopPropagation()} onSubmit={(event) => {
+        event.preventDefault();
+        if (onSubmit(title, content)) onClose();
+      }}>
+        <header><strong>记录整理内容</strong><button type="button" className="icon-button compact" onClick={onClose} aria-label="关闭整理内容记录"><X size={18} /></button></header>
+        <p>“{ruleName}”将即时领取奖励，请记录本次整理的视频或文章内容。</p>
+        <label>整理标题<input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="本次整理的文章或视频标题" required autoFocus /></label>
+        <label>整理内容<textarea value={content} onChange={(event) => setContent(event.target.value)} placeholder="记录本次整理的内容" required /></label>
+        {sourceUrl ? <a className="reward-content-source" href={sourceUrl} target="_blank" rel="noreferrer"><ExternalLink size={14} />查看待整理来源</a> : null}
+        <footer><button type="button" onClick={onClose}>取消</button><button className="primary-button" type="submit">确认领取</button></footer>
+      </form>
+    </div>
+  );
 }
 
 type LearnedContentDraft = {
@@ -3387,6 +3417,10 @@ export function DivorcePlanPanel({
 
 export function OrganizedContentsPanel({
   records,
+  pendingRecords,
+  pendingDraft,
+  editingPendingRecordId,
+  editingPendingDraft,
   query,
   editingRecordId,
   editingDraft,
@@ -3396,25 +3430,82 @@ export function OrganizedContentsPanel({
   onEditDraftChange,
   onSaveEdit,
   onCancelEdit,
+  onPendingDraftChange,
+  onAddPending,
+  onStartEditPending,
+  onPendingEditDraftChange,
+  onSavePendingEdit,
+  onCancelPendingEdit,
+  onDeletePending,
+  onClaimPending,
 }: {
   records: RewardClaimRecord[];
+  pendingRecords: PendingOrganizedContentRecord[];
+  pendingDraft: { title: string; content_type: OrganizedContentType; source_url: string };
+  editingPendingRecordId: string | null;
+  editingPendingDraft: { title: string; content_type: OrganizedContentType; source_url: string };
   query: string;
   editingRecordId: string | null;
-  editingDraft: { title: string; content: string };
+  editingDraft: { title: string; content: string; source_url: string };
   saveStatus: SaveStatus;
   onQueryChange: (query: string) => void;
   onStartEdit: (claim: RewardClaimRecord) => void;
-  onEditDraftChange: (draft: { title: string; content: string }) => void;
+  onEditDraftChange: (draft: { title: string; content: string; source_url: string }) => void;
   onSaveEdit: (claimId: string) => void;
   onCancelEdit: () => void;
+  onPendingDraftChange: (draft: { title: string; content_type: OrganizedContentType; source_url: string }) => void;
+  onAddPending: (event: FormEvent) => void;
+  onStartEditPending: (record: PendingOrganizedContentRecord) => void;
+  onPendingEditDraftChange: (draft: { title: string; content_type: OrganizedContentType; source_url: string }) => void;
+  onSavePendingEdit: (recordId: string) => void;
+  onCancelPendingEdit: () => void;
+  onDeletePending: (recordId: string) => void;
+  onClaimPending: (record: PendingOrganizedContentRecord, content: string, title: string) => boolean;
 }) {
+  const [pendingExpanded, setPendingExpanded] = useState(() => pendingRecords.length > 0);
+  const [pendingClaim, setPendingClaim] = useState<PendingOrganizedContentRecord | null>(null);
   return (
     <>
       <header className="topbar organized-content-topbar">
         <div><div className="eyebrow"><BookOpen size={16} />私人复盘</div><h1>已整理文章&视频</h1><p>每条内容均对应一笔即时整理奖励。</p></div>
         <div className={`storage-status ${saveStatus.state}`} role="status">{saveStatus.message}</div>
       </header>
-      <section className="organized-content-summary"><span>已整理</span><strong>{records.length} 条</strong></section>
+      <section className="organized-content-summary"><span>已整理</span><strong>{records.length} 条</strong><span>待整理</span><strong>{pendingRecords.length} 条</strong></section>
+      <section className={`pending-organized-content-panel${pendingExpanded ? " expanded" : ""}`} aria-label="待整理内容">
+        <button type="button" className="pending-organized-content-heading" onClick={() => setPendingExpanded((current) => !current)} aria-expanded={pendingExpanded}>
+          <span><BookOpen size={18} />待整理内容<strong>{pendingRecords.length} 条</strong></span><ChevronDown size={18} />
+        </button>
+        {pendingExpanded ? <div className="pending-organized-content-body">
+          <form className="pending-organized-content-composer" onSubmit={onAddPending}>
+            <input value={pendingDraft.title} onChange={(event) => onPendingDraftChange({ ...pendingDraft, title: event.target.value })} placeholder="待整理标题，必填" required />
+            <select value={pendingDraft.content_type} onChange={(event) => onPendingDraftChange({ ...pendingDraft, content_type: event.target.value as OrganizedContentType })} aria-label="待整理内容类型">
+              {ORGANIZED_CONTENT_TYPE_OPTIONS.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+            </select>
+            <input value={pendingDraft.source_url} onChange={(event) => onPendingDraftChange({ ...pendingDraft, source_url: event.target.value })} placeholder="原文或视频链接，可不填" />
+            <button className="primary-button" type="submit"><Plus size={18} />加入待整理</button>
+          </form>
+          <div className="pending-organized-content-list">
+            {pendingRecords.length ? pendingRecords.map((record) => (
+              <article className="pending-organized-content-item" key={record.id}>
+                {editingPendingRecordId === record.id ? <div className="pending-organized-content-edit">
+                  <input value={editingPendingDraft.title} onChange={(event) => onPendingEditDraftChange({ ...editingPendingDraft, title: event.target.value })} placeholder="待整理标题，必填" required autoFocus />
+                  <select value={editingPendingDraft.content_type} onChange={(event) => onPendingEditDraftChange({ ...editingPendingDraft, content_type: event.target.value as OrganizedContentType })} aria-label="待整理内容类型">
+                    {ORGANIZED_CONTENT_TYPE_OPTIONS.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+                  </select>
+                  <input value={editingPendingDraft.source_url} onChange={(event) => onPendingEditDraftChange({ ...editingPendingDraft, source_url: event.target.value })} placeholder="原文或视频链接，可不填" />
+                </div> : <div className="pending-organized-content-copy">
+                  <strong>{record.title}</strong>
+                  <div className="reward-card-tags"><span>{organizedContentTypeLabel(record.content_type)}</span></div>
+                  {record.source_url ? <a href={record.source_url} target="_blank" rel="noreferrer"><ExternalLink size={14} />查看来源</a> : null}
+                </div>}
+                <div className="pending-organized-content-actions">
+                  {editingPendingRecordId === record.id ? <><button type="button" onClick={() => onSavePendingEdit(record.id)}>保存</button><button type="button" onClick={onCancelPendingEdit}>取消</button></> : <><button className="primary-button" type="button" onClick={() => setPendingClaim(record)}><CircleDollarSign size={16} />领取奖励</button><button type="button" className="icon-button compact" onClick={() => onStartEditPending(record)} aria-label={`编辑待整理内容：${record.title}`}><Pencil size={16} /></button><button type="button" className="icon-button compact danger" onClick={() => onDeletePending(record.id)} aria-label={`删除待整理内容：${record.title}`}><Trash2 size={16} /></button></>}
+                </div>
+              </article>
+            )) : <div className="organized-content-empty">还没有待整理的文章或视频</div>}
+          </div>
+        </div> : null}
+      </section>
       <section className="organized-content-panel" aria-label="已整理文章和视频">
         <div className="personal-toolbar"><div className="search-box"><Search size={16} /><input value={query} onChange={(event) => onQueryChange(event.target.value)} placeholder="搜索标题或内容" /></div></div>
         <div className="organized-content-list">
@@ -3424,6 +3515,7 @@ export function OrganizedContentsPanel({
                 <div className="organized-content-edit">
                   <input value={editingDraft.title} onChange={(event) => onEditDraftChange({ ...editingDraft, title: event.target.value })} placeholder="整理标题，必填" required autoFocus />
                   <textarea value={editingDraft.content} onChange={(event) => onEditDraftChange({ ...editingDraft, content: event.target.value })} placeholder="整理内容，必填" required />
+                  <input value={editingDraft.source_url} onChange={(event) => onEditDraftChange({ ...editingDraft, source_url: event.target.value })} placeholder="原文或视频链接，可不填" />
                 </div>
               ) : (
                 <div className="personal-content">
@@ -3431,13 +3523,14 @@ export function OrganizedContentsPanel({
                     <div className="reward-card-title-group">
                       <div className="reward-card-title">
                         <strong>{organizedContentTitle(claim)}</strong>
-                        <div className="reward-card-tags"><span>即时</span><span className="amount">{formatRewardAmount(claim.amount_cents)}</span></div>
+                        <div className="reward-card-tags"><span>即时</span>{organizedContentTypeLabel(claim.content_type) ? <span>{organizedContentTypeLabel(claim.content_type)}</span> : null}<span className="amount">{formatRewardAmount(claim.amount_cents)}</span></div>
                       </div>
                     </div>
                     <span className="reward-status-badge claimed">已整理</span>
                   </header>
                   <div className="organized-content-body reward-card-body">
                     <p>{claim.content}</p>
+                    {claim.source_url ? <a className="organized-content-source" href={claim.source_url} target="_blank" rel="noreferrer"><ExternalLink size={14} />查看来源</a> : null}
                     <small>关联奖励：{claim.rule_name} · 领取于 {formatArgumentDateTime(claim.claimed_at)}</small>
                   </div>
                 </div>
@@ -3449,6 +3542,18 @@ export function OrganizedContentsPanel({
           )) : <div className="organized-content-empty">{query.trim() ? "没有匹配的整理内容" : "还没有已整理的文章或视频"}</div>}
         </div>
       </section>
+      {pendingClaim ? <ContentRewardClaimDialog
+        key={pendingClaim.id}
+        ruleName="整理一篇高质量的视频或者文章"
+        initialTitle={pendingClaim.title}
+        sourceUrl={pendingClaim.source_url}
+        onClose={() => setPendingClaim(null)}
+        onSubmit={(title, content) => {
+          if (!onClaimPending(pendingClaim, content, title)) return false;
+          setPendingClaim(null);
+          return true;
+        }}
+      /> : null}
     </>
   );
 }

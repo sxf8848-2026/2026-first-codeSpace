@@ -15,6 +15,7 @@ import { normalizeKindnessRecords } from "./kindnessRecords";
 import { normalizeStudyGrowthRecords } from "./studyGrowthRecords";
 import { normalizeSkincareCategories, normalizeSkincareProducts } from "./skincareProducts";
 import { normalizeRewardClaims, normalizeRewardExpenses, normalizeRewardRules } from "./rewards";
+import { normalizePendingOrganizedContents } from "./pendingOrganizedContents";
 import { normalizeLearnedContents } from "./learnedContents";
 import { normalizeAiLearnedContents } from "./aiLearnedContents";
 import { normalizeAiPrelearningRecords } from "./aiPrelearning";
@@ -45,6 +46,7 @@ import {
   RewardRuleMode,
   RewardRulePeriod,
   RewardTier,
+  OrganizedContentType,
   LearnedContentRecord,
   LearnedContentType,
   AiLearningDirection,
@@ -117,6 +119,7 @@ const initialData: TodoData = {
   rewardRules: [],
   rewardClaims: [],
   rewardExpenses: [],
+  pendingOrganizedContents: [],
   learnedContents: [],
   aiLearnedContents: [],
   aiPrelearningRecords: [],
@@ -595,6 +598,22 @@ export function createRewardRule(
   };
 }
 
+export function createPendingOrganizedContent(
+  title: string,
+  content_type: OrganizedContentType,
+  source_url: string,
+): TodoData["pendingOrganizedContents"][number] {
+  const stamp = nowStamp();
+  return {
+    id: crypto.randomUUID(),
+    title: title.trim(),
+    content_type,
+    source_url: source_url.trim(),
+    created_at: stamp,
+    updated_at: stamp,
+  };
+}
+
 export function createLearnedContent(
   type: LearnedContentType,
   title: string,
@@ -854,6 +873,11 @@ export function normalizeData(raw: unknown): TodoData {
     () => crypto.randomUUID(),
     nowStamp,
   );
+  const pendingOrganizedContents: TodoData["pendingOrganizedContents"] = normalizePendingOrganizedContents(
+    value.pendingOrganizedContents,
+    () => crypto.randomUUID(),
+    nowStamp,
+  );
   const learnedContents: TodoData["learnedContents"] = normalizeLearnedContents(
     value.learnedContents,
     () => crypto.randomUUID(),
@@ -1002,6 +1026,7 @@ export function normalizeData(raw: unknown): TodoData {
     rewardRules,
     rewardClaims,
     rewardExpenses,
+    pendingOrganizedContents,
     learnedContents,
     aiLearnedContents,
     aiPrelearningRecords,
@@ -1044,6 +1069,7 @@ function hasTasks(data: TodoData): boolean {
     data.rewardRules.length > 0 ||
     data.rewardClaims.length > 0 ||
     data.rewardExpenses.length > 0 ||
+    data.pendingOrganizedContents.length > 0 ||
     data.learnedContents.length > 0 ||
     data.aiLearnedContents.length > 0 ||
     data.aiPrelearningRecords.length > 0 ||

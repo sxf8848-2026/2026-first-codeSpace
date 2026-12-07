@@ -70,7 +70,12 @@ test("normalizes reward rules and claims", () => {
   assert.deepEqual(normalizeRewardRules([{ ...rules[0], amount_cents: 0 }]), []);
   const legacyClaim = { ...claims[0], tier_name: undefined, period: undefined, reward_date: undefined };
   delete legacyClaim.content_title;
-  assert.deepEqual(normalizeRewardClaims([legacyClaim])[0], { ...claims[0], tier_name: null });
+  assert.deepEqual(normalizeRewardClaims([legacyClaim])[0], {
+    ...claims[0],
+    tier_name: null,
+    content_type: null,
+    source_url: "",
+  });
   assert.deepEqual(normalizeRewardClaims([{ ...claims[0], claimed_at: "invalid" }]), []);
   assert.deepEqual(normalizeRewardRules(undefined), []);
   assert.deepEqual(normalizeRewardClaims(undefined), []);
@@ -174,6 +179,9 @@ test("allows instant content rewards to be claimed repeatedly on the same day", 
   assert.equal(second.claims.length, 2);
   assert.deepEqual(second.claims.map((claim) => claim.content), ["整理了一个 AI 视频", "整理了一篇关于沟通的文章"]);
   assert.deepEqual(second.claims.map((claim) => claim.content_title), ["AI 视频", "沟通文章"]);
+  const sourced = applyRewardClaim(instantRule, second.claims, "2026-10-28", "2026-10-28T10:00", null, () => "instant-3", "整理来源内容", "来源视频", "video", "https://example.com/video");
+  assert.deepEqual(sourced.claims[0].content_type, "video");
+  assert.equal(sourced.claims[0].source_url, "https://example.com/video");
   assert.throws(() => buildRewardClaim(instantRule, "2026-10-28", "2026-10-28T10:00", null, () => "instant-3", "内容"), /必须填写整理标题和内容/);
 });
 
@@ -190,6 +198,8 @@ test("builds reward claims with rule name and amount snapshots", () => {
     claimed_at: "2026-10-28T07:30",
     content_title: "",
     content: "",
+    content_type: null,
+    source_url: "",
   });
   assert.deepEqual(buildRewardClaim(tieredRule, "2026-10-28", "2026-10-28T08:00", tieredRule.tiers[1], () => "claim-tiered"), {
     id: "claim-tiered",
@@ -202,6 +212,8 @@ test("builds reward claims with rule name and amount snapshots", () => {
     claimed_at: "2026-10-28T08:00",
     content_title: "",
     content: "",
+    content_type: null,
+    source_url: "",
   });
 });
 
@@ -222,6 +234,8 @@ test("upgrades a tiered reward by the difference while keeping one daily claim",
     claimed_at: "2026-10-28T09:30",
     content_title: "",
     content: "",
+    content_type: null,
+    source_url: "",
   });
   assert.equal(applyRewardClaim(tieredRule, upgraded.claims, "2026-10-27", "2026-10-28T10:00", tieredRule.tiers[1]), null);
   assert.equal(applyRewardClaim(tieredRule, upgraded.claims, "2026-10-27", "2026-10-28T10:00", tieredRule.tiers[2]), null);

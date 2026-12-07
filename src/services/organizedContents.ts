@@ -1,5 +1,7 @@
 import type { RewardClaimRecord } from "../types.ts";
 
+export const ORGANIZED_CONTENT_REWARD_RULE_NAME = "整理一篇高质量的视频或者文章";
+
 export function getVisibleOrganizedContents(claims: RewardClaimRecord[], query = ""): RewardClaimRecord[] {
   const keyword = query.trim().toLocaleLowerCase("zh-CN");
   return claims
