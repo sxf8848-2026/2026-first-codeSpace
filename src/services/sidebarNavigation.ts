@@ -21,6 +21,7 @@ export type SidebarIconName =
   | "onlineExperiences"
   | "wardrobe"
   | "pastMemories"
+  | "lifeExperience"
   | "reflection"
   | "organizedContents"
   | "divorcePlan";
@@ -94,6 +95,7 @@ export const SIDEBAR_GROUPS = [
     items: [
       { view: "argumentReflection", label: "吵架整理", icon: "reflection" },
       { view: "organizedContents", label: "已整理文章&视频", icon: "organizedContents" },
+      { view: "lifeExperience", label: "人生经验", icon: "lifeExperience" },
       { view: "divorcePlan", label: "Divorce Plan", icon: "divorcePlan" },
     ],
   },

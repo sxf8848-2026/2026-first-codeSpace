@@ -2436,6 +2436,78 @@ h1 {
   color: var(--text);
 }
 
+.life-experience-topbar {
+  margin-bottom: 16px;
+}
+
+.life-experience-panel {
+  display: grid;
+  gap: 18px;
+}
+
+.life-experience-composer,
+.life-experience-edit {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(180px, .6fr);
+  gap: 10px;
+}
+
+.life-experience-composer textarea,
+.life-experience-composer .primary-button,
+.life-experience-edit textarea {
+  grid-column: 1 / -1;
+}
+
+.life-experience-composer textarea,
+.life-experience-edit textarea {
+  min-height: 110px;
+  resize: vertical;
+}
+
+.life-experience-composer .primary-button {
+  justify-self: start;
+}
+
+.life-experience-toolbar {
+  align-items: center;
+  gap: 12px;
+}
+
+.life-experience-toolbar .search-box {
+  flex: 1;
+}
+
+.life-experience-groups {
+  display: grid;
+  gap: 22px;
+}
+
+.life-experience-group {
+  display: grid;
+  gap: 10px;
+}
+
+.life-experience-group h2 {
+  margin: 0;
+  padding-left: 10px;
+  color: var(--brand-strong);
+  font-size: 18px;
+  border-left: 3px solid var(--brand);
+}
+
+.life-experience-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.life-experience-list .inspiration-item {
+  height: 100%;
+}
+
+.life-experience-content > p {
+  color: var(--text);
+  white-space: pre-wrap;
+}
+
 .inspiration-actions {
   display: flex;
   align-items: flex-start;
@@ -6060,6 +6132,7 @@ textarea:focus {
   .online-experience-composer,
   .marriage-principle-composer,
   .past-memory-composer,
+  .life-experience-composer,
   .daily-reading-composer,
   .argument-reflection-composer,
   .argument-reflection-edit,
@@ -6153,6 +6226,21 @@ textarea:focus {
   .past-memory-composer textarea,
   .past-memory-composer .primary-button,
   .past-memory-edit textarea {
+    grid-column: auto;
+  }
+
+  .life-experience-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .life-experience-list {
+    grid-template-columns: 1fr;
+  }
+
+  .life-experience-composer textarea,
+  .life-experience-composer .primary-button,
+  .life-experience-edit textarea {
     grid-column: auto;
   }
 

@@ -15,6 +15,42 @@
 
 ## 2026-12-07
 
+### 新增“人生经验”页面
+
+- 在“私人复盘”下新增“人生经验”入口，用于记录每天沉淀的所悟、所得。
+- 支持手动选择经验日期、标题和正文，多条记录按月份分组并按日期倒序展示。
+- 支持标题/正文搜索、编辑和删除；旧数据缺少该集合时自动按空列表兼容。
+
+### 涉及文件
+
+- `src/types.ts`
+- `src/constants.ts`
+- `src/services/lifeExperiences.ts`
+- `src/services/storage.ts`
+- `src/services/sidebarNavigation.ts`
+- `src/components/AppSections.tsx`
+- `src/App.tsx`
+- `src/styles.css`
+- `server/index.mjs`
+- `server/schema.mjs`
+- `tests-web/lifeExperiences.test.mjs`
+- `tests-web/schema.test.mjs`
+- `tests-web/sidebarNavigation.test.mjs`
+- `tests-web/storage.test.mjs`
+
+### 验证结果
+
+- `npm run test`：349 项通过。
+- `npm run build`、`node --check server/index.mjs`、`node --check server/schema.mjs`、`git diff --check`：通过。
+
+### 注意事项
+
+- 本页面当前独立记录人生经验，不自动从日记生成，也不包含标签、置顶或提醒功能。
+
+---
+
+## 2026-12-07
+
 ### 待整理内容与奖励转化
 
 - 在“已整理文章&视频”页顶部新增可折叠的待整理区，可维护文章或视频标题、类型与来源链接。

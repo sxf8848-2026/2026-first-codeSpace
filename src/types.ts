@@ -173,6 +173,15 @@ export type PastMemoryRecord = {
   archived_at?: string | null;
 };
 
+export type LifeExperienceRecord = {
+  id: string;
+  title: string;
+  content: string;
+  experienced_on: string;
+  created_at: string;
+  updated_at: string;
+};
+
 export type DailyReadingRecord = {
   id: string;
   title: string;
@@ -426,6 +435,7 @@ export type TodoData = {
   onlineExperiences: OnlineExperienceRecord[];
   wardrobeItems: WardrobeItemRecord[];
   pastMemories: PastMemoryRecord[];
+  lifeExperiences: LifeExperienceRecord[];
   annualPlans: Record<string, AnnualPlanRecord[]>;
   default_applied: string[];
   auto_carry_applied: string[];

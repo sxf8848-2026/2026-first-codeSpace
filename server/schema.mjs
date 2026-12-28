@@ -54,6 +54,7 @@ export function isValidTodosPayload(payload) {
   if (!Array.isArray(payload.onlineExperiences)) return false;
   if (!Array.isArray(payload.wardrobeItems)) return false;
   if (!Array.isArray(payload.pastMemories)) return false;
+  if (!Array.isArray(payload.lifeExperiences)) return false;
   if (!isPlainObject(payload.annualPlans)) return false;
   if (!Array.isArray(payload.default_applied)) return false;
   if (!Array.isArray(payload.auto_carry_applied)) return false;
@@ -87,6 +88,7 @@ export function isValidTodosPayload(payload) {
   if (!payload.onlineExperiences.every(isValidOnlineExperience)) return false;
   if (!payload.wardrobeItems.every(isValidWardrobeItem)) return false;
   if (!payload.pastMemories.every(isValidPastMemory)) return false;
+  if (!payload.lifeExperiences.every(isValidLifeExperience)) return false;
   if (!hasValidAiPrelearningLinks(payload.aiPrelearningRecords, payload.aiLearnedContents)) return false;
   const annualPlansValid = Object.entries(payload.annualPlans).every(([year, records]) =>
     yearKeyPattern.test(year) && Array.isArray(records) && records.every(isValidAnnualPlan),
@@ -322,6 +324,17 @@ function isValidPastMemory(record) {
   if (typeof record.pinned !== "boolean") return false;
   if (typeof record.created_at !== "string") return false;
   if (typeof record.archived_at !== "string" && record.archived_at !== null && record.archived_at !== undefined) return false;
+  return true;
+}
+
+function isValidLifeExperience(record) {
+  if (!isPlainObject(record)) return false;
+  if (!isNonEmptyString(record.id)) return false;
+  if (!isNonEmptyString(record.title)) return false;
+  if (!isNonEmptyString(record.content)) return false;
+  if (!isCalendarDateKey(record.experienced_on)) return false;
+  if (!isDateTimeStamp(record.created_at)) return false;
+  if (!isDateTimeStamp(record.updated_at)) return false;
   return true;
 }
 

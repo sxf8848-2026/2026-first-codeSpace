@@ -23,6 +23,7 @@ import { normalizeAiAnimeDramas } from "./aiAnimeDramas";
 import { normalizeOnlineExperiences } from "./onlineExperiences";
 import { normalizeWardrobeItems } from "./wardrobeItems";
 import { normalizePastMemories } from "./pastMemories";
+import { normalizeLifeExperiences } from "./lifeExperiences";
 import { normalizeAnnualPlans } from "./annualPlans";
 import { normalizeDeliveryPlatforms } from "./deliveryPlatforms";
 import { normalizeBackgroundTheme } from "./backgroundThemes";
@@ -56,6 +57,7 @@ import {
   OnlineExperienceRecord,
   WardrobeItemRecord,
   PastMemoryRecord,
+  LifeExperienceRecord,
   AnnualPlanRecord,
   Habit,
   InspirationRecord,
@@ -127,6 +129,7 @@ const initialData: TodoData = {
   onlineExperiences: [],
   wardrobeItems: [],
   pastMemories: [],
+  lifeExperiences: [],
   annualPlans: {},
   default_applied: [],
   auto_carry_applied: [],
@@ -614,6 +617,18 @@ export function createPendingOrganizedContent(
   };
 }
 
+export function createLifeExperience(title: string, content: string, experiencedOn: string): LifeExperienceRecord {
+  const stamp = nowStamp();
+  return {
+    id: crypto.randomUUID(),
+    title: title.trim(),
+    content: content.trim(),
+    experienced_on: experiencedOn,
+    created_at: stamp,
+    updated_at: stamp,
+  };
+}
+
 export function createLearnedContent(
   type: LearnedContentType,
   title: string,
@@ -916,6 +931,11 @@ export function normalizeData(raw: unknown): TodoData {
     () => crypto.randomUUID(),
     nowStamp,
   );
+  const lifeExperiences: TodoData["lifeExperiences"] = normalizeLifeExperiences(
+    value.lifeExperiences,
+    () => crypto.randomUUID(),
+    nowStamp,
+  );
   const annualPlans: TodoData["annualPlans"] = normalizeAnnualPlans(
     value.annualPlans,
     () => crypto.randomUUID(),
@@ -1034,6 +1054,7 @@ export function normalizeData(raw: unknown): TodoData {
     onlineExperiences,
     wardrobeItems,
     pastMemories,
+    lifeExperiences,
     annualPlans,
     default_applied: Array.isArray(value.default_applied)
       ? value.default_applied.filter((day): day is string => typeof day === "string")

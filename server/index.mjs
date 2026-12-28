@@ -64,6 +64,7 @@ const defaultTodos = {
   onlineExperiences: [],
   wardrobeItems: [],
   pastMemories: [],
+  lifeExperiences: [],
   annualPlans: {},
   default_applied: [],
   auto_carry_applied: [],

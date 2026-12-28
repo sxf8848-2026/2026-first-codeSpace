@@ -90,6 +90,7 @@ import {
   MarriagePrincipleRecord,
   OnlineExperienceRecord,
   PastMemoryRecord,
+  LifeExperienceRecord,
   DailyReadingRecord,
   ArgumentReflectionRecord,
   DivorcePlanRecord,
@@ -163,6 +164,7 @@ import {
 import type { AiAnimeDramaGenreFilter, AiAnimeDramaRatingFilter } from "../services/aiAnimeDramas";
 import type { OnlineExperienceFilter, OnlineExperienceStats } from "../services/onlineExperiences";
 import type { PastMemoryGroup, PastMemoryStageFilter } from "../services/pastMemories";
+import type { LifeExperienceMonthGroup } from "../services/lifeExperiences";
 import {
   ANNUAL_PLAN_DIFFICULTY_OPTIONS,
   annualPlanDifficultyLabel,
@@ -196,6 +198,7 @@ const sidebarIcons: Record<SidebarIconName, typeof LayoutDashboard> = {
   onlineExperiences: MessagesSquare,
   wardrobe: Shirt,
   pastMemories: History,
+  lifeExperience: Lightbulb,
   reflection: MessagesSquare,
   organizedContents: BookOpen,
   divorcePlan: ClipboardList,
@@ -1020,6 +1023,94 @@ export function PastMemoriesPanel({
               </div>
             </section>
           )) : <div className="inspiration-empty">{query.trim() || hasFilter ? "没有匹配的往日记录" : "还没有往日记录"}</div>}
+        </div>
+      </section>
+    </>
+  );
+}
+
+export type LifeExperienceDraft = {
+  title: string;
+  content: string;
+  experienced_on: string;
+};
+
+export function LifeExperiencesPanel({
+  groups,
+  draft,
+  query,
+  editingRecordId,
+  editingDraft,
+  saveStatus,
+  onDraftChange,
+  onAdd,
+  onQueryChange,
+  onStartEdit,
+  onEditDraftChange,
+  onSaveEdit,
+  onCancelEdit,
+  onDelete,
+}: {
+  groups: LifeExperienceMonthGroup[];
+  draft: LifeExperienceDraft;
+  query: string;
+  editingRecordId: string | null;
+  editingDraft: LifeExperienceDraft;
+  saveStatus: SaveStatus;
+  onDraftChange: (draft: LifeExperienceDraft) => void;
+  onAdd: (event: FormEvent) => void;
+  onQueryChange: (query: string) => void;
+  onStartEdit: (record: LifeExperienceRecord) => void;
+  onEditDraftChange: (draft: LifeExperienceDraft) => void;
+  onSaveEdit: (recordId: string) => void;
+  onCancelEdit: () => void;
+  onDelete: (recordId: string) => void;
+}) {
+  return (
+    <>
+      <header className="topbar life-experience-topbar">
+        <div><div className="eyebrow"><Lightbulb size={16} />私人复盘</div><h1>人生经验</h1><p>记录每天写日记时沉淀出的所悟、所得。</p></div>
+        <div className={`storage-status ${saveStatus.state}`} role="status">{saveStatus.message}</div>
+      </header>
+      <section className="inspiration-panel life-experience-panel" aria-label="人生经验">
+        <form className="life-experience-composer" onSubmit={onAdd}>
+          <input value={draft.title} onChange={(event) => onDraftChange({ ...draft, title: event.target.value })} placeholder="经验标题，必填" required />
+          <input type="date" value={draft.experienced_on} onChange={(event) => onDraftChange({ ...draft, experienced_on: event.target.value })} aria-label="经验日期" required />
+          <textarea value={draft.content} onChange={(event) => onDraftChange({ ...draft, content: event.target.value })} placeholder="今天的所悟、所得，必填" required />
+          <button className="primary-button" type="submit"><Plus size={18} />记录经验</button>
+        </form>
+        <div className="inspiration-toolbar life-experience-toolbar">
+          <div className="search-box"><Search size={16} /><input value={query} onChange={(event) => onQueryChange(event.target.value)} placeholder="搜索经验标题或正文" /></div>
+          <span>当前展示 <strong>{groups.reduce((total, group) => total + group.records.length, 0)}</strong> 条</span>
+        </div>
+        <div className="life-experience-groups">
+          {groups.length ? groups.map((group) => (
+            <section className="life-experience-group" key={group.month}>
+              <h2>{group.month.replace("-", "年")}月</h2>
+              <div className="inspiration-list life-experience-list">
+                {group.records.map((record) => (
+                  <article className="inspiration-item life-experience-item" key={record.id}>
+                    {editingRecordId === record.id ? (
+                      <div className="inspiration-edit life-experience-edit">
+                        <input value={editingDraft.title} onChange={(event) => onEditDraftChange({ ...editingDraft, title: event.target.value })} placeholder="经验标题，必填" required autoFocus />
+                        <input type="date" value={editingDraft.experienced_on} onChange={(event) => onEditDraftChange({ ...editingDraft, experienced_on: event.target.value })} required />
+                        <textarea value={editingDraft.content} onChange={(event) => onEditDraftChange({ ...editingDraft, content: event.target.value })} placeholder="今天的所悟、所得，必填" required />
+                      </div>
+                    ) : (
+                      <div className="inspiration-content life-experience-content">
+                        <div className="inspiration-title-line"><strong title={record.title}>{record.title}</strong></div>
+                        <p>{record.content}</p>
+                        <small>感悟日期：{record.experienced_on} · 记录于 {formatRecordStamp(record.created_at)}</small>
+                      </div>
+                    )}
+                    <div className="inspiration-actions">
+                      {editingRecordId === record.id ? <><button type="button" onClick={() => onSaveEdit(record.id)}>保存</button><button type="button" onClick={onCancelEdit} title="取消编辑"><X size={16} /></button></> : <><button type="button" onClick={() => onStartEdit(record)} title="编辑人生经验"><Pencil size={16} /></button><button type="button" className="danger" onClick={() => onDelete(record.id)} title="删除人生经验"><Trash2 size={16} /></button></>}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )) : <div className="inspiration-empty">{query.trim() ? "没有匹配的人生经验" : "还没有人生经验记录"}</div>}
         </div>
       </section>
     </>

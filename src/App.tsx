@@ -24,6 +24,8 @@ import {
   WardrobePanel,
   PastMemoriesPanel,
   type PastMemoryDraft,
+  LifeExperiencesPanel,
+  type LifeExperienceDraft,
   AnnualPlanPanel,
   type AnnualPlanDraft,
   LoadingScreen,
@@ -71,6 +73,7 @@ import {
   createOnlineExperience,
   createWardrobeItem,
   createPastMemory,
+  createLifeExperience,
   createAnnualPlan,
   createInspiration,
   createMetaLearningAbility,
@@ -178,6 +181,7 @@ import {
   getPastMemoryStages,
   type PastMemoryStageFilter,
 } from "./services/pastMemories";
+import { getLifeExperienceGroups } from "./services/lifeExperiences";
 import {
   getAnnualPlanCategories,
   getAnnualPlanStats,
@@ -250,6 +254,7 @@ import {
   OnlineExperienceRecord,
   WardrobeItemRecord,
   PastMemoryRecord,
+  LifeExperienceRecord,
   AnnualPlanRecord,
   WakeUpOption,
 } from "./types";
@@ -394,6 +399,7 @@ type WardrobeDraft = { name: string; category: string; purchased_on: string; pri
 
 const blankOnlineExperienceDraft: OnlineExperienceDraft = { title: "", content: "", scenario: "", source: "", url: "", category: "" };
 const blankPastMemoryDraft: PastMemoryDraft = { title: "", content: "", life_stage: "" };
+const blankLifeExperienceDraft: LifeExperienceDraft = { title: "", content: "", experienced_on: dateKey(new Date()) };
 const blankAnnualPlanDraft: AnnualPlanDraft = { sequence: "", title: "", category: "", difficulty: "", description: "", progress: "0" };
 
 const blankSkincareDraft: SkincareDraft = { name: "", brand: "", category: "", description: "" };
@@ -593,6 +599,10 @@ export function App() {
   const [pastMemoryStageFilter, setPastMemoryStageFilter] = useState<PastMemoryStageFilter>("all");
   const [editingPastMemoryId, setEditingPastMemoryId] = useState<string | null>(null);
   const [pastMemoryEditDraft, setPastMemoryEditDraft] = useState<PastMemoryDraft>(blankPastMemoryDraft);
+  const [lifeExperienceDraft, setLifeExperienceDraft] = useState<LifeExperienceDraft>(blankLifeExperienceDraft);
+  const [lifeExperienceQuery, setLifeExperienceQuery] = useState("");
+  const [editingLifeExperienceId, setEditingLifeExperienceId] = useState<string | null>(null);
+  const [lifeExperienceEditDraft, setLifeExperienceEditDraft] = useState<LifeExperienceDraft>(blankLifeExperienceDraft);
   const [annualPlanYear, setAnnualPlanYear] = useState(() => String(new Date().getFullYear()));
   const [annualPlanDraft, setAnnualPlanDraft] = useState<AnnualPlanDraft>(blankAnnualPlanDraft);
   const [annualPlanQuery, setAnnualPlanQuery] = useState("");
@@ -807,6 +817,10 @@ export function App() {
   const pastMemoryGroups = useMemo(
     () => getPastMemoryGroups(activeData.pastMemories, pastMemoryQuery, pastMemoryStageFilter),
     [activeData.pastMemories, pastMemoryQuery, pastMemoryStageFilter],
+  );
+  const lifeExperienceGroups = useMemo(
+    () => getLifeExperienceGroups(activeData.lifeExperiences, lifeExperienceQuery),
+    [activeData.lifeExperiences, lifeExperienceQuery],
   );
   const annualPlansForYear = activeData.annualPlans[annualPlanYear] ?? [];
   const annualPlanCategories = useMemo(
@@ -1308,6 +1322,10 @@ export function App() {
 
   function replacePastMemories(pastMemories: PastMemoryRecord[]) {
     updateData((value) => ({ ...value, pastMemories }));
+  }
+
+  function replaceLifeExperiences(lifeExperiences: LifeExperienceRecord[]) {
+    updateData((value) => ({ ...value, lifeExperiences }));
   }
 
   function replaceAnnualPlans(year: string, records: AnnualPlanRecord[]) {
@@ -2228,6 +2246,39 @@ export function App() {
       setEditingPastMemoryId(null);
       setPastMemoryEditDraft(blankPastMemoryDraft);
     }
+  }
+
+  function addLifeExperience(event: FormEvent) {
+    event.preventDefault();
+    const draft = lifeExperienceDraft;
+    if (!draft.title.trim() || !draft.content.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(draft.experienced_on)) return;
+    replaceLifeExperiences([createLifeExperience(draft.title, draft.content, draft.experienced_on), ...activeData.lifeExperiences]);
+    setLifeExperienceDraft({ ...blankLifeExperienceDraft, experienced_on: dateKey(new Date()) });
+  }
+
+  function startLifeExperienceEdit(record: LifeExperienceRecord) {
+    setEditingLifeExperienceId(record.id);
+    setLifeExperienceEditDraft({ title: record.title, content: record.content, experienced_on: record.experienced_on });
+  }
+
+  function saveLifeExperienceEdit(recordId: string) {
+    const draft = lifeExperienceEditDraft;
+    if (!draft.title.trim() || !draft.content.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(draft.experienced_on)) return;
+    replaceLifeExperiences(activeData.lifeExperiences.map((record) => record.id === recordId ? {
+      ...record,
+      title: draft.title.trim(),
+      content: draft.content.trim(),
+      experienced_on: draft.experienced_on,
+      updated_at: nowStamp(),
+    } : record));
+    setEditingLifeExperienceId(null);
+    setLifeExperienceEditDraft(blankLifeExperienceDraft);
+  }
+
+  function deleteLifeExperience(recordId: string) {
+    const record = activeData.lifeExperiences.find((item) => item.id === recordId);
+    if (!record || !window.confirm(`确定删除人生经验“${record.title}”吗？`)) return;
+    replaceLifeExperiences(activeData.lifeExperiences.filter((item) => item.id !== recordId));
   }
 
   function addAnnualPlan(event: FormEvent) {
@@ -3741,6 +3792,23 @@ export function App() {
             onDeletePending={deletePendingOrganizedContent}
             onClaimPending={claimPendingOrganizedContent}
           />
+        ) : activeView === "lifeExperience" ? (
+          <LifeExperiencesPanel
+            groups={lifeExperienceGroups}
+            draft={lifeExperienceDraft}
+            query={lifeExperienceQuery}
+            editingRecordId={editingLifeExperienceId}
+            editingDraft={lifeExperienceEditDraft}
+            saveStatus={projectSaveStatus}
+            onDraftChange={setLifeExperienceDraft}
+            onAdd={addLifeExperience}
+            onQueryChange={setLifeExperienceQuery}
+            onStartEdit={startLifeExperienceEdit}
+            onEditDraftChange={setLifeExperienceEditDraft}
+            onSaveEdit={saveLifeExperienceEdit}
+            onCancelEdit={() => { setEditingLifeExperienceId(null); setLifeExperienceEditDraft(blankLifeExperienceDraft); }}
+            onDelete={deleteLifeExperience}
+          />
         ) : activeView === "divorcePlan" ? (
           <DivorcePlanPanel
             records={visibleDivorcePlans}
@@ -4279,6 +4347,7 @@ const emptyData: TodoData = {
   onlineExperiences: [],
   wardrobeItems: [],
   pastMemories: [],
+  lifeExperiences: [],
   annualPlans: {},
   default_applied: [],
   auto_carry_applied: [],
