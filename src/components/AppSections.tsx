@@ -46,7 +46,7 @@ import {
   LogOut,
   Palette,
 } from "lucide-react";
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { STATUSES, TAGS } from "../constants";
 import { addDays, dateKey, dayLabel, formatDisplayDate, formatMonthTitle, formatWeekRange, fromDateKey, fromMonthKey } from "../date";
 import { isWakeUpHabitAutoManaged, type HabitView } from "../services/habits";
@@ -168,6 +168,7 @@ import type { LifeExperienceMonthGroup } from "../services/lifeExperiences";
 import {
   ANNUAL_PLAN_DIFFICULTY_OPTIONS,
   annualPlanDifficultyLabel,
+  getAnnualPlanDescriptionHeight,
   type AnnualPlanDifficultyFilter,
   type AnnualPlanStats,
   type AnnualPlanStatusFilter,
@@ -853,6 +854,23 @@ export function AnnualPlanPanel({
   onArchive: (recordId: string) => void;
   onRestore: (recordId: string) => void;
 }) {
+  const annualPlanDescriptionRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useLayoutEffect(() => {
+    const textarea = annualPlanDescriptionRef.current;
+    if (!textarea) return undefined;
+    const resizeDescription = () => {
+      textarea.style.height = "auto";
+      textarea.style.overflowY = "hidden";
+      const height = getAnnualPlanDescriptionHeight(textarea.scrollHeight);
+      textarea.style.height = `${height}px`;
+      if (textarea.scrollHeight > height) textarea.style.overflowY = "auto";
+    };
+    resizeDescription();
+    window.addEventListener("resize", resizeDescription);
+    return () => window.removeEventListener("resize", resizeDescription);
+  }, [editingRecordId, editingDraft.description]);
+
   return (
     <>
       <header className="topbar inspiration-topbar">
@@ -900,7 +918,7 @@ export function AnnualPlanPanel({
                 <input list="annual-plan-categories" value={editingDraft.category} onChange={(event) => onEditDraftChange({ ...editingDraft, category: event.target.value })} placeholder="目标分类，必填" required />
                 <select value={editingDraft.difficulty} onChange={(event) => onEditDraftChange({ ...editingDraft, difficulty: event.target.value as Priority })} required aria-label="难度评估"><option value="" disabled>难度评估，必填</option>{ANNUAL_PLAN_DIFFICULTY_OPTIONS.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select>
                 <input type="number" min="0" max="100" step="1" value={editingDraft.progress} onChange={(event) => onEditDraftChange({ ...editingDraft, progress: event.target.value })} placeholder="进度 0-100" required />
-                <textarea value={editingDraft.description} onChange={(event) => onEditDraftChange({ ...editingDraft, description: event.target.value })} placeholder="目标说明，可不填" />
+                <textarea ref={annualPlanDescriptionRef} value={editingDraft.description} onChange={(event) => onEditDraftChange({ ...editingDraft, description: event.target.value })} placeholder="目标说明，可不填" />
               </div> : <div className="annual-plan-content">
                 <div className="annual-plan-title"><strong>{record.title}</strong><span className={record.sequence === null ? "annual-plan-sequence unnumbered" : "annual-plan-sequence"}>{record.sequence === null ? "未编号" : `#${record.sequence}`}</span><span>{record.category}</span><span className={`annual-plan-difficulty ${record.difficulty ?? "unassessed"}`}>{annualPlanDifficultyLabel(record.difficulty)}</span>{record.progress === 100 ? <em>已完成</em> : null}</div>
                 {record.description ? <p>{record.description}</p> : null}

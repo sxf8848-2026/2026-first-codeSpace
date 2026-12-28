@@ -6688,6 +6688,9 @@ textarea:focus {
 .annual-plan-edit textarea {
   grid-column: 1 / -1;
   min-height: 80px;
+  max-height: 360px;
+  overflow-y: hidden;
+  resize: none;
 }
 
 .annual-plan-composer .primary-button {

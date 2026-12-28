@@ -107,6 +107,11 @@ export function annualPlanDifficultyLabel(difficulty: Priority | null): string {
   return difficulty === "high" ? "高难度" : difficulty === "medium" ? "中难度" : difficulty === "low" ? "低难度" : "待评估";
 }
 
+export function getAnnualPlanDescriptionHeight(scrollHeight: number, minHeight = 80, maxHeight = 360): number {
+  const measuredHeight = Number.isFinite(scrollHeight) ? Math.ceil(scrollHeight) : minHeight;
+  return Math.min(maxHeight, Math.max(minHeight, measuredHeight));
+}
+
 export function getAnnualPlanStats(records: AnnualPlanRecord[]): AnnualPlanStats {
   const totals = new Map<string, { category: string; count: number; progress: number }>();
   records.forEach((record) => {

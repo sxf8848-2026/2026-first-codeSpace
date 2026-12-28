@@ -4,6 +4,7 @@ import {
   DEFAULT_ANNUAL_PLAN_CATEGORIES,
   findAnnualPlanBySequence,
   getAnnualPlanCategories,
+  getAnnualPlanDescriptionHeight,
   getAnnualPlanStats,
   getVisibleAnnualPlans,
   normalizeAnnualPlans,
@@ -73,4 +74,11 @@ test("annual statistics include archived goals as historical records", () => {
     ["健康", 1, 20],
     ["自定义", 1, 80],
   ]);
+});
+
+test("clamps annual plan description editor height to the adaptive range", () => {
+  assert.equal(getAnnualPlanDescriptionHeight(Number.NaN), 80);
+  assert.equal(getAnnualPlanDescriptionHeight(42), 80);
+  assert.equal(getAnnualPlanDescriptionHeight(126.4), 127);
+  assert.equal(getAnnualPlanDescriptionHeight(720), 360);
 });

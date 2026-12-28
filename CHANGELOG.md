@@ -15,6 +15,32 @@
 
 ## 2026-12-07
 
+### 优化年度计划编辑框高度
+
+- 年度计划编辑状态下的目标说明输入框会随内容自动增长。
+- 输入框高度限制在 80px 至 360px，超过最大高度后在输入框内部滚动。
+- 仅影响年度计划编辑框，不改变年度目标数据结构和其他页面。
+
+### 涉及文件
+
+- `src/services/annualPlans.ts`
+- `src/components/AppSections.tsx`
+- `src/styles.css`
+- `tests-web/annualPlans.test.mjs`
+
+### 验证结果
+
+- `npm run test`：350 项通过。
+- `npm run build`、`node --check server/index.mjs`、`node --check server/schema.mjs`、`git diff --check`：通过。
+
+### 注意事项
+
+- 当前采用 360px 最大高度，未进行浏览器手工视觉验收。
+
+---
+
+## 2026-12-07
+
 ### 新增“人生经验”页面
 
 - 在“私人复盘”下新增“人生经验”入口，用于记录每天沉淀的所悟、所得。
